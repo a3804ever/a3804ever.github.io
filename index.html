@@ -45,6 +45,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .links{display:flex;gap:1.4rem;font-size:.92rem;color:var(--muted)}
 .links a{text-decoration:none}.links a:hover{color:var(--fg)}
 @media (max-width:560px){.links{gap:1rem;font-size:.85rem}.links .hide-sm{display:none}}
+@media (max-width:640px){.links a[href="#studio"]{display:none}}
+@media (max-width:500px){.nav .links{display:none}}
 
 /* HERO */
 .hero{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--sky-top) 0%,var(--sky-low) 60%,#6e4459 100%)}
@@ -107,6 +109,24 @@ section{padding-block:4.5rem}
 .actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:auto;padding-top:.4rem}
 .actions .btn{padding:.55rem 1rem;font-size:.88rem}
 .btn.disabled{border-color:#ffffff1c;color:var(--muted);cursor:default}
+/* optional sign-in (admins get early downloads) */
+.nav-right{display:flex;align-items:center;gap:1.1rem}
+.signin{font:600 .85rem var(--body);background:none;border:1px solid #ffffff30;color:var(--fg);border-radius:999px;padding:.4rem .9rem;cursor:pointer;white-space:nowrap}
+.signin:hover{border-color:#ffffff90}
+.signin .pill{font:600 .62rem/1 var(--mono);letter-spacing:.1em;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:.18rem .35rem;margin-left:.45rem;vertical-align:1px}
+dialog.auth{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:1.6rem;width:min(380px,calc(100vw - 32px))}
+dialog.auth::backdrop{background:#05081299;backdrop-filter:blur(3px)}
+.auth h3{font-size:1.3rem;margin-bottom:.3rem}
+.auth p{color:var(--muted);font-size:.9rem;margin:.2rem 0 1rem}
+.auth label{display:block;font-size:.8rem;color:var(--muted);margin:.7rem 0 .3rem}
+.auth input{width:100%;padding:.65rem .8rem;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit;font-size:16px}
+.auth input:focus{outline:none;border-color:var(--accent)}
+.auth .err{color:#ff8a7a;font-size:.85rem;min-height:1.2em;margin:.7rem 0 0}
+.auth .row{display:flex;gap:.6rem;justify-content:flex-end;margin-top:1rem}
+.auth .row .btn{cursor:pointer;padding:.6rem 1rem}
+.auth .who{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.8rem 1rem;margin:.6rem 0}
+.auth .who b{display:block}
+.early{display:block;font:500 .7rem/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:0 0 .55rem}
 .note{font-size:.85rem;color:var(--muted);margin:1.25rem 0 0}
 
 /* FEATURE */
@@ -125,11 +145,12 @@ section{padding-block:4.5rem}
 .flist li b{color:var(--fg)}
 .codecard{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;margin-top:1.4rem;border-radius:12px;border:1px solid var(--line);background:#0b1020;padding:1rem 1.1rem;font:.84rem/1.6 var(--mono);color:#d6deff;overflow-x:auto;white-space:pre}
 .codecard .k{color:#c792ea}.codecard .g{color:#ffb347;font-weight:700}.codecard .s{color:#9be28f}.codecard .c{color:#5f6b8f;font-style:italic}.codecard .n{color:#ffb86b}
-@media (max-width:760px){.studio-sec .feat{grid-template-columns:1fr}.studio-sec .feat-art{order:-1}}
+@media (max-width:760px){.studio-sec .feat{grid-template-columns:minmax(0,1fr)}.studio-sec .feat-art{order:-1}}
+.feat>*{min-width:0}
 .specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem 1.5rem;margin:1.5rem 0 0;padding:1.2rem 0 0;border-top:1px solid var(--line)}
 .specs dt{font:500 .72rem var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .specs dd{margin:.15rem 0 0;font-weight:500}
-@media (max-width:760px){.feat{grid-template-columns:1fr;gap:2rem}}
+@media (max-width:760px){.feat{grid-template-columns:minmax(0,1fr);gap:2rem}}
 
 /* INSTALL */
 .install{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem}
@@ -198,7 +219,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
       <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#ffb347"/><path d="M4 25 L12 13 L16 18 L21 9 L28 25Z" fill="#2a1600"/><path d="M21 9 L23.6 13.4 L21.6 12.6 L19.6 13.8Z" fill="#ffb347"/></svg>
       Intermountain Games
     </a>
-    <div class="links"><a href="#games">Games</a><a href="#studio">Studio</a><a href="#launcher">Launcher</a><a class="hide-sm" href="#about">About</a></div>
+    <div class="nav-right"><div class="links"><a href="#games">Games</a><a href="#studio">Studio</a><a href="#launcher">Launcher</a><a class="hide-sm" href="#about">About</a></div><button class="signin" id="signinBtn" type="button">Sign in</button></div>
   </div>
 </nav>
 
@@ -393,12 +414,78 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
   </div>
 </footer>
 
+<dialog class="auth" id="authDlg" aria-labelledby="authTitle">
+  <form id="authForm" method="dialog">
+    <h3 id="authTitle">Sign in</h3>
+    <p>Optional. Use your Intermountain account from the Launcher.</p>
+    <label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="username" required>
+    <label for="aPw">Password</label><input id="aPw" type="password" autocomplete="current-password" required>
+    <div class="err" id="aErr" role="alert"></div>
+    <div class="row"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn primary" id="aGo" type="submit">Sign in</button></div>
+  </form>
+  <div id="authMe" hidden>
+    <h3>Your account</h3>
+    <div class="who"><b id="meName"></b><span id="meEmail" style="color:var(--muted);font-size:.85rem"></span></div>
+    <p id="meNote"></p>
+    <div class="row"><button class="btn ghost" type="button" id="aOut">Sign out</button><button class="btn primary" type="button" data-close>Done</button></div>
+  </div>
+</dialog>
+
 <script>
 // Download buttons switch on by themselves on launch day (January 5, 2027, in the visitor's time zone)
 (function(){
   const LAUNCH=new Date(2027,0,5,0,0,0);
-  const live=Date.now()>=LAUNCH.getTime()||/[?&]launch=1/.test(location.search);
-  if(live) for(const d of document.querySelectorAll('[data-launch]')){ d.querySelector('[data-before]').hidden=true; d.querySelector('[data-after]').hidden=false; }
+  const live=Date.now()>=LAUNCH.getTime();
+  function showDownloads(on,early){
+    for(const d of document.querySelectorAll('[data-launch]')){
+      d.querySelector('[data-before]').hidden=on; d.querySelector('[data-after]').hidden=!on;
+      let tag=d.querySelector('.early'); if(early&&on&&!tag){ tag=document.createElement('span'); tag.className='early'; tag.textContent='Admin early access'; d.prepend(tag); } if(tag&&!(early&&on)) tag.remove();
+    }
+  }
+  showDownloads(live,false);
+
+  // ---------- optional sign-in: admin accounts see the downloads before launch day ----------
+  const SERVER='https://script.google.com/macros/s/AKfycbyxmtEHqZ1hwNfqWhAMn5NWFoy2gj5Tagm6AFBGTtxK3dYtEtYBoN3RlFsOUd4ROnw/exec';
+  const $=id=>document.getElementById(id), dlg=$('authDlg');
+  const store={get(){try{return JSON.parse(localStorage.getItem('imAccount')||'null')}catch{return null}},set(v){try{v?localStorage.setItem('imAccount',JSON.stringify(v)):localStorage.removeItem('imAccount')}catch{}}};
+  let acct=store.get();
+  async function call(action,body){
+    const r=await fetch(SERVER,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({app:'intermountain-web',action,...body})});
+    return r.json();
+  }
+  // same password scramble as the Launcher, so the real password never leaves this page
+  async function pwHash(email,pw){
+    const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+    const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode('intermountain-v1:'+email),iterations:200000},key,256);
+    return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  function render(){
+    const b=$('signinBtn');
+    b.innerHTML=''; b.textContent=acct?acct.username:'Sign in';
+    if(acct&&acct.admin){ const p=document.createElement('span'); p.className='pill'; p.textContent='ADMIN'; b.append(p); }
+    showDownloads(live||!!(acct&&acct.admin),!live&&!!(acct&&acct.admin));
+    $('authForm').hidden=!!acct; $('authMe').hidden=!acct;
+    if(acct){ $('meName').textContent=acct.username; $('meEmail').textContent=acct.email;
+      $('meNote').textContent=acct.admin?(live?'Admin account.':'Admin account: the downloads are unlocked for you before launch day.'):'Downloads unlock for everyone on January 5, 2027.'; }
+  }
+  $('signinBtn').onclick=()=>{ $('aErr').textContent=''; render(); dlg.showModal(); };
+  for(const c of dlg.querySelectorAll('[data-close]')) c.onclick=()=>dlg.close();
+  $('authForm').onsubmit=async e=>{
+    e.preventDefault();
+    const email=$('aEmail').value.trim().toLowerCase(), pw=$('aPw').value, go=$('aGo');
+    if(!email||!pw) return;
+    go.disabled=true; go.textContent='Signing in…'; $('aErr').textContent='';
+    try{
+      const r=await call('login',{email,pw:await pwHash(email,pw)});
+      if(r.ok&&r.token){ acct={token:r.token,email:r.email,username:r.username,admin:!!r.admin}; store.set(acct); $('aPw').value=''; render(); }
+      else $('aErr').textContent=r.error||'Could not sign in.';
+    }catch(err){ $('aErr').textContent="Can't reach the Intermountain server. Try again in a minute."; }
+    go.disabled=false; go.textContent='Sign in';
+  };
+  $('aOut').onclick=async()=>{ const t=acct&&acct.token; acct=null; store.set(null); render(); dlg.close(); if(t) call('logout',{token:t}).catch(()=>{}); };
+  render();
+  // check the saved sign-in is still good (and still admin)
+  if(acct) call('me',{token:acct.token}).then(r=>{ if(r.ok){ acct={...acct,username:r.username,admin:!!r.admin}; store.set(acct); } else if(r.signedOut){ acct=null; store.set(null); } render(); }).catch(()=>{});
   // the trailer only shows where trailer.mp4 exists (the GitHub Pages copy of the site)
   fetch('trailer.mp4',{method:'HEAD'}).then(r=>{ if(r.ok) document.getElementById('trailer').hidden=false; }).catch(()=>{});
   // bug email is put together here so simple spam bots can't read it from the page
