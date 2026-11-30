@@ -116,6 +116,16 @@ section{padding-block:4.5rem}
 .feat-art img{display:block;width:100%;height:auto}
 .feat h2{font-weight:900;font-size:clamp(2rem,5vw,3rem);margin:.6rem 0 1rem;color:#ff4a3d}
 .feat p{margin:0 0 1rem;color:#d1d6e8;max-width:34rem}
+.studio-sec{background:linear-gradient(180deg,#1a1230 0%,var(--bg) 100%);border-bottom:1px solid var(--line)}
+.studio-sec .feat{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.studio-sec h2{color:var(--accent)}
+.devtag{display:inline-flex;align-items:center;gap:.4rem;font:700 .72rem var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);background:#ffb3471a;border:1px solid #ffb34755;border-radius:999px;padding:.3rem .7rem}
+.flist{list-style:none;margin:1.2rem 0 0;padding:0;display:grid;gap:.65rem}
+.flist li{display:grid;grid-template-columns:1.6rem minmax(0,1fr);gap:.6rem;color:#d1d6e8}
+.flist li b{color:var(--fg)}
+.codecard{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;margin-top:1.4rem;border-radius:12px;border:1px solid var(--line);background:#0b1020;padding:1rem 1.1rem;font:.84rem/1.6 var(--mono);color:#d6deff;overflow-x:auto;white-space:pre}
+.codecard .k{color:#c792ea}.codecard .g{color:#ffb347;font-weight:700}.codecard .s{color:#9be28f}.codecard .c{color:#5f6b8f;font-style:italic}.codecard .n{color:#ffb86b}
+@media (max-width:760px){.studio-sec .feat{grid-template-columns:1fr}.studio-sec .feat-art{order:-1}}
 .specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem 1.5rem;margin:1.5rem 0 0;padding:1.2rem 0 0;border-top:1px solid var(--line)}
 .specs dt{font:500 .72rem var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .specs dd{margin:.15rem 0 0;font-weight:500}
@@ -188,7 +198,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
       <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#ffb347"/><path d="M4 25 L12 13 L16 18 L21 9 L28 25Z" fill="#2a1600"/><path d="M21 9 L23.6 13.4 L21.6 12.6 L19.6 13.8Z" fill="#ffb347"/></svg>
       Intermountain Games
     </a>
-    <div class="links"><a href="#games">Games</a><a href="#launcher">Launcher</a><a class="hide-sm" href="#about">About</a></div>
+    <div class="links"><a href="#games">Games</a><a href="#studio">Studio</a><a href="#launcher">Launcher</a><a class="hide-sm" href="#about">About</a></div>
   </div>
 </nav>
 
@@ -257,6 +267,30 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
           <div><dt>Extras</dt><dd>Mod support · Discord status</dd></div>
         </dl>
       </div>
+    </div>
+  </section>
+
+  <section class="studio-sec" id="studio">
+    <div class="wrap feat">
+      <div>
+        <span class="devtag">⭐ Developer profile</span>
+        <h2>INTERMOUNTAIN STUDIO</h2>
+        <p>Make your own games. Studio is a game maker inside the Intermountain Launcher: paint a world with tiles, add some code, press Play, and share what you made.</p>
+        <ul class="flist">
+          <li><span>🧱</span><span><b>Level editor.</b> 20 tiles: ground, ice, jump-through clouds, spikes, lava, coins, gems, springs, checkpoints, walking and flying enemies, and a goal flag.</span></li>
+          <li><span>&lt;/&gt;</span><span><b>Code editor.</b> Make your game do anything with simple JavaScript: double jumps, timers, secret doors, coin rain. Comes with examples and a built-in help guide.</span></li>
+          <li><span>🏔️</span><span><b>Your rules.</b> Five themes, up to 30 levels, and your own speed, jump height, gravity and lives.</span></li>
+          <li><span>📤</span><span><b>Share it.</b> Export your game as one file anyone can play in a web browser.</span></li>
+        </ul>
+        <div class="codecard"><span class="c">// collect every coin to open the goal</span>
+<span class="g">game</span>.on(<span class="s">'coin'</span>, () =&gt; {
+  <span class="k">if</span> (<span class="g">game</span>.coinsLeft() === <span class="n">0</span>) {
+    <span class="g">game</span>.say(<span class="s">'The goal is open! 🏁'</span>);
+  }
+});</div>
+        <p style="margin-top:1.2rem;color:var(--muted);font-size:.92rem">Studio comes with a Developer profile. Buying one is coming soon. Have a Dev code? Redeem it in the Launcher.</p>
+      </div>
+      <div class="feat-art"><img src="art/studio.png" alt="A level being built in INTERMOUNTAIN STUDIO" width="1024" height="1024" loading="lazy"></div>
     </div>
   </section>
 
