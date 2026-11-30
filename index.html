@@ -278,16 +278,15 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
         <p>Make your own games. Studio is a game maker inside the Intermountain Launcher: paint a world with tiles, add some code, press Play, and share what you made.</p>
         <ul class="flist">
           <li><span>🧱</span><span><b>Level editor.</b> 20 tiles: ground, ice, jump-through clouds, spikes, lava, coins, gems, springs, checkpoints, walking and flying enemies, and a goal flag.</span></li>
-          <li><span>&lt;/&gt;</span><span><b>Code editor.</b> Make your game do anything with simple JavaScript: double jumps, timers, secret doors, coin rain. Comes with examples and a built-in help guide.</span></li>
+          <li><span>&lt;/&gt;</span><span><b>Code in 3 languages.</b> <b>INTERCODE</b> is our own easy, English-like language for beginners. Real <b>JavaScript</b> is there for pros, and <b>HTML</b> lets you design your own on-screen display. Add double jumps, timers, secret doors or coin rain. Comes with examples and a help guide for each.</span></li>
           <li><span>🏔️</span><span><b>Your rules.</b> Five themes, up to 30 levels, and your own speed, jump height, gravity and lives.</span></li>
           <li><span>📤</span><span><b>Share it.</b> Export your game as one file anyone can play in a web browser.</span></li>
         </ul>
-        <div class="codecard"><span class="c">// collect every coin to open the goal</span>
-<span class="g">game</span>.on(<span class="s">'coin'</span>, () =&gt; {
-  <span class="k">if</span> (<span class="g">game</span>.coinsLeft() === <span class="n">0</span>) {
-    <span class="g">game</span>.say(<span class="s">'The goal is open! 🏁'</span>);
-  }
-});</div>
+        <div class="codecard"><span class="c"># INTERCODE: open the goal when every coin is collected</span>
+<span class="k">when</span> coin
+  <span class="k">if</span> <span class="g">coins left</span> <span class="k">is</span> <span class="n">0</span>
+    say <span class="s">"The goal is open! 🏁"</span>
+    place goal <span class="k">at</span> <span class="n">80</span>, <span class="n">15</span></div>
         <p style="margin-top:1.2rem;color:var(--muted);font-size:.92rem">Studio comes with a Developer profile. Buying one is coming soon. Have a Dev code? Redeem it in the Launcher.</p>
       </div>
       <div class="feat-art"><img src="art/studio.png" alt="A level being built in INTERMOUNTAIN STUDIO" width="1024" height="1024" loading="lazy"></div>
