@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Intermountain Games, an independent studio in Salt Lake City. RED-EYE releases January 5, 2027 on Mac and Windows.">
+<link rel="icon" href="art/icon.png">
+<title>Intermountain Games</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: sticky nav, alpine dusk hero with ridgelines, games grid, featured title, install steps, about. Single dark look by choice. */
+:root{
+  color-scheme: dark;
+  --sky-top:#121a31;
+  --sky-low:#33294d;
+  --bg:#0f1528;
+  --panel:#161e36;
+  --panel-2:#1c2542;
+  --line:#28324f;
+  --fg:#edf0f9;
+  --muted:#9aa3c0;
+  --accent:#ffb347;   /* alpenglow */
+  --accent-ink:#2a1600;
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--fg);font:16px/1.65 var(--body);margin:0;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+.eyebrow{font:500 .75rem/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+h1,h2,h3{font-family:var(--display);font-stretch:112%;text-wrap:balance;margin:0}
+
+/* NAV */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:#121a31}
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:#121a31e6;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid #ffffff10}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:1rem;height:60px}
+.brand{display:flex;align-items:center;gap:.6rem;text-decoration:none;font:800 1rem var(--display);font-stretch:118%;letter-spacing:.02em;white-space:nowrap}
+.brand svg{width:28px;height:28px;flex:none}
+.links{display:flex;gap:1.4rem;font-size:.92rem;color:var(--muted)}
+.links a{text-decoration:none}.links a:hover{color:var(--fg)}
+@media (max-width:560px){.links{gap:1rem;font-size:.85rem}.links .hide-sm{display:none}}
+
+/* HERO */
+.hero{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--sky-top) 0%,var(--sky-low) 60%,#6e4459 100%)}
+.stars{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hero .wrap{position:relative;z-index:2;padding-block:5rem 11rem}
+.hero h1{font-weight:850;font-size:clamp(2.6rem,7.5vw,5rem);line-height:1;letter-spacing:-.01em;margin:1rem 0 1.25rem;max-width:14ch}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.lede{max-width:36rem;font-size:1.15rem;color:#d7dcef;margin:0}
+.ctas{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.4rem}
+.release{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem;margin-top:1.8rem;padding:.55rem .9rem .55rem .6rem;border-radius:10px;background:#0b0d18cc;border:1px solid #ff3b2e66;text-decoration:none;max-width:100%}
+.release:hover{border-color:#ff3b2e}
+.rl-game{font:900 .85rem var(--display);font-stretch:118%;letter-spacing:.08em;color:#fff;background:#ff3b2e;padding:.2rem .5rem;border-radius:6px}
+.rl-text{font-weight:600;color:#e6e9f5}
+.rl-date{font:500 .9rem var(--mono);color:#ff6a5e}
+.date-big{display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem 1rem;margin:0 0 1.2rem;padding:.9rem 1.1rem;border-radius:10px;background:#ff3b2e14;border:1px solid #ff3b2e55}
+.date-big b{font:900 clamp(1.4rem,3.5vw,2rem)/1.1 var(--display);font-stretch:112%;color:#ff4a3d}
+.date-big span{color:#d1d6e8;font-weight:500}
+.btn{display:inline-flex;align-items:center;gap:.5rem;padding:.75rem 1.2rem;border-radius:8px;font:600 .95rem var(--body);text-decoration:none;border:1px solid transparent;transition:background .15s,border-color .15s}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{background:#ffc470}
+.btn.ghost{border-color:#ffffff40;color:var(--fg)}
+.btn.ghost:hover{border-color:#ffffffa0}
+.ridges{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:clamp(140px,22vw,250px);z-index:1;display:block}
+
+/* SECTIONS */
+section{padding-block:4.5rem}
+.head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:1rem;margin-bottom:2rem}
+.head h2{font-weight:800;font-size:clamp(1.7rem,4vw,2.4rem);margin-top:.6rem}
+.head p{color:var(--muted);margin:0;max-width:30rem}
+
+/* GAMES GRID */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+.card{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:border-color .2s,transform .2s}
+.card:hover{border-color:#3d4a72;transform:translateY(-2px)}
+.cover{position:relative;aspect-ratio:16/8;max-width:100%;display:flex;align-items:end;padding:1.2rem;overflow:hidden}
+.cover .t{position:relative;z-index:1;font:900 clamp(1.5rem,4vw,2.2rem)/1 var(--display);font-stretch:118%;letter-spacing:.02em;text-shadow:0 2px 14px #0008}
+.cover img,.cover svg{position:absolute;inset:0;width:100%;height:100%}
+.cover img{object-fit:cover}
+.c-redeye{background:#090303}
+.c-redeye img{object-position:50% 38%;opacity:.85}
+.c-redeye .t{color:#ff3b2e}
+.card.wide{grid-column:span 1}
+.card.wide .cover{aspect-ratio:16/9}
+.card.next{border-style:dashed;background:transparent;justify-content:center}
+.card.next:hover{transform:none}
+.card.next .body{justify-content:center;flex:0;padding:2rem 1.6rem}
+.card.next h3{font-weight:800;font-size:1.3rem}
+.c-sky{background:linear-gradient(160deg,#7fd0ff 0%,#3d8fe0 60%,#2c6fbe 100%)}
+.c-heart{background:linear-gradient(150deg,#ff9cc8 0%,#b77dff 100%)}
+.c-siren{background:linear-gradient(160deg,#1a2550 0%,#0c1230 100%)}
+.c-siren::before,.c-siren::after{content:"";position:absolute;top:-30%;width:60%;height:160%;filter:blur(30px);opacity:.55}
+.c-siren::before{left:-10%;background:#ff3b4f}
+.c-siren::after{right:-10%;background:#3b7bff}
+.body{display:flex;flex-direction:column;gap:.7rem;padding:1.25rem 1.3rem 1.35rem;flex:1}
+.meta{display:flex;flex-wrap:wrap;gap:.4rem}
+.chip{font:500 .72rem var(--mono);letter-spacing:.04em;padding:.22rem .55rem;border-radius:999px;background:#ffffff0d;border:1px solid #ffffff1c;color:var(--muted)}
+.chip.live{color:#7fe3a2;border-color:#7fe3a244;background:#7fe3a210}
+.body p{margin:0;color:#c9cfe3;font-size:.95rem}
+.actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:auto;padding-top:.4rem}
+.actions .btn{padding:.55rem 1rem;font-size:.88rem}
+.btn.disabled{border-color:#ffffff1c;color:var(--muted);cursor:default}
+.note{font-size:.85rem;color:var(--muted);margin:1.25rem 0 0}
+
+/* FEATURE */
+.feature{background:var(--panel);border-block:1px solid var(--line)}
+.feat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:3rem;align-items:center}
+.feat-art{border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.feat-art img{display:block;width:100%;height:auto}
+.feat h2{font-weight:900;font-size:clamp(2rem,5vw,3rem);margin:.6rem 0 1rem;color:#ff4a3d}
+.feat p{margin:0 0 1rem;color:#d1d6e8;max-width:34rem}
+.specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem 1.5rem;margin:1.5rem 0 0;padding:1.2rem 0 0;border-top:1px solid var(--line)}
+.specs dt{font:500 .72rem var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.specs dd{margin:.15rem 0 0;font-weight:500}
+@media (max-width:760px){.feat{grid-template-columns:1fr;gap:2rem}}
+
+/* INSTALL */
+.install{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem}
+@media (max-width:760px){.install{grid-template-columns:1fr}}
+.os{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1.6rem;display:flex;flex-direction:column}
+.os h3{font-weight:800;font-size:1.25rem}
+.req{font:500 .8rem var(--mono);color:var(--muted);margin:.3rem 0 1.3rem}
+.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:.9rem}
+.steps li{counter-increment:s;display:grid;grid-template-columns:1.9rem minmax(0,1fr);gap:.8rem;align-items:start}
+.steps li::before{content:counter(s);font:600 .85rem var(--mono);width:1.9rem;height:1.9rem;border-radius:50%;display:grid;place-items:center;background:#ffb3471c;color:var(--accent);border:1px solid #ffb34750}
+kbd{font:500 .82em var(--mono);background:#ffffff12;border:1px solid #ffffff30;border-bottom-width:2px;border-radius:5px;padding:.05em .4em}
+.help{margin-top:1.3rem;padding:.85rem 1rem;border-radius:10px;background:var(--panel-2);border:1px solid var(--line);font-size:.9rem;color:#c9cfe3}
+.os.soon{display:flex;flex-direction:column;justify-content:center;gap:.6rem;background:var(--panel-2)}
+.os.soon p{margin:0;color:var(--muted)}
+.dl{margin-top:auto;padding-top:1.2rem}
+.dlbtns{display:flex;flex-wrap:wrap;gap:.6rem}
+[hidden]{display:none!important}
+.trust{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem;margin-top:1.25rem}
+@media (max-width:760px){.trust{grid-template-columns:1fr}}
+.trust div{background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:1.3rem 1.4rem}
+.trust h3{font-weight:800;font-size:1.05rem;margin-bottom:.4rem}
+.trust p{margin:0;color:#c9cfe3;font-size:.93rem}
+.trust a{color:var(--accent)}
+#trailer{padding-bottom:0}
+.trailer{display:block;width:100%;aspect-ratio:16/9;background:#000;border:1px solid var(--line);border-radius:14px;object-fit:cover}
+
+/* LAUNCHER MOCK */
+.mock{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0b1020;box-shadow:0 30px 60px #0007;margin-bottom:2rem}
+.mock-bar{display:flex;align-items:center;gap:.4rem;padding:.6rem .8rem;background:#141b31;border-bottom:1px solid var(--line);font:500 .75rem var(--mono);color:var(--muted)}
+.mock-bar i{width:10px;height:10px;border-radius:50%;background:#3a4466}
+.mock-bar span{margin-left:.6rem}
+.mock-body{display:grid;grid-template-columns:200px minmax(0,1fr);min-height:260px}
+.mock-side{display:flex;flex-direction:column;gap:.25rem;padding:1rem;background:#10172b;border-right:1px solid var(--line);font-size:.85rem;color:var(--muted)}
+.mock-side b{font:500 .7rem var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:.4rem}
+.mock-side span{padding:.35rem .55rem;border-radius:6px}
+.mock-side .on{background:#ffffff12;color:var(--fg)}
+.mock-side .dim{opacity:.5}
+.mock-main{display:flex;flex-direction:column}
+.mock-hero{position:relative;flex:1;min-height:170px;background:#090303;overflow:hidden;display:flex;align-items:end;padding:1rem 1.2rem}
+.mock-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 35%;opacity:.7}
+.mock-hero span{position:relative;font:900 2rem var(--display);font-stretch:118%;color:#ff3b2e;text-shadow:0 2px 14px #000}
+.mock-row{display:flex;flex-wrap:wrap;align-items:center;gap:1rem;padding:.9rem 1.2rem;background:#121a30}
+.mock-play{background:#3fbf6a;color:#062010;font-weight:700;padding:.5rem 1.6rem;border-radius:6px;font-size:.9rem}
+.mock-info{font-size:.82rem;color:var(--muted)}
+@media (max-width:620px){.mock-body{grid-template-columns:1fr}.mock-side{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}.mock-side b{width:100%}}
+.perks{list-style:none;margin:0 0 2rem;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.25rem}
+.perks li{display:flex;flex-direction:column;gap:.3rem;border-top:2px solid var(--accent);padding-top:.8rem}
+.perks b{font-family:var(--display);font-stretch:112%;font-weight:800}
+.perks span{color:var(--muted);font-size:.92rem}
+@media (max-width:860px){.perks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.perks{grid-template-columns:1fr}}
+
+/* ABOUT + FOOTER */
+.about{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:3rem;align-items:start}
+.about h2{font-weight:800;font-size:clamp(1.7rem,4vw,2.4rem);margin-top:.6rem}
+.about p{margin:0 0 1rem;color:#c9cfe3}
+@media (max-width:760px){.about{grid-template-columns:1fr;gap:1rem}}
+footer{border-top:1px solid var(--line);padding-block:2rem;color:var(--muted);font-size:.85rem}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.card,.btn{transition:none}.card:hover{transform:none}}
+</style>
+
+<nav class="nav" aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#ffb347"/><path d="M4 25 L12 13 L16 18 L21 9 L28 25Z" fill="#2a1600"/><path d="M21 9 L23.6 13.4 L21.6 12.6 L19.6 13.8Z" fill="#ffb347"/></svg>
+      Intermountain Games
+    </a>
+    <div class="links"><a href="#games">Games</a><a href="#launcher">Launcher</a><a class="hide-sm" href="#about">About</a></div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <canvas class="stars" id="stars" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="eyebrow">Independent studio · Salt Lake City, Utah</div>
+    <h1>Games made under the <em>Wasatch</em>.</h1>
+    <p class="lede">Intermountain Games makes original 3D games. Our first, RED-EYE, is a first-person horror game set in a dark airport. Get it on the Intermountain Launcher.</p>
+    <a class="release" href="#red-eye"><span class="rl-game">RED-EYE</span><span class="rl-text">Releasing on Mac &amp; Windows</span><span class="rl-date">Jan 5, 2027</span></a>
+    <div class="ctas">
+      <a class="btn primary" href="#launcher">Get the Launcher</a>
+      <a class="btn ghost" href="#games">Browse games</a>
+    </div>
+  </div>
+  <svg class="ridges" viewBox="0 0 1200 240" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 150 L90 95 L170 130 L260 60 L330 105 L420 40 L520 115 L600 70 L690 120 L780 50 L870 100 L960 65 L1060 125 L1140 85 L1200 110 L1200 240 L0 240Z" fill="#45385f"/>
+    <path d="M420 40 L445 58 L430 56 L415 64 L400 54Z M780 50 L805 68 L790 66 L772 74 L760 62Z M260 60 L282 76 L266 74 L250 80 L242 72Z" fill="#e9dcef" opacity=".65"/>
+    <path d="M0 185 L120 140 L230 170 L340 120 L450 165 L560 130 L680 175 L800 135 L920 170 L1040 128 L1200 165 L1200 240 L0 240Z" fill="#272444"/>
+    <path d="M0 215 L160 195 L320 210 L500 190 L700 212 L880 196 L1050 214 L1200 200 L1200 240 L0 240Z" fill="#0f1528"/>
+  </svg>
+</header>
+
+<main>
+  <section id="games">
+    <div class="wrap">
+      <div class="head">
+        <div><div class="eyebrow">Our games</div><h2>The library</h2></div>
+        <p>Our games install and launch from the Intermountain Launcher.</p>
+      </div>
+      <div class="grid">
+        <article class="card wide">
+          <div class="cover c-redeye"><img src="art/redeye.png" alt=""><span class="t">RED-EYE</span></div>
+          <div class="body">
+            <div class="meta"><span class="chip live">Jan 5, 2027</span><span class="chip">Horror</span><span class="chip">Single player</span><span class="chip">Mac &amp; Windows</span><span class="chip">Mods</span></div>
+            <p>Sneak through a dark airport at night, collect five boarding passes and escape before the monsters find you.</p>
+            <div class="actions"><a class="btn ghost" href="#red-eye">Learn more</a></div>
+          </div>
+        </article>
+        <article class="card next">
+          <div class="body">
+            <div class="eyebrow">In development</div>
+            <h3>More games are on the way</h3>
+            <p>New Intermountain games will show up in your Launcher library as soon as they're ready.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="feature" id="red-eye">
+    <div class="wrap feat">
+      <div class="feat-art"><img src="art/redeye.png" alt="RED-EYE key art" width="1024" height="1024"></div>
+      <div>
+        <div class="eyebrow">Featured · Coming soon</div>
+        <h2>RED-EYE</h2>
+        <div class="date-big"><b>January 5, 2027</b><span>Releasing on Mac &amp; Windows</span></div>
+        <p>The last flight left hours ago. Armed with only a flashlight, you have to find five boarding passes and reach the exit while three monsters hunt by sight and sound.</p>
+        <p>Stay quiet, keep your distance and watch for the one that only moves when you look away.</p>
+        <dl class="specs">
+          <div><dt>Genre</dt><dd>First-person horror</dd></div>
+          <div><dt>Release date</dt><dd>January 5, 2027</dd></div>
+          <div><dt>Platforms</dt><dd>Mac &amp; Windows</dd></div>
+          <div><dt>Get it on</dt><dd>Intermountain Launcher</dd></div>
+          <div><dt>Session length</dt><dd>10 to 20 minutes</dd></div>
+          <div><dt>Extras</dt><dd>Mod support · Discord status</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section id="trailer" hidden>
+    <div class="wrap">
+      <div class="head"><div><div class="eyebrow">Watch</div><h2>RED-EYE release trailer</h2></div></div>
+      <video class="trailer" controls preload="metadata" playsinline poster="art/redeye.png"><source src="trailer.mp4" type="video/mp4"></video>
+    </div>
+  </section>
+
+  <section id="launcher">
+    <div class="wrap">
+      <div class="head">
+        <div><div class="eyebrow">Intermountain Launcher</div><h2>Your games, one app</h2></div>
+        <p>Download the Launcher once. Install, update and play Intermountain games from your library.</p>
+      </div>
+
+      <div class="mock" aria-label="Preview of the Intermountain Launcher" role="img">
+        <div class="mock-bar"><i></i><i></i><i></i><span>Intermountain Launcher</span></div>
+        <div class="mock-body">
+          <div class="mock-side">
+            <b>Library</b>
+            <span class="on">RED-EYE</span>
+          </div>
+          <div class="mock-main">
+            <div class="mock-hero"><img src="art/redeye.png" alt=""><span>RED-EYE</span></div>
+            <div class="mock-row"><span class="mock-play">Play</span><span class="mock-info">Installed · Last played today</span></div>
+          </div>
+        </div>
+      </div>
+
+      <ul class="perks">
+        <li><b>Your library</b><span>See your games in one place. Pick a game, press Install, and the Launcher does the rest.</span></li>
+        <li><b>Cloud saves</b><span>Sign in with your free Intermountain account and your progress, settings and unlocks follow you to any computer.</span></li>
+        <li><b>Friends &amp; chat</b><span>Add friends you know by username and chat with them right in the Launcher. Built-in safety filters, Block and Report.</span></li>
+        <li><b>Automatic updates</b><span>The Launcher and your games update themselves, so you always play the newest version.</span></li>
+        <li><b>Mods</b><span>Turn RED-EYE mods on and off with one switch, or make your own.</span></li>
+        <li><b>Notifications</b><span>Get a heads-up when a friend messages you or sends a friend request, even mid-game.</span></li>
+      </ul>
+
+      <div class="install">
+        <div class="os">
+          <h3>macOS</h3>
+          <p class="req">macOS 12 or later · Apple silicon or Intel</p>
+          <ol class="steps">
+            <li><span>Download the version for your Mac. Not sure which? Click the <b>Apple menu</b> → <b>About This Mac</b>. If it says <b>Chip: Apple M…</b>, pick Apple silicon. If it says <b>Processor: Intel</b>, pick Intel.</span></li>
+            <li><span>Open the download. It unzips into <b>Intermountain Launcher</b>. Drag it into your <b>Applications</b> folder.</span></li>
+            <li><span>In Applications, <b>right-click</b> it (or <kbd>control</kbd>-click) and choose <b>Open</b>.</span></li>
+            <li><span>When macOS says it can't verify the developer, click <b>Open</b>. This is only needed the first time.</span></li>
+          </ol>
+          <div class="help"><b>Still blocked?</b> Open <b>System Settings → Privacy &amp; Security</b>, scroll down and click <b>Open Anyway</b>.</div>
+          <div class="dl" data-launch>
+            <span class="btn disabled" aria-disabled="true" data-before>Download available Jan 5, 2027</span>
+            <span class="dlbtns" data-after hidden><a class="btn primary" href="https://github.com/a3804ever/intermountain-updates/releases/latest/download/Intermountain-Launcher-Mac.zip">Download for Apple silicon</a><a class="btn ghost" href="https://github.com/a3804ever/intermountain-updates/releases/latest/download/Intermountain-Launcher-Mac-Intel.zip">Download for Intel Mac</a></span>
+          </div>
+        </div>
+        <div class="os">
+          <h3>Windows</h3>
+          <p class="req">Windows 10 or 11 · 64-bit</p>
+          <ol class="steps">
+            <li><span>Open <b>Intermountain-Launcher-Setup.exe</b>.</span></li>
+            <li><span>If Windows shows <b>"Windows protected your PC"</b>, click <b>More info</b>, then <b>Run anyway</b>. This is only needed the first time.</span></li>
+            <li><span>The Launcher installs by itself and opens. No admin password needed.</span></li>
+            <li><span>Find it later in the <b>Start menu</b> or on your <b>desktop</b>.</span></li>
+          </ol>
+          <div class="help"><b>Uninstalling?</b> Go to <b>Settings → Apps</b> and remove <b>Intermountain Launcher</b>. Your play time and mods stay unless you delete them.</div>
+          <div class="dl" data-launch>
+            <span class="btn disabled" aria-disabled="true" data-before>Download available Jan 5, 2027</span>
+            <span class="dlbtns" data-after hidden><a class="btn primary" href="https://github.com/a3804ever/intermountain-updates/releases/latest/download/Intermountain-Launcher-Setup.exe">Download for Windows</a></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="trust">
+        <div id="privacy">
+          <h3>Your privacy</h3>
+          <p>You need a free Intermountain account to play. We only keep your email, your username and your game saves (like Story Mode progress, play time and unlocks), so your progress follows you to any computer. Your email is only used to sign in and reset your password. We never sell or share it, and there's no tracking or ads. Players under 13 need a parent's OK to make an account. Mods stay on your computer.</p>
+        </div>
+        <div id="bugs">
+          <h3>Found a bug?</h3>
+          <p>Press <b>Report a bug</b> in the Launcher, or <b>Report a bug</b> in RED-EYE's menu. You can also <a href="#" data-mail>email us</a>. Tell us what happened and how to make it happen again.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="about" style="padding-top:0">
+    <div class="wrap about">
+      <div><div class="eyebrow">About</div><h2>Small studio, big ideas</h2></div>
+      <div>
+        <p>Intermountain Games is an independent studio based in Salt Lake City. Our games are built from scratch, with hand-made 3D worlds and original sound.</p>
+        <p>New games and updates ship often through the Launcher. RED-EYE launches January 5, 2027 on Mac and Windows.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Intermountain Games. All rights reserved.</span>
+    <span>Salt Lake City, Utah</span>
+  </div>
+</footer>
+
+<script>
+// Download buttons switch on by themselves on launch day (January 5, 2027, in the visitor's time zone)
+(function(){
+  const LAUNCH=new Date(2027,0,5,0,0,0);
+  const live=Date.now()>=LAUNCH.getTime()||/[?&]launch=1/.test(location.search);
+  if(live) for(const d of document.querySelectorAll('[data-launch]')){ d.querySelector('[data-before]').hidden=true; d.querySelector('[data-after]').hidden=false; }
+  // the trailer only shows where trailer.mp4 exists (the GitHub Pages copy of the site)
+  fetch('trailer.mp4',{method:'HEAD'}).then(r=>{ if(r.ok) document.getElementById('trailer').hidden=false; }).catch(()=>{});
+  // bug email is put together here so simple spam bots can't read it from the page
+  const m=['henry+RED-EYE-bugs','vandagriff.org'].join('@');
+  for(const a of document.querySelectorAll('[data-mail]')) a.href='mailto:'+m+'?subject='+encodeURIComponent('[Bug] RED-EYE');
+})();
+(function(){
+  const c=document.getElementById('stars'), x=c.getContext('2d');
+  function draw(){
+    const r=c.getBoundingClientRect(), d=Math.min(devicePixelRatio||1,2);
+    c.width=r.width*d; c.height=r.height*d; x.setTransform(d,0,0,d,0,0);
+    let s=7; const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647};
+    const n=Math.round(r.width*r.height/4000);
+    for(let i=0;i<n;i++){ const y=rnd()*r.height*.65; x.globalAlpha=.2+rnd()*.6*(1-y/(r.height*.65));
+      x.fillStyle='#fff'; x.beginPath(); x.arc(rnd()*r.width,y,rnd()*1.2+.2,0,7); x.fill(); }
+  }
+  draw(); let t; addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(draw,150)});
+})();
+</script>
+
+</html>
