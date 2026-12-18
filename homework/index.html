@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Homework HQ</title>
+<meta name="description" content="Homework HQ: teachers post assignments, students see everything that's due in one planner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: graph-paper planner. Student = due-date list + sidebar (timer, classes). Teacher = class rail + class workspace (assignments / students). */
+:root{
+  --bg:#f5f7fb; --paper:#ffffff; --grid:rgba(40,70,140,.06); --ink:#16213a; --muted:#5d6a85; --line:#dfe5f0; --field:#f5f7fb;
+  --accent:#2f5bea; --accent-ink:#ffffff; --hl:#d9f56b; --hl-ink:#1b2a00;
+  --late:#d8344c; --late-bg:#fde8eb; --soon:#b86a00; --soon-bg:#fff2d6; --ok:#1f8a5b; --ok-bg:#e1f6ec;
+  --display:"Bricolage Grotesque","Avenir Next",system-ui,sans-serif; --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif; --r:12px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#0f1524; --paper:#161e31; --grid:rgba(140,170,255,.05); --ink:#e8edf8; --muted:#97a3bd; --line:#26304a; --field:#0f1524;
+  --accent:#6f8fff; --accent-ink:#0b1022; --hl:#c6ea4c; --hl-ink:#172300;
+  --late:#ff6b81; --late-bg:#3a1820; --soon:#f2b45a; --soon-bg:#33270f; --ok:#4fd29a; --ok-bg:#11301f; color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;min-height:100vh}
+[hidden]{display:none!important}
+.wrap{max-width:1160px;margin:0 auto;padding-block:20px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
+.logo{font-family:var(--display);font-weight:800;font-size:26px;letter-spacing:-.02em;line-height:1}
+.logo mark{background:var(--hl);color:var(--hl-ink);padding:0 6px;border-radius:7px;margin-left:2px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+input[type=text],input[type=email],input[type=password],input[type=date],select,textarea{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 11px;min-width:0;width:100%}
+textarea{resize:vertical;min-height:70px}
+label.f{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
+.btn{border:0;border-radius:10px;padding:10px 16px;font-weight:700;background:var(--accent);color:var(--accent-ink);white-space:nowrap}
+.btn:hover:not(:disabled){filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:var(--late);color:#fff}
+.btn.small{padding:6px 10px;font-size:13px}
+.err{color:var(--late);font-size:13.5px;font-weight:600;min-height:1em}
+.muted{color:var(--muted)}
+.pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.pill.teacher{background:var(--hl);color:var(--hl-ink)} .pill.student{background:var(--line);color:var(--ink)}
+.pill.joined{background:var(--ok-bg);color:var(--ok)} .pill.invited{background:var(--soon-bg);color:var(--soon)}
+
+/* top bar */
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-bottom:18px}
+.who{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.who b{font-weight:700}
+#saving{font-size:12.5px;color:var(--muted);font-weight:600}
+#toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:50;max-width:calc(100% - 32px)}
+
+/* auth */
+.auth{max-width:440px;margin:6vh auto 0}
+.auth h1{font-size:clamp(34px,7vw,48px);font-weight:800;letter-spacing:-.02em;margin-bottom:6px}
+.auth .lead{color:var(--muted);margin:0 0 18px}
+.tabs{display:flex;gap:4px;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:4px;margin-bottom:14px}
+.tabs button{flex:1;border:0;background:transparent;border-radius:7px;padding:8px;font-weight:700;color:var(--muted)}
+.tabs button[aria-selected=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.form{display:grid;gap:12px}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.roles button{border:2px solid var(--line);background:var(--paper);border-radius:12px;padding:12px;text-align:left;display:grid;gap:2px}
+.roles button b{font-family:var(--display);font-size:17px}
+.roles button span{font-size:12.5px;color:var(--muted)}
+.roles button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--paper))}
+.check-row{display:flex;gap:8px;align-items:flex-start;font-size:13.5px}
+.check-row input{margin-top:3px}
+.linkbtn{background:none;border:0;padding:0;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:2px}
+.fine{font-size:12px;color:var(--muted)}
+
+/* shared list pieces */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.chip{display:flex;align-items:baseline;gap:6px;padding:7px 12px;border-radius:999px;background:var(--paper);border:1px solid var(--line);font-weight:600;font-size:13px}
+.chip b{font-family:var(--display);font-size:19px;font-variant-numeric:tabular-nums}
+.chip.late{background:var(--late-bg);border-color:transparent;color:var(--late)}
+.chip.soon{background:var(--soon-bg);border-color:transparent;color:var(--soon)}
+.chip.ok{background:var(--ok-bg);border-color:transparent;color:var(--ok)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+.gridT{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:880px){.grid2,.gridT{grid-template-columns:minmax(0,1fr)}}
+.side{display:grid;gap:20px}
+h2.s{font-size:18px;font-weight:700;margin-bottom:12px}
+.group{margin-bottom:18px}
+.ghead{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px 4px;font-family:var(--body)}
+.ghead .n{font-variant-numeric:tabular-nums;background:var(--line);color:var(--ink);border-radius:999px;padding:1px 8px;letter-spacing:0}
+.ghead.late{color:var(--late)} .ghead.today{color:var(--accent)}
+.task{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--cc,var(--line));border-radius:10px;padding:10px 12px;margin-bottom:6px}
+.task.nocheck{grid-template-columns:minmax(0,1fr) auto}
+.task.done{opacity:.6} .task.done .ttl{text-decoration:line-through}
+.chk{width:24px;height:24px;border-radius:7px;border:2px solid var(--muted);background:transparent;display:grid;place-items:center;padding:0}
+.task.done .chk{background:var(--ok);border-color:var(--ok);color:var(--paper)}
+.chk svg{width:14px;height:14px;opacity:0} .task.done .chk svg{opacity:1}
+.ttl{font-weight:600;min-width:0;overflow-wrap:anywhere;background:none;border:0;padding:0;text-align:left}
+.meta{grid-column:2;display:flex;flex-wrap:wrap;gap:6px 8px;font-size:12.5px;color:var(--muted);align-items:center}
+.task.nocheck .meta{grid-column:1}
+.tag{border-radius:6px;padding:1px 7px;font-weight:600;font-size:12px;background:var(--field);border:1px solid var(--line)}
+.tag.test{background:var(--late-bg);color:var(--late);border-color:transparent}
+.tag.project{background:var(--soon-bg);color:var(--soon);border-color:transparent}
+.from{font-weight:600;color:var(--accent)}
+.cls{display:inline-flex;align-items:center;gap:5px;font-weight:600;color:var(--ink)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--cc,var(--muted));flex:none;display:inline-block}
+.due{font-weight:700;font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap;color:var(--muted)}
+.due.late{color:var(--late)} .due.today{color:var(--accent)} .due.soon{color:var(--soon)}
+.more{grid-column:1/-1;display:grid;gap:8px;margin-top:8px;padding-top:10px;border-top:1px dashed var(--line)}
+.more .row{display:flex;flex-wrap:wrap;gap:8px}
+.more .row > *{flex:1 1 140px}
+.details{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;background:var(--field);border-radius:8px;padding:10px 12px}
+.empty{text-align:center;padding:34px 16px;color:var(--muted)}
+.empty strong{display:block;font-family:var(--display);font-size:20px;color:var(--ink);margin-bottom:4px}
+details.donebox summary{cursor:pointer;color:var(--muted);font-weight:600;font-size:13px;margin:4px 0 8px 4px}
+.confirm{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
+
+/* student add */
+#sAdd{display:grid;grid-template-columns:minmax(0,1fr) 150px 120px 150px auto;gap:8px;margin-bottom:18px}
+@media (max-width:760px){#sAdd{grid-template-columns:1fr 1fr}#sAdd #sTitle{grid-column:1/-1}#sAdd button{grid-column:1/-1}}
+
+/* timer */
+.timer{text-align:center}
+.tmodes{display:flex;gap:6px;justify-content:center;margin-bottom:10px;flex-wrap:wrap}
+.tmodes button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:5px 12px;font-weight:600;font-size:13px}
+.tmodes button[aria-pressed=true]{background:var(--hl);color:var(--hl-ink);border-color:transparent}
+.ring{position:relative;width:170px;height:170px;margin:4px auto 12px;max-width:100%}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .t{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:40px;font-variant-numeric:tabular-nums}
+.tbtns{display:flex;gap:8px;justify-content:center}
+.tcount{font-size:12.5px;color:var(--muted);margin-top:10px}
+.clist{display:grid;gap:6px}
+.crow{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;min-width:0}
+.crow .nm{flex:1;min-width:0;overflow-wrap:anywhere}
+.crow .nm b{display:block}
+.crow .nm small{color:var(--muted)}
+
+/* teacher */
+.rail .cbtn{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid transparent;background:transparent;border-radius:10px;padding:9px 10px;font-weight:600}
+.rail .cbtn:hover{background:var(--field)}
+.rail .cbtn[aria-current=true]{background:var(--paper);border-color:var(--line);box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.rail .cbtn span{flex:1;min-width:0;overflow-wrap:anywhere}
+.rail .cbtn small{color:var(--muted);font-weight:500}
+.rail h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-family:var(--body);font-weight:700;margin:0 0 8px 4px}
+.newc{display:grid;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.swatches{display:flex;gap:6px;flex-wrap:wrap}
+.swatches button{width:22px;height:22px;border-radius:50%;border:2px solid transparent;padding:0}
+.swatches button[aria-pressed=true]{border-color:var(--ink)}
+.chead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.chead h1{font-size:clamp(26px,4vw,34px);font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+.chead h1 .dot{width:14px;height:14px}
+.ttabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.ttabs button{border:0;background:none;padding:10px 12px;font-weight:700;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px}
+.ttabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+#tPost{display:grid;grid-template-columns:minmax(0,1fr) 130px 160px;gap:8px;margin-bottom:18px}
+#tPost textarea{grid-column:1/-1;min-height:56px}
+#tPost .acts{grid-column:1/-1;display:flex;justify-content:flex-end}
+@media (max-width:640px){#tPost{grid-template-columns:1fr 1fr}#tPost #pTitle{grid-column:1/-1}}
+.prog{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+.bar{width:70px;height:7px;border-radius:9px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok)}
+.who-done{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){.who-done{grid-template-columns:1fr}}
+.who-done ul{margin:4px 0 0;padding-left:18px;font-size:13.5px}
+.who-done h4{margin:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.roster{display:grid;gap:6px}
+.addst{display:grid;gap:8px;margin-bottom:16px}
+.addst .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- SETUP NEEDED -->
+  <section id="vSetup" class="auth card" hidden>
+    <div class="logo">Homework <mark>HQ</mark></div>
+    <p class="muted">This copy of Homework HQ isn't connected to a server yet. Put the Apps Script web app URL in <code>SERVER</code> near the bottom of index.html.</p>
+  </section>
+
+  <!-- SIGN IN / SIGN UP -->
+  <section id="vAuth" class="auth" hidden>
+    <h1>Homework <span class="logo" style="font-size:inherit"><mark>HQ</mark></span></h1>
+    <p class="lead">Teachers post assignments. Students see everything that's due, in one place.</p>
+    <div class="card">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tabIn" aria-selected="true">Sign in</button>
+        <button type="button" role="tab" id="tabUp" aria-selected="false">Create account</button>
+      </div>
+
+      <form id="fIn" class="form" autocomplete="on">
+        <label class="f">Email<input type="email" id="inEmail" autocomplete="email" required></label>
+        <label class="f">Password<input type="password" id="inPw" autocomplete="current-password" required></label>
+        <div class="err" id="inErr"></div>
+        <button class="btn" id="inGo">Sign in</button>
+        <button type="button" class="linkbtn" id="toForgot" style="justify-self:start">Forgot your password?</button>
+      </form>
+
+      <form id="fUp" class="form" hidden autocomplete="on">
+        <div class="roles" role="group" aria-label="I am a">
+          <button type="button" id="roleStudent" aria-pressed="true"><b>Student</b><span>See what's due and check it off</span></button>
+          <button type="button" id="roleTeacher" aria-pressed="false"><b>Teacher</b><span>Make classes and post assignments</span></button>
+        </div>
+        <label class="f"><span id="nameLabel">Your name</span><input type="text" id="upName" autocomplete="name" maxlength="40" required placeholder="Ava Brooks"></label>
+        <label class="f">Email<input type="email" id="upEmail" autocomplete="email" required></label>
+        <p class="fine" id="emailHint" style="margin:-6px 0 0">Use the email your teacher has for you (usually your school email). That's how your classes find you.</p>
+        <label class="f">Password (8 or more characters)<input type="password" id="upPw" autocomplete="new-password" minlength="8" required></label>
+        <label class="check-row"><input type="checkbox" id="upAge"><span id="ageText">I'm 13 or older, or my parent or guardian said I can use Homework HQ.</span></label>
+        <div class="err" id="upErr"></div>
+        <button class="btn" id="upGo">Create account</button>
+      </form>
+
+      <form id="fCode" class="form" hidden>
+        <p style="margin:0">We emailed a 6-digit code to <b id="codeEmail"></b>. Type it here.</p>
+        <label class="f">Code<input type="text" id="codeIn" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></label>
+        <label class="f" id="newPwRow" hidden>New password (8 or more characters)<input type="password" id="newPw" autocomplete="new-password" minlength="8"></label>
+        <div class="err" id="codeErr"></div>
+        <button class="btn" id="codeGo">Continue</button>
+        <div style="display:flex;gap:14px;flex-wrap:wrap"><button type="button" class="linkbtn" id="resendBtn">Send a new code</button><button type="button" class="linkbtn" id="codeBack">Back</button></div>
+        <p class="fine" style="margin:0">Can't find it? Check spam or junk.</p>
+      </form>
+
+      <form id="fForgot" class="form" hidden>
+        <p style="margin:0">Type your email and we'll send a code to reset your password.</p>
+        <label class="f">Email<input type="email" id="fgEmail" autocomplete="email" required></label>
+        <div class="err" id="fgErr"></div>
+        <button class="btn" id="fgGo">Send code</button>
+        <button type="button" class="linkbtn" id="fgBack" style="justify-self:start">Back to sign in</button>
+      </form>
+    </div>
+    <p class="fine" style="margin-top:14px">Homework HQ keeps your name, email, classes and assignments so your teacher and you can see them. It doesn't show ads or sell anything. You can delete your account any time from the account menu.</p>
+  </section>
+
+  <!-- APP -->
+  <section id="vApp" hidden>
+    <div class="top">
+      <div class="logo">Homework <mark>HQ</mark></div>
+      <div class="who">
+        <span id="saving" aria-live="polite"></span>
+        <b id="meName"></b><span class="pill" id="meRole"></span>
+        <button class="btn ghost small" id="acctBtn" aria-expanded="false">Account</button>
+      </div>
+    </div>
+    <div class="card" id="acctBox" hidden style="margin-bottom:18px">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
+        <div><b id="acctName"></b><div class="muted" id="acctEmail"></div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost small" id="outBtn">Sign out</button><button class="btn ghost small" id="delBtn">Delete account…</button></div>
+      </div>
+      <form id="delForm" class="form" hidden style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
+        <p style="margin:0" id="delText"></p>
+        <label class="f">Type your password to confirm<input type="password" id="delPw" autocomplete="current-password"></label>
+        <div class="err" id="delErr"></div>
+        <div><button class="btn danger" id="delGo">Delete my account forever</button></div>
+      </form>
+    </div>
+
+    <!-- STUDENT -->
+    <div id="vStudent" hidden>
+      <div class="chips" id="sChips"></div>
+      <div class="grid2">
+        <main>
+          <form id="sAdd" autocomplete="off">
+            <input type="text" id="sTitle" placeholder="Add your own to-do (e.g. study for vocab quiz)" maxlength="140" aria-label="To-do">
+            <select id="sClass" aria-label="Class"></select>
+            <select id="sType" aria-label="Type"><option>Homework</option><option>Test</option><option>Quiz</option><option>Project</option><option>Reading</option></select>
+            <input type="date" id="sDue" aria-label="Due date">
+            <button class="btn">Add</button>
+          </form>
+          <div id="sList"></div>
+        </main>
+        <aside class="side">
+          <section class="card timer" aria-label="Study timer">
+            <h2 class="s">Study timer</h2>
+            <div class="tmodes" id="tmodes"><button type="button" data-m="25" aria-pressed="true">Focus 25</button><button type="button" data-m="5" aria-pressed="false">Break 5</button><button type="button" data-m="15" aria-pressed="false">Long 15</button></div>
+            <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="var(--line)" stroke-width="8"/><circle id="arc" cx="50" cy="50" r="44" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round" stroke-dasharray="276.46" stroke-dashoffset="0"/></svg><div class="t" id="tClock">25:00</div></div>
+            <div class="tbtns"><button class="btn" id="tStart" type="button">Start</button><button class="btn ghost" id="tReset" type="button">Reset</button></div>
+            <div class="tcount" id="tCount"></div>
+          </section>
+          <section class="card" aria-label="My classes">
+            <h2 class="s">My classes</h2>
+            <div class="clist" id="sClasses"></div>
+          </section>
+        </aside>
+      </div>
+    </div>
+
+    <!-- TEACHER -->
+    <div id="vTeacher" hidden>
+      <div class="gridT">
+        <aside class="rail">
+          <h2>My classes</h2>
+          <div id="tClassList"></div>
+          <form class="newc" id="newClass" autocomplete="off">
+            <input type="text" id="ncName" placeholder="New class (e.g. Math 7)" maxlength="40" aria-label="Class name">
+            <input type="text" id="ncPeriod" placeholder="Period or time (optional)" maxlength="20" aria-label="Period">
+            <div class="swatches" id="ncColors" aria-label="Class color"></div>
+            <button class="btn">Make class</button>
+          </form>
+        </aside>
+        <main id="tMain"></main>
+      </div>
+    </div>
+  </section>
+</div>
+<div id="toast" hidden role="status"></div>
+
+<script>
+'use strict';
+/* ===== server ===== */
+const SERVER = 'https://script.google.com/macros/s/AKfycbytYEBGJNHwPbjiuylXiWp_qe_uicwuoNn2qsEL0IbiJgD1r7o_vTP4Gx54zJqLUMbb/exec';   // ← paste the Apps Script web app URL (ends in /exec) here
+const LOCAL = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const qs = new URLSearchParams(location.search);
+const API = (LOCAL && qs.get('server')) || SERVER;
+
+/* ===== helpers ===== */
+const $ = id => document.getElementById(id);
+const COLORS = ['#2f5bea','#e0484e','#1f9d64','#e08a00','#8a4fe0','#0aa2b8','#d1479a','#6b7a90'];
+const TYPES = ['Homework','Test','Quiz','Project','Reading'];
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); };
+const addDays = (d,n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const dayDiff = s => Math.round((parse(s) - parse(ymd(new Date())))/864e5);
+const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function dueLabel(s){ if(!s) return {t:'No date',c:''}; const d = dayDiff(s);
+  if(d<0) return {t:d===-1?'Yesterday':(-d)+' days late',c:'late'}; if(d===0) return {t:'Today',c:'today'}; if(d===1) return {t:'Tomorrow',c:'soon'};
+  const dt = parse(s); if(d<7) return {t:WD[dt.getDay()],c:d<=3?'soon':''}; return {t:dt.toLocaleDateString(undefined,{month:'short',day:'numeric'}),c:''}; }
+const el = (tag, props={}, ...kids) => { const e = document.createElement(tag);
+  for(const k in props){ const v = props[k]; if(v==null) continue; if(k==='class') e.className=v; else if(k==='style') e.style.cssText=v; else if(k.startsWith('on')) e.addEventListener(k.slice(2),v); else if(k in e && k!=='list') e[k]=v; else e.setAttribute(k,v); }
+  for(const c of kids) if(c!=null && c!==false) e.append(c); return e; };
+const local = { get(k,d){ try{ const v=localStorage.getItem('hwhq.'+k); return v?JSON.parse(v):d; }catch(e){ return d; } }, set(k,v){ try{ v===undefined?localStorage.removeItem('hwhq.'+k):localStorage.setItem('hwhq.'+k,JSON.stringify(v)); }catch(e){} } };
+let toastT; function toast(msg){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true,3200); }
+const CHECK_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg>';
+function typeTag(type){ return type && type!=='Homework' ? el('span',{class:'tag '+(type==='Test'||type==='Quiz'?'test':type==='Project'?'project':''),textContent:type}) : null; }
+function typeSelect(id, value){ const s = el('select',{id,'aria-label':'Type'}); TYPES.forEach(t=>s.append(el('option',{textContent:t}))); s.value = value||'Homework'; return s; }
+
+/* ===== talking to the server ===== */
+let acct = local.get('account', null);   // {token, user}
+let busy = 0;
+async function call(action, body={}){
+  busy++; $('saving').textContent = 'Saving…';
+  try{
+    const r = await fetch(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(Object.assign({app:'homework-hq', action, token: acct && acct.token}, body))});
+    const j = await r.json();
+    if(j.signedOut && acct){ acct=null; local.set('account'); show(); }
+    return j;
+  }catch(e){ return {ok:false, error:'Can’t reach Homework HQ. Check your internet and try again.'}; }
+  finally{ busy--; if(!busy) $('saving').textContent=''; }
+}
+async function pwHash(email, pw){
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', salt:new TextEncoder().encode('homework-hq-v1:'+email), iterations:200000}, key, 256);
+  return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+/* ===== auth screens ===== */
+let role = 'student', pending = null;   // pending: {email, mode:'verify'|'reset'}
+function authPane(which){ for(const id of ['fIn','fUp','fCode','fForgot']) $(id).hidden = id!==which;
+  $('tabIn').setAttribute('aria-selected', String(which==='fIn')); $('tabUp').setAttribute('aria-selected', String(which==='fUp'));
+  document.querySelector('.tabs').hidden = which==='fCode'||which==='fForgot'; }
+$('tabIn').onclick = ()=>authPane('fIn'); $('tabUp').onclick = ()=>authPane('fUp');
+$('toForgot').onclick = ()=>{ $('fgEmail').value = $('inEmail').value; authPane('fForgot'); };
+$('fgBack').onclick = $('codeBack').onclick = ()=>authPane('fIn');
+function setRole(r){ role=r; $('roleStudent').setAttribute('aria-pressed',String(r==='student')); $('roleTeacher').setAttribute('aria-pressed',String(r==='teacher'));
+  $('nameLabel').textContent = r==='teacher' ? 'Your name, the way students see it' : 'Your name';
+  $('upName').placeholder = r==='teacher' ? 'Ms. Lee' : 'Ava Brooks';
+  $('emailHint').textContent = r==='teacher' ? 'You’ll add students by their email, so ask them which one to use.' : 'Use the email your teacher has for you (usually your school email). That’s how your classes find you.';
+  $('ageText').textContent = r==='teacher' ? 'I’m a teacher (or a parent or tutor) and I’ll only add students I teach.' : 'I’m 13 or older, or my parent or guardian said I can use Homework HQ.'; }
+$('roleStudent').onclick = ()=>setRole('student'); $('roleTeacher').onclick = ()=>setRole('teacher');
+async function busyBtn(btn, label, fn){ const old=btn.textContent; btn.disabled=true; btn.textContent=label; try{ await fn(); } finally{ btn.disabled=false; btn.textContent=old; } }
+function signedIn(r){ acct = {token:r.token, user:r.user}; local.set('account', acct); $('inPw').value=$('upPw').value=$('newPw').value=$('codeIn').value=''; show(); }
+function toCode(email, mode){ pending={email,mode}; $('codeEmail').textContent=email; $('newPwRow').hidden = mode!=='reset'; $('codeErr').textContent=''; authPane('fCode'); $('codeIn').focus(); }
+
+$('fIn').onsubmit = e=>{ e.preventDefault(); const email=$('inEmail').value.trim().toLowerCase(), pw=$('inPw').value; $('inErr').textContent='';
+  busyBtn($('inGo'),'Signing in…', async()=>{ const r = await call('login',{email, pw:await pwHash(email,pw)});
+    if(!r.ok) return $('inErr').textContent=r.error; if(r.needVerify) return toCode(email,'verify'); signedIn(r); }); };
+$('fUp').onsubmit = e=>{ e.preventDefault(); const email=$('upEmail').value.trim().toLowerCase(), pw=$('upPw').value, name=$('upName').value.trim(); $('upErr').textContent='';
+  if(pw.length<8) return $('upErr').textContent='Use at least 8 characters for your password.';
+  if(!$('upAge').checked) return $('upErr').textContent='Please check the box to continue.';
+  busyBtn($('upGo'),'Creating…', async()=>{ const r = await call('signup',{email, name, role, pw:await pwHash(email,pw), ageOk:true});
+    if(!r.ok) return $('upErr').textContent=r.error; toCode(email,'verify'); }); };
+$('fForgot').onsubmit = e=>{ e.preventDefault(); const email=$('fgEmail').value.trim().toLowerCase(); $('fgErr').textContent='';
+  busyBtn($('fgGo'),'Sending…', async()=>{ const r = await call('forgot',{email}); if(!r.ok) return $('fgErr').textContent=r.error; toCode(email,'reset'); }); };
+$('fCode').onsubmit = e=>{ e.preventDefault(); $('codeErr').textContent=''; const code=$('codeIn').value.trim();
+  busyBtn($('codeGo'),'Checking…', async()=>{ let r;
+    if(pending.mode==='reset'){ const pw=$('newPw').value; if(pw.length<8){ $('codeErr').textContent='Use at least 8 characters for your new password.'; return; } r = await call('reset',{email:pending.email, code, pw:await pwHash(pending.email,pw)}); }
+    else r = await call('verify',{email:pending.email, code});
+    if(!r.ok) return $('codeErr').textContent=r.error; signedIn(r); }); };
+$('resendBtn').onclick = async()=>{ const r = await call(pending.mode==='reset'?'forgot':'resend',{email:pending.email}); $('codeErr').textContent = r.ok ? 'Sent a new code.' : r.error; };
+
+/* ===== account menu ===== */
+$('acctBtn').onclick = ()=>{ const b=$('acctBox'); b.hidden=!b.hidden; $('acctBtn').setAttribute('aria-expanded',String(!b.hidden)); $('delForm').hidden=true; };
+$('outBtn').onclick = async()=>{ await call('logout'); acct=null; local.set('account'); data=null; show(); };
+$('delBtn').onclick = ()=>{ $('delForm').hidden=false; $('delErr').textContent='';
+  $('delText').textContent = acct.user.role==='teacher' ? 'This deletes your account and ALL your classes, assignments and student lists. Students will lose these classes. This can’t be undone.' : 'This deletes your account, your to-dos and your check marks. Your teachers’ classes stay, but you won’t be in them. This can’t be undone.'; };
+$('delForm').onsubmit = e=>{ e.preventDefault(); busyBtn($('delGo'),'Deleting…', async()=>{ const r = await call('deleteAccount',{pw:await pwHash(acct.user.email,$('delPw').value)});
+  if(!r.ok) return $('delErr').textContent=r.error; acct=null; local.set('account'); data=null; toast('Your account was deleted.'); show(); }); };
+
+/* ===== data ===== */
+let data = null, openId = null, confirmKey = null;
+async function refresh(){ if(!acct) return; const r = await call('dashboard'); if(r.ok){ data=r; acct.user=r.user; local.set('account',acct); render(); } else if(!r.signedOut) toast(r.error); }
+async function act(action, body, okMsg){ const r = await call(action, body); if(!r.ok){ toast(r.error); await refresh(); return null; } if(okMsg) toast(okMsg); await refresh(); return r; }
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && acct) refresh(); });
+setInterval(()=>{ if(acct && !document.hidden) refresh(); }, 120000);
+
+function show(){
+  $('vSetup').hidden = !!API; if(!API){ $('vAuth').hidden=$('vApp').hidden=true; return; }
+  $('vAuth').hidden = !!acct; $('vApp').hidden = !acct;
+  if(!acct){ authPane('fIn'); return; }
+  $('meName').textContent = acct.user.name; $('meRole').textContent = acct.user.role; $('meRole').className='pill '+acct.user.role;
+  $('acctName').textContent = acct.user.name; $('acctEmail').textContent = acct.user.email;
+  $('vStudent').hidden = acct.user.role!=='student'; $('vTeacher').hidden = acct.user.role!=='teacher';
+  if(data) render(); else { (acct.user.role==='teacher'?$('tMain'):$('sList')).replaceChildren(el('div',{class:'empty card'}, el('strong',{textContent:'Loading…'}), 'Getting your classes.')); refresh(); }
+}
+function render(){
+  if(!data) return;
+  const a = document.activeElement;
+  if(a && (a.tagName==='TEXTAREA' || (a.tagName==='INPUT' && a.closest('.more')))) { pendingRender=true; return; }
+  pendingRender=false;
+  $('meName').textContent = $('acctName').textContent = acct.user.name; $('acctEmail').textContent = acct.user.email;
+  if(acct.user.role==='teacher') renderTeacher(); else renderStudent();
+}
+let pendingRender=false; document.addEventListener('focusout', ()=>setTimeout(()=>{ if(pendingRender) render(); },0));
+
+/* ===== STUDENT ===== */
+function sItems(){
+  const cls = Object.fromEntries(data.classes.map(c=>[c.id,c])), done = new Set(data.done);
+  const items = data.assignments.map(a=>({kind:'a', id:a.id, title:a.title, type:a.type, due:a.due, details:a.details, cls:cls[a.classId], done:done.has(a.id), created:a.created}));
+  for(const t of data.tasks) items.push({kind:'t', id:t.id, title:t.title, type:t.type, due:t.due, notes:t.notes, cls:cls[t.classId], classId:t.classId, done:t.done, doneAt:t.doneAt, created:t.created});
+  return items;
+}
+function renderStudent(){
+  const items = sItems(), open = items.filter(i=>!i.done);
+  // chips
+  const late=open.filter(i=>i.due&&dayDiff(i.due)<0).length, today=open.filter(i=>i.due&&dayDiff(i.due)===0).length, week=open.filter(i=>i.due&&dayDiff(i.due)>0&&dayDiff(i.due)<=7).length;
+  const tests=open.filter(i=>(i.type==='Test'||i.type==='Quiz')&&i.due&&dayDiff(i.due)>=0&&dayDiff(i.due)<=7).length;
+  const chip=(n,l,c)=>el('div',{class:'chip '+(c||'')},el('b',{textContent:n}),l);
+  $('sChips').replaceChildren(...[late?chip(late,'overdue','late'):null, chip(today,'due today',today?'soon':''), chip(week,'this week'), tests?chip(tests,tests>1?'tests/quizzes soon':'test/quiz soon','late'):null, chip(items.filter(i=>i.done).length,'done','ok')].filter(Boolean));
+  // class select for own to-dos
+  const sel=$('sClass'), keep=sel.value; sel.replaceChildren(el('option',{value:'',textContent:'No class'})); data.classes.forEach(c=>sel.append(el('option',{value:c.id,textContent:c.name}))); sel.value = data.classes.some(c=>c.id===keep)?keep:'';
+  // classes
+  const cl=$('sClasses'); cl.replaceChildren();
+  if(!data.classes.length) cl.append(el('p',{class:'muted',style:'margin:0;font-size:13.5px'}, 'You’re not in any classes yet. Your teacher adds you using your email: ', el('b',{textContent:acct.user.email}), '. Ask them to add you, then your assignments show up here by themselves.'));
+  for(const c of data.classes) cl.append(el('div',{class:'crow',style:'--cc:'+c.color}, el('i',{class:'dot'}), el('div',{class:'nm'}, el('b',{textContent:c.name}), el('small',{textContent:c.teacher+(c.period?' · '+c.period:'')}))));
+  // list
+  const L=$('sList'); L.replaceChildren();
+  if(!items.length){ L.append(el('div',{class:'empty card'}, el('strong',{textContent:data.classes.length?'Nothing assigned yet':'Welcome!'}), data.classes.length?'When your teachers post assignments, they show up here. You can also add your own to-dos above.':'Add your own to-dos above. Class assignments appear once a teacher adds you.')); return; }
+  open.sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999') || String(a.created).localeCompare(String(b.created)));
+  const groups=[['Overdue','late',i=>i.due&&dayDiff(i.due)<0],['Today','today',i=>i.due&&dayDiff(i.due)===0],['Tomorrow','',i=>i.due&&dayDiff(i.due)===1],['This week','',i=>i.due&&dayDiff(i.due)>1&&dayDiff(i.due)<=7],['Later','',i=>i.due&&dayDiff(i.due)>7],['No due date','',i=>!i.due]];
+  for(const [name,cls,fn] of groups){ const g=open.filter(fn); if(!g.length) continue;
+    const sec=el('section',{class:'group'}, el('h3',{class:'ghead '+cls}, name, el('span',{class:'n',textContent:g.length}))); g.forEach(i=>sec.append(sRow(i))); L.append(sec); }
+  if(!open.length) L.append(el('div',{class:'empty card'}, el('strong',{textContent:'All caught up 🎉'}), 'Nothing left to do. Nice work.'));
+  const done=items.filter(i=>i.done).sort((a,b)=>(b.due||'').localeCompare(a.due||''));
+  if(done.length){ const box=el('details',{class:'donebox'}, el('summary',{textContent:'Done ('+done.length+')'})); box.open=local.get('doneOpen',false); box.addEventListener('toggle',()=>local.set('doneOpen',box.open));
+    done.slice(0,40).forEach(i=>box.append(sRow(i))); L.append(box); }
+}
+function sRow(i){
+  const d=dueLabel(i.due), key=i.kind+i.id;
+  const row=el('div',{class:'task'+(i.done?' done':''), style:i.cls?'--cc:'+i.cls.color:''});
+  const chk=el('button',{class:'chk',type:'button','aria-label':i.done?'Mark not done':'Mark done', onclick:()=>toggleStudent(i)}); chk.innerHTML=CHECK_SVG;
+  const ttl=el('button',{class:'ttl',type:'button',textContent:i.title,'aria-expanded':String(openId===key), onclick:()=>{ openId=openId===key?null:key; confirmKey=null; render(); }});
+  const meta=el('div',{class:'meta'});
+  if(i.cls) meta.append(el('span',{class:'cls'}, el('i',{class:'dot'}), i.cls.name));
+  if(i.kind==='a') meta.append(el('span',{class:'from',textContent:'from '+(i.cls?i.cls.teacher:'your teacher')}));
+  meta.append(typeTag(i.type)||'');
+  if(i.kind==='a' && i.details) meta.append(el('span',{textContent:'· has details'}));
+  if(i.kind==='t' && i.notes) meta.append(el('span',{textContent:'· notes'}));
+  row.append(chk, ttl, el('span',{class:'due '+(i.done?'':d.c),textContent:i.done?'Done':d.t}), meta);
+  if(openId===key){
+    if(i.kind==='a') row.append(el('div',{class:'more'}, i.details?el('div',{class:'details',textContent:i.details}):el('div',{class:'muted',style:'font-size:13.5px',textContent:'Your teacher didn’t add any details.'}), el('div',{class:'muted',style:'font-size:12.5px',textContent:'Posted by '+(i.cls?i.cls.teacher:'your teacher')+'. Only your teacher can change it.'})));
+    else row.append(taskEditor(i));
+  }
+  return row;
+}
+async function toggleStudent(i){
+  if(i.kind==='a'){ const s=new Set(data.done); i.done?s.delete(i.id):s.add(i.id); data.done=[...s]; render(); await act('toggleDone',{id:i.id, done:!i.done}); }
+  else { const t=data.tasks.find(t=>t.id===i.id); t.done=!i.done; render(); await act('taskSave',{id:i.id, title:i.title, classId:i.classId, type:i.type, due:i.due, notes:i.notes, done:!i.done}); }
+}
+function taskEditor(i){
+  const title=el('input',{type:'text',id:'tt-'+i.id,value:i.title,maxLength:140,'aria-label':'Name'});
+  const cls=el('select',{id:'tc-'+i.id,'aria-label':'Class'}, el('option',{value:'',textContent:'No class'})); data.classes.forEach(c=>cls.append(el('option',{value:c.id,textContent:c.name}))); cls.value=i.classId||'';
+  const ty=typeSelect('ty-'+i.id,i.type), due=el('input',{type:'date',id:'td-'+i.id,value:i.due||'','aria-label':'Due date'});
+  const notes=el('textarea',{id:'tn-'+i.id,placeholder:'Notes: page numbers, what to study…',value:i.notes||'',maxLength:2000});
+  const save=()=>{ const v=title.value.trim(); if(!v) return toast('Give it a name.'); openId=null; act('taskSave',{id:i.id,title:v,classId:cls.value,type:ty.value,due:due.value,notes:notes.value,done:i.done,doneAt:i.doneAt}); };
+  const del = confirmKey==='del'+i.id ? el('span',{class:'confirm'},'Delete this?',el('button',{class:'btn danger small',type:'button',textContent:'Delete',onclick:()=>{ data.tasks=data.tasks.filter(t=>t.id!==i.id); openId=null; render(); act('taskDelete',{id:i.id}); }}),el('button',{class:'btn ghost small',type:'button',textContent:'Keep',onclick:()=>{confirmKey=null;render();}}))
+    : el('button',{class:'btn ghost small',type:'button',textContent:'Delete',onclick:()=>{confirmKey='del'+i.id;render();}});
+  return el('div',{class:'more'}, title, el('div',{class:'row'},cls,ty,due), notes, el('div',{class:'row',style:'justify-content:space-between;align-items:center'}, el('div',{style:'flex:0 0 auto'},del), el('div',{style:'flex:0 0 auto'},el('button',{class:'btn small',type:'button',textContent:'Save',onclick:save}))));
+}
+$('sDue').value = ymd(addDays(new Date(),1));
+$('sAdd').onsubmit = async e=>{ e.preventDefault(); const title=$('sTitle').value.trim(); if(!title) return $('sTitle').focus();
+  const body={title, classId:$('sClass').value, type:$('sType').value, due:$('sDue').value, notes:'', done:false};
+  data.tasks.push(Object.assign({id:'tmp'+Date.now(), created:new Date().toISOString()}, body)); $('sTitle').value=''; $('sType').value='Homework'; render(); $('sTitle').focus();
+  await act('taskSave', body); };
+
+/* ===== study timer ===== */
+const T={mins:25,left:1500,running:false,end:0,iv:null};
+function drawTimer(){ const m=Math.floor(T.left/60), s=T.left%60; $('tClock').textContent=pad(m)+':'+pad(s); $('arc').style.strokeDashoffset=String(276.46*(1-T.left/(T.mins*60)));
+  $('tStart').textContent=T.running?'Pause':(T.left<T.mins*60?'Resume':'Start'); document.title=T.running?pad(m)+':'+pad(s)+' · Homework HQ':'Homework HQ';
+  const n=local.get('focus-'+ymd(new Date()),0); $('tCount').textContent=n?n+' focus session'+(n>1?'s':'')+' today':'Tip: 25 minutes of focus, then a 5 minute break.'; }
+function tick(){ T.left=Math.max(0,Math.round((T.end-Date.now())/1000)); drawTimer(); if(T.left===0){ clearInterval(T.iv); T.running=false; chime();
+  if(T.mins===25){ const k='focus-'+ymd(new Date()); local.set(k,local.get(k,0)+1); setMode(5); } else setMode(25); } }
+function setMode(m){ clearInterval(T.iv); T.running=false; T.mins=m; T.left=m*60; [...$('tmodes').children].forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.m===m))); drawTimer(); }
+$('tmodes').onclick=e=>{ const b=e.target.closest('button'); if(b) setMode(+b.dataset.m); };
+$('tStart').onclick=()=>{ audio(); if(T.running){ clearInterval(T.iv); T.running=false; drawTimer(); } else { T.running=true; T.end=Date.now()+T.left*1000; T.iv=setInterval(tick,250); drawTimer(); } };
+$('tReset').onclick=()=>setMode(T.mins);
+let AC=null; function audio(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } }
+function chime(){ if(!AC) return; const t=AC.currentTime; [660,880,1100].forEach((f,i)=>{ const o=AC.createOscillator(), g=AC.createGain(); o.frequency.value=f; g.gain.setValueAtTime(.0001,t+i*.22); g.gain.exponentialRampToValueAtTime(.25,t+i*.22+.02); g.gain.exponentialRampToValueAtTime(.0001,t+i*.22+.6); o.connect(g); g.connect(AC.destination); o.start(t+i*.22); o.stop(t+i*.22+.65); }); }
+drawTimer();
+
+/* ===== TEACHER ===== */
+let curClass = local.get('curClass', null), tTab = 'assign', ncColor = COLORS[0];
+function renderSwatches(box, current, onPick){ box.replaceChildren(...COLORS.map(c=>el('button',{type:'button',style:'background:'+c,'aria-label':'Color','aria-pressed':String(c===current),onclick:()=>onPick(c)}))); }
+function renderTeacher(){
+  if(!data.classes.some(c=>c.id===curClass)) curClass = data.classes[0] ? data.classes[0].id : null;
+  local.set('curClass', curClass);
+  const list=$('tClassList'); list.replaceChildren();
+  for(const c of data.classes){ const open=data.assignments.filter(a=>a.classId===c.id && a.due && dayDiff(a.due)>=0).length;
+    list.append(el('button',{class:'cbtn',type:'button','aria-current':String(c.id===curClass),style:'--cc:'+c.color,onclick:()=>{ curClass=c.id; openId=null; confirmKey=null; render(); }}, el('i',{class:'dot'}), el('span',{}, c.name, c.period?el('small',{textContent:' · '+c.period}):null), el('small',{textContent:c.roster.length+' 👤'}))); }
+  if(!data.classes.length) list.append(el('p',{class:'muted',style:'margin:0 4px;font-size:13.5px',textContent:'No classes yet. Make your first one below.'}));
+  const used=new Set(data.classes.map(c=>c.color)); if(used.has(ncColor)) ncColor=COLORS.find(c=>!used.has(c))||ncColor;
+  renderSwatches($('ncColors'), ncColor, c=>{ ncColor=c; renderTeacher(); });
+  const M=$('tMain'); M.replaceChildren();
+  const c=data.classes.find(x=>x.id===curClass);
+  if(!c){ M.append(el('div',{class:'empty card'}, el('strong',{textContent:'Make your first class'}), 'Type a class name on the left (like “Math 7, 2nd period”), then add your students by email and post assignments.')); return; }
+  // header
+  const head=el('div',{class:'chead'}, el('h1',{style:'--cc:'+c.color}, el('i',{class:'dot'}), c.name, c.period?el('span',{class:'muted',style:'font-size:.55em;font-weight:600',textContent:c.period}):null));
+  const tools=el('div',{style:'display:flex;gap:8px;flex-wrap:wrap'});
+  if(confirmKey==='delclass') tools.append(el('span',{class:'confirm'},'Delete '+c.name+' and all its assignments?',el('button',{class:'btn danger small',type:'button',textContent:'Delete class',onclick:()=>{ confirmKey=null; act('classDelete',{classId:c.id},'Class deleted.'); }}),el('button',{class:'btn ghost small',type:'button',textContent:'Keep',onclick:()=>{confirmKey=null;render();}})));
+  else tools.append(el('button',{class:'btn ghost small',type:'button',textContent:'Edit class',onclick:()=>{ confirmKey='editclass'; render(); }}), el('button',{class:'btn ghost small',type:'button',textContent:'Delete class',onclick:()=>{ confirmKey='delclass'; render(); }}));
+  head.append(tools); M.append(head);
+  if(confirmKey==='editclass'){ let col=c.color; const nm=el('input',{type:'text',id:'ecName',value:c.name,maxLength:40,'aria-label':'Class name'}), pd=el('input',{type:'text',id:'ecPeriod',value:c.period||'',maxLength:20,placeholder:'Period (optional)','aria-label':'Period'}), sw=el('div',{class:'swatches'});
+    const paint=()=>renderSwatches(sw,col,x=>{col=x;paint();}); paint();
+    M.append(el('div',{class:'card',style:'display:grid;gap:8px;margin-bottom:16px'}, el('div',{class:'row',style:'display:flex;gap:8px;flex-wrap:wrap'},nm,pd), sw, el('div',{style:'display:flex;gap:8px'}, el('button',{class:'btn small',type:'button',textContent:'Save',onclick:()=>{ confirmKey=null; act('classUpdate',{classId:c.id,name:nm.value,period:pd.value,color:col}); }}), el('button',{class:'btn ghost small',type:'button',textContent:'Cancel',onclick:()=>{confirmKey=null;render();}})))); }
+  // tabs
+  const tabs=el('div',{class:'ttabs',role:'tablist'}, el('button',{type:'button',role:'tab','aria-selected':String(tTab==='assign'),textContent:'Assignments',onclick:()=>{tTab='assign';render();}}), el('button',{type:'button',role:'tab','aria-selected':String(tTab==='students'),textContent:'Students ('+c.roster.length+')',onclick:()=>{tTab='students';render();}}));
+  M.append(tabs);
+  if(tTab==='assign') renderAssignTab(M,c); else renderStudentsTab(M,c);
+}
+function renderAssignTab(M,c){
+  const f=el('form',{id:'tPost',autocomplete:'off'});
+  const title=el('input',{type:'text',id:'pTitle',placeholder:'New assignment (e.g. Worksheet 4.2)',maxLength:140,'aria-label':'Assignment name'});
+  const ty=typeSelect('pType','Homework'), due=el('input',{type:'date',id:'pDue',value:ymd(addDays(new Date(),1)),'aria-label':'Due date'});
+  const det=el('textarea',{id:'pDetails',placeholder:'Details for students (optional): pages, problems, what to bring…',maxLength:3000});
+  f.append(title,ty,due,det,el('div',{class:'acts'},el('button',{class:'btn',textContent:'Post to '+c.name})));
+  f.onsubmit=async e=>{ e.preventDefault(); const t=title.value.trim(); if(!t) return title.focus(); const b=f.querySelector('button'); b.disabled=true;
+    const r=await act('assignCreate',{classId:c.id,title:t,type:ty.value,due:due.value,details:det.value},'Posted. Students in '+c.name+' can see it now.'); b.disabled=false; if(r){ title.value=''; det.value=''; } };
+  M.append(f);
+  if(!c.roster.length) M.append(el('p',{class:'muted',style:'margin:-6px 0 14px;font-size:13.5px'}, 'No students yet. Add them on the ', el('button',{class:'linkbtn',type:'button',textContent:'Students tab',onclick:()=>{tTab='students';render();}}), ' so they can see what you post.'));
+  const as=data.assignments.filter(a=>a.classId===c.id).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
+  if(!as.length){ M.append(el('div',{class:'empty card'},el('strong',{textContent:'No assignments yet'}),'Post your first one above. It shows up in every student’s planner.')); return; }
+  const upcoming=as.filter(a=>!a.due||dayDiff(a.due)>=0), past=as.filter(a=>a.due&&dayDiff(a.due)<0).reverse();
+  const sec=(name,list)=>{ if(!list.length) return; const s=el('section',{class:'group'},el('h3',{class:'ghead'},name,el('span',{class:'n',textContent:list.length}))); list.forEach(a=>s.append(aRow(a,c))); M.append(s); };
+  sec('Coming up',upcoming); sec('Past due date',past);
+}
+function aRow(a,c){
+  const d=dueLabel(a.due), joined=c.roster.filter(s=>s.joined), doneSet=new Set(a.doneBy), n=joined.filter(s=>doneSet.has(s.email)).length;
+  const row=el('div',{class:'task nocheck',style:'--cc:'+c.color});
+  const ttl=el('button',{class:'ttl',type:'button',textContent:a.title,'aria-expanded':String(openId==='a'+a.id),onclick:()=>{ openId=openId==='a'+a.id?null:'a'+a.id; confirmKey=null; render(); }});
+  const pct=joined.length?Math.round(100*n/joined.length):0;
+  const right=el('div',{style:'display:grid;justify-items:end;gap:4px'}, el('span',{class:'due '+(d.c==='late'?'':d.c),textContent:a.due?(dayDiff(a.due)<0?'Was due '+parse(a.due).toLocaleDateString(undefined,{month:'short',day:'numeric'}):d.t):'No date'}),
+    el('span',{class:'prog',title:n+' of '+joined.length+' students marked it done'}, el('span',{class:'bar'},el('i',{style:'width:'+pct+'%'})), n+'/'+joined.length+' done'));
+  const meta=el('div',{class:'meta'}, typeTag(a.type)||'', a.details?el('span',{textContent:'has details'}):null);
+  row.append(ttl,right,meta);
+  if(openId==='a'+a.id){
+    const title=el('input',{type:'text',id:'at-'+a.id,value:a.title,maxLength:140,'aria-label':'Assignment name'}), ty=typeSelect('ay-'+a.id,a.type), due=el('input',{type:'date',id:'ad-'+a.id,value:a.due||'','aria-label':'Due date'});
+    const det=el('textarea',{id:'ax-'+a.id,value:a.details||'',placeholder:'Details for students',maxLength:3000});
+    const doneL=el('ul'), notL=el('ul');
+    joined.forEach(s=>(doneSet.has(s.email)?doneL:notL).append(el('li',{textContent:s.name})));
+    if(!doneL.children.length) doneL.append(el('li',{class:'muted',textContent:'Nobody yet'}));
+    if(!notL.children.length) notL.append(el('li',{class:'muted',textContent:joined.length?'Everyone’s done 🎉':'No students have joined yet'}));
+    const del = confirmKey==='del'+a.id ? el('span',{class:'confirm'},'Delete for everyone?',el('button',{class:'btn danger small',type:'button',textContent:'Delete',onclick:()=>{ openId=null; confirmKey=null; act('assignDelete',{id:a.id},'Assignment deleted.'); }}),el('button',{class:'btn ghost small',type:'button',textContent:'Keep',onclick:()=>{confirmKey=null;render();}}))
+      : el('button',{class:'btn ghost small',type:'button',textContent:'Delete',onclick:()=>{confirmKey='del'+a.id;render();}});
+    row.append(el('div',{class:'more'}, title, el('div',{class:'row'},ty,due), det,
+      el('div',{class:'row',style:'justify-content:space-between;align-items:center'}, el('div',{style:'flex:0 0 auto'},del), el('div',{style:'flex:0 0 auto'},el('button',{class:'btn small',type:'button',textContent:'Save changes',onclick:()=>{ const t=title.value.trim(); if(!t) return toast('Give it a name.'); openId=null; act('assignUpdate',{id:a.id,title:t,type:ty.value,due:due.value,details:det.value},'Saved.'); }}))),
+      el('div',{class:'who-done'}, el('div',{},el('h4',{textContent:'Marked done ('+n+')'}),doneL), el('div',{},el('h4',{textContent:'Not yet ('+(joined.length-n)+')'}),notL)),
+      el('p',{class:'fine',style:'margin:0',textContent:'Students check things off themselves, so this shows what they say they finished.'})));
+  }
+  return row;
+}
+function renderStudentsTab(M,c){
+  const ta=el('textarea',{id:'rEmails',placeholder:'Paste student emails, one per line or separated by commas',rows:3});
+  const notify=el('input',{type:'checkbox',id:'rNotify',checked:true});
+  const btn=el('button',{class:'btn',textContent:'Add students'});
+  const f=el('form',{class:'addst card',autocomplete:'off'}, el('b',{textContent:'Add students to '+c.name}), ta,
+    el('div',{class:'row'}, el('label',{class:'check-row'},notify,el('span',{textContent:'Email them an invite with a link to sign up'})), btn),
+    el('p',{class:'fine',style:'margin:0',textContent:'Students see this class as soon as they sign in with the same email. Students without an account yet show as “Invited” until they make one.'}));
+  f.onsubmit=async e=>{ e.preventDefault(); if(!ta.value.trim()) return ta.focus(); btn.disabled=true;
+    const r=await call('rosterAdd',{classId:c.id,emails:ta.value,notify:notify.checked}); btn.disabled=false;
+    if(!r.ok) return toast(r.error); ta.value=''; toast('Added '+r.added+' student'+(r.added===1?'':'s')+(r.skipped?' ('+r.skipped+' already in the class)':'')+(r.invited?'. Invites sent.':'.')); refresh(); };
+  M.append(f);
+  if(!c.roster.length){ M.append(el('div',{class:'empty card'},el('strong',{textContent:'No students yet'}),'Paste their emails above. They’ll see every assignment you post in their planner.')); return; }
+  const joined=c.roster.filter(s=>s.joined).length;
+  M.append(el('h3',{class:'ghead'},'Students',el('span',{class:'n',textContent:c.roster.length}),el('span',{style:'text-transform:none;letter-spacing:0;font-weight:600',textContent:'· '+joined+' joined, '+(c.roster.length-joined)+' invited'})));
+  const R=el('div',{class:'roster'});
+  for(const s of c.roster){
+    const row=el('div',{class:'crow'}, el('div',{class:'nm'}, el('b',{textContent:s.joined?s.name:s.email}), s.joined?el('small',{textContent:s.email}):el('small',{textContent:'Hasn’t made an account yet'})), el('span',{class:'pill '+(s.joined?'joined':'invited'),textContent:s.joined?'Joined':'Invited'}));
+    if(confirmKey==='rm'+s.email) row.append(el('span',{class:'confirm'},'Remove?',el('button',{class:'btn danger small',type:'button',textContent:'Remove',onclick:()=>{ confirmKey=null; act('rosterRemove',{classId:c.id,email:s.email},'Removed.'); }}),el('button',{class:'btn ghost small',type:'button',textContent:'Keep',onclick:()=>{confirmKey=null;render();}})));
+    else row.append(el('button',{class:'btn ghost small',type:'button','aria-label':'Remove '+(s.name||s.email),textContent:'Remove',onclick:()=>{confirmKey='rm'+s.email;render();}}));
+    R.append(row);
+  }
+  M.append(R);
+}
+$('newClass').onsubmit=async e=>{ e.preventDefault(); const name=$('ncName').value.trim(); if(!name) return $('ncName').focus();
+  const r=await act('classCreate',{name,period:$('ncPeriod').value,color:ncColor}); if(r){ $('ncName').value=''; $('ncPeriod').value=''; curClass=r.id; tTab='students'; render(); toast('Class made. Now add your students.'); } };
+
+/* ===== start ===== */
+if(LOCAL && qs.get('tab')) tTab=qs.get('tab');
+if(LOCAL && qs.get('token')){ acct={token:qs.get('token'), user:{name:'',email:'',role:qs.get('role')||'student'}}; }   // test hook, only on this computer
+setRole('student'); show();
+</script>
+</body>
+</html>
