@@ -237,6 +237,7 @@ details.donebox summary{cursor:pointer;color:var(--muted);font-weight:600;font-s
       <div class="logo">Homework <mark>HQ</mark></div>
       <div class="who">
         <span id="saving" aria-live="polite"></span>
+        <a class="btn ghost small" href="https://golumen.github.io/" target="_blank" rel="noopener" style="text-decoration:none">Lumen ↗</a>
         <b id="meName"></b><span class="pill" id="meRole"></span>
         <button class="btn ghost small" id="acctBtn" aria-expanded="false">Account</button>
       </div>
@@ -262,7 +263,7 @@ details.donebox summary{cursor:pointer;color:var(--muted);font-weight:600;font-s
           <form id="sAdd" autocomplete="off">
             <input type="text" id="sTitle" placeholder="Add your own to-do (e.g. study for vocab quiz)" maxlength="140" aria-label="To-do">
             <select id="sClass" aria-label="Class"></select>
-            <select id="sType" aria-label="Type"><option>Homework</option><option>Test</option><option>Quiz</option><option>Project</option><option>Reading</option></select>
+            <select id="sType" aria-label="Type"><option>Homework</option><option>Test</option><option>Quiz</option><option>Final</option><option>Project</option><option>Reading</option></select>
             <input type="date" id="sDue" aria-label="Due date">
             <button class="btn">Add</button>
           </form>
@@ -315,7 +316,8 @@ const API = (LOCAL && qs.get('server')) || SERVER;
 /* ===== helpers ===== */
 const $ = id => document.getElementById(id);
 const COLORS = ['#2f5bea','#e0484e','#1f9d64','#e08a00','#8a4fe0','#0aa2b8','#d1479a','#6b7a90'];
-const TYPES = ['Homework','Test','Quiz','Project','Reading'];
+const TYPES = ['Homework','Test','Quiz','Final','Project','Reading'];
+const LUMEN_URL = 'https://golumen.github.io/';
 const pad = n => String(n).padStart(2,'0');
 const ymd = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); };
@@ -331,7 +333,7 @@ const el = (tag, props={}, ...kids) => { const e = document.createElement(tag);
 const local = { get(k,d){ try{ const v=localStorage.getItem('hwhq.'+k); return v?JSON.parse(v):d; }catch(e){ return d; } }, set(k,v){ try{ v===undefined?localStorage.removeItem('hwhq.'+k):localStorage.setItem('hwhq.'+k,JSON.stringify(v)); }catch(e){} } };
 let toastT; function toast(msg){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true,3200); }
 const CHECK_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg>';
-function typeTag(type){ return type && type!=='Homework' ? el('span',{class:'tag '+(type==='Test'||type==='Quiz'?'test':type==='Project'?'project':''),textContent:type}) : null; }
+function typeTag(type){ return type && type!=='Homework' ? el('span',{class:'tag '+(type==='Test'||type==='Quiz'||type==='Final'?'test':type==='Project'?'project':''),textContent:type}) : null; }
 function typeSelect(id, value){ const s = el('select',{id,'aria-label':'Type'}); TYPES.forEach(t=>s.append(el('option',{textContent:t}))); s.value = value||'Homework'; return s; }
 
 /* ===== talking to the server ===== */
@@ -425,7 +427,8 @@ let pendingRender=false; document.addEventListener('focusout', ()=>setTimeout(()
 /* ===== STUDENT ===== */
 function sItems(){
   const cls = Object.fromEntries(data.classes.map(c=>[c.id,c])), done = new Set(data.done);
-  const items = data.assignments.map(a=>({kind:'a', id:a.id, title:a.title, type:a.type, due:a.due, details:a.details, cls:cls[a.classId], done:done.has(a.id), created:a.created}));
+  const subbed = new Set((data.submissions||[]).filter(x=>x.status!=='in-progress').map(x=>x.assignmentId));
+  const items = data.assignments.map(a=>({kind:'a', id:a.id, title:a.title, type:a.type, due:a.due, details:a.details, cls:cls[a.classId], submit:a.submit||'none', done:done.has(a.id)||subbed.has(a.id), created:a.created}));
   for(const t of data.tasks) items.push({kind:'t', id:t.id, title:t.title, type:t.type, due:t.due, notes:t.notes, cls:cls[t.classId], classId:t.classId, done:t.done, doneAt:t.doneAt, created:t.created});
   return items;
 }
@@ -433,9 +436,9 @@ function renderStudent(){
   const items = sItems(), open = items.filter(i=>!i.done);
   // chips
   const late=open.filter(i=>i.due&&dayDiff(i.due)<0).length, today=open.filter(i=>i.due&&dayDiff(i.due)===0).length, week=open.filter(i=>i.due&&dayDiff(i.due)>0&&dayDiff(i.due)<=7).length;
-  const tests=open.filter(i=>(i.type==='Test'||i.type==='Quiz')&&i.due&&dayDiff(i.due)>=0&&dayDiff(i.due)<=7).length;
+  const tests=open.filter(i=>(i.type==='Test'||i.type==='Quiz'||i.type==='Final')&&i.due&&dayDiff(i.due)>=0&&dayDiff(i.due)<=7).length;
   const chip=(n,l,c)=>el('div',{class:'chip '+(c||'')},el('b',{textContent:n}),l);
-  $('sChips').replaceChildren(...[late?chip(late,'overdue','late'):null, chip(today,'due today',today?'soon':''), chip(week,'this week'), tests?chip(tests,tests>1?'tests/quizzes soon':'test/quiz soon','late'):null, chip(items.filter(i=>i.done).length,'done','ok')].filter(Boolean));
+  $('sChips').replaceChildren(...[late?chip(late,'overdue','late'):null, chip(today,'due today',today?'soon':''), chip(week,'this week'), tests?chip(tests,tests>1?'tests & quizzes soon':'test or quiz soon','late'):null, chip(items.filter(i=>i.done).length,'done','ok')].filter(Boolean));
   // class select for own to-dos
   const sel=$('sClass'), keep=sel.value; sel.replaceChildren(el('option',{value:'',textContent:'No class'})); data.classes.forEach(c=>sel.append(el('option',{value:c.id,textContent:c.name}))); sel.value = data.classes.some(c=>c.id===keep)?keep:'';
   // classes
@@ -464,10 +467,11 @@ function sRow(i){
   if(i.kind==='a') meta.append(el('span',{class:'from',textContent:'from '+(i.cls?i.cls.teacher:'your teacher')}));
   meta.append(typeTag(i.type)||'');
   if(i.kind==='a' && i.details) meta.append(el('span',{textContent:'· has details'}));
+  if(i.kind==='a' && i.submit!=='none') meta.append(el('a',{href:LUMEN_URL+'#/a/'+i.id,target:'_blank',rel:'noopener',style:'font-weight:700',textContent:(i.submit==='quiz'?'Take it in Lumen':'Turn it in on Lumen')+' ↗'}));
   if(i.kind==='t' && i.notes) meta.append(el('span',{textContent:'· notes'}));
   row.append(chk, ttl, el('span',{class:'due '+(i.done?'':d.c),textContent:i.done?'Done':d.t}), meta);
   if(openId===key){
-    if(i.kind==='a') row.append(el('div',{class:'more'}, i.details?el('div',{class:'details',textContent:i.details}):el('div',{class:'muted',style:'font-size:13.5px',textContent:'Your teacher didn’t add any details.'}), el('div',{class:'muted',style:'font-size:12.5px',textContent:'Posted by '+(i.cls?i.cls.teacher:'your teacher')+'. Only your teacher can change it.'})));
+    if(i.kind==='a') row.append(el('div',{class:'more'}, i.submit!=='none'?el('a',{class:'btn small',style:'justify-self:start;text-decoration:none',href:LUMEN_URL+'#/a/'+i.id,target:'_blank',rel:'noopener',textContent:i.submit==='quiz'?'Open the quiz in Lumen ↗':'Turn it in on Lumen ↗'}):null, i.details?el('div',{class:'details',textContent:i.details}):el('div',{class:'muted',style:'font-size:13.5px',textContent:'Your teacher didn’t add any details.'}), el('div',{class:'muted',style:'font-size:12.5px',textContent:'Posted by '+(i.cls?i.cls.teacher:'your teacher')+'. Only your teacher can change it.'})));
     else row.append(taskEditor(i));
   }
   return row;
