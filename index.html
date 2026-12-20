@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Intermountain Games, an independent studio in Salt Lake City. RED-EYE releases January 5, 2027 on Mac and Windows.">
+<meta name="description" content="Intermountain Games, an independent studio in Salt Lake City. RED-EYE releases January 5, 2027 on Mac, Windows and Chromebook.">
 <link rel="icon" href="art/icon.png">
 <title>Intermountain Games</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -154,8 +154,8 @@ dialog.auth::backdrop{background:#05081299;backdrop-filter:blur(3px)}
 @media (max-width:760px){.feat{grid-template-columns:minmax(0,1fr);gap:2rem}}
 
 /* INSTALL */
-.install{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem}
-@media (max-width:760px){.install{grid-template-columns:1fr}}
+.install,.getapp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem}
+@media (max-width:760px){.install,.getapp{grid-template-columns:1fr}}
 .os{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1.6rem;display:flex;flex-direction:column}
 .os h3{font-weight:800;font-size:1.25rem}
 .req{font:500 .8rem var(--mono);color:var(--muted);margin:.3rem 0 1.3rem}
@@ -230,9 +230,9 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
     <div class="eyebrow">Independent studio · Salt Lake City, Utah</div>
     <h1>Games made under the <em>Wasatch</em>.</h1>
     <p class="lede">Intermountain Games makes original 3D games. Our first, RED-EYE, is a first-person horror game set in a dark airport. Get it on the Intermountain Launcher.</p>
-    <a class="release" href="#red-eye"><span class="rl-game">RED-EYE</span><span class="rl-text">Releasing on Mac &amp; Windows</span><span class="rl-date">Jan 5, 2027</span></a>
+    <a class="release" href="#red-eye"><span class="rl-game">RED-EYE</span><span class="rl-text">Releasing on Mac, Windows &amp; Chromebook</span><span class="rl-date">Jan 5, 2027</span></a>
     <div class="ctas">
-      <a class="btn primary" href="#launcher">Get the Launcher</a>
+      <a class="btn primary" href="#launcher">Get the app</a>
       <a class="btn ghost" href="#games">Browse games</a>
     </div>
   </div>
@@ -255,7 +255,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
         <article class="card wide">
           <div class="cover c-redeye"><img src="art/redeye.png" alt=""><span class="t">RED-EYE</span></div>
           <div class="body">
-            <div class="meta"><span class="chip live">Jan 5, 2027</span><span class="chip">Horror</span><span class="chip">Single player</span><span class="chip">Mac &amp; Windows</span><span class="chip">Mods</span></div>
+            <div class="meta"><span class="chip live">Jan 5, 2027</span><span class="chip">Horror</span><span class="chip">Single player</span><span class="chip">Mac, Windows &amp; Chromebook</span><span class="chip">Mods</span></div>
             <p>Sneak through a dark airport at night, collect five boarding passes and escape before the monsters find you.</p>
             <div class="actions"><a class="btn ghost" href="#red-eye">Learn more</a></div>
           </div>
@@ -285,13 +285,13 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
       <div>
         <div class="eyebrow">Featured · Coming soon</div>
         <h2>RED-EYE</h2>
-        <div class="date-big"><b>January 5, 2027</b><span>Releasing on Mac &amp; Windows</span></div>
+        <div class="date-big"><b>January 5, 2027</b><span>Releasing on Mac, Windows &amp; Chromebook</span></div>
         <p>The last flight left hours ago. Armed with only a flashlight, you have to find five boarding passes and reach the exit while three monsters hunt by sight and sound.</p>
         <p>Stay quiet, keep your distance and watch for the one that only moves when you look away.</p>
         <dl class="specs">
           <div><dt>Genre</dt><dd>First-person horror</dd></div>
           <div><dt>Release date</dt><dd>January 5, 2027</dd></div>
-          <div><dt>Platforms</dt><dd>Mac &amp; Windows</dd></div>
+          <div><dt>Platforms</dt><dd>Mac, Windows &amp; Chromebook</dd></div>
           <div><dt>Get it on</dt><dd>Intermountain Launcher</dd></div>
           <div><dt>Session length</dt><dd>10 to 20 minutes</dd></div>
           <div><dt>Extras</dt><dd>Mod support · Discord status</dd></div>
@@ -354,8 +354,8 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
   <section id="launcher">
     <div class="wrap">
       <div class="head">
-        <div><div class="eyebrow">Intermountain Launcher</div><h2>Your games, one app</h2></div>
-        <p>Download the Launcher once. Install, update and play Intermountain games from your library.</p>
+        <div><div class="eyebrow">The Intermountain app</div><h2>Your games, one app</h2></div>
+        <p>Install the Intermountain app once, right from your browser. Then get, update and play Intermountain games from your library. Free, with no downloads and no security warnings.</p>
       </div>
 
       <div class="mock" aria-label="Preview of the Intermountain Launcher" role="img">
@@ -378,10 +378,35 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
         <li><b>Friends &amp; chat</b><span>Add friends you know by username and chat with them right in the Launcher. Built-in safety filters, Block and Report.</span></li>
         <li><b>Automatic updates</b><span>The Launcher and your games update themselves, so you always play the newest version.</span></li>
         <li><b>Mods</b><span>Turn RED-EYE mods on and off with one switch, or make your own.</span></li>
-        <li><b>Notifications</b><span>Get a heads-up when a friend messages you or sends a friend request, even mid-game.</span></li>
+        <li><b>Notifications</b><span>Get a heads-up when a friend messages you or sends a friend request while the app is open.</span></li>
       </ul>
 
-      <div class="install">
+      <div class="getapp">
+        <div class="os">
+          <h3>Install the app</h3>
+          <p class="req">Mac · Windows · Chromebook · in Chrome, Edge or Safari</p>
+          <ol class="steps">
+            <li><span>Press <b>Get the Intermountain app</b> below.</span></li>
+            <li><span>Press <b>Install Intermountain</b>. In Safari on a Mac, use <b>File → Add to Dock</b>.</span></li>
+            <li><span>Open <b>Intermountain</b> from your Dock, Start menu or app list, and sign in.</span></li>
+          </ol>
+          <div class="help"><b>No security warnings.</b> The app installs from your browser, so there's no file to download and nothing to unblock. It updates itself.</div>
+          <div class="dl"><span class="dlbtns"><a class="btn primary" href="https://a3804ever.github.io/launcher/">Get the Intermountain app</a></span></div>
+        </div>
+        <div class="os">
+          <h3>Good to know</h3>
+          <ul class="steps">
+            <li><span>Games play inside the app, not in a browser tab.</span></li>
+            <li><span>Installed games work offline. Signing in, the Store and chat need the internet.</span></li>
+            <li><span>Use a keyboard and mouse. Firefox can't install apps, so use Chrome, Edge or Safari.</span></li>
+            <li><span>RED-EYE comes out <b>January 5, 2027</b>. Install the app now to see the countdown.</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div id="desktopDl" hidden>
+        <div class="head" style="margin-top:2.5rem"><div><div class="eyebrow">Admins only</div><h2>Desktop Launcher</h2></div><p>The desktop Launcher (with Discord status and a mods folder) is only for admins until it's signed by Apple and Microsoft.</p></div>
+        <div class="install">
         <div class="os">
           <h3>macOS</h3>
           <p class="req">macOS 12 or later · Apple silicon or Intel</p>
@@ -392,9 +417,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
             <li><span>When macOS says it can't verify the developer, click <b>Open</b>. This is only needed the first time.</span></li>
           </ol>
           <div class="help"><b>Still blocked?</b> Open <b>System Settings → Privacy &amp; Security</b>, scroll down and click <b>Open Anyway</b>.</div>
-          <div class="dl" data-launch>
-            <span class="btn disabled" aria-disabled="true" data-before>Download available Jan 5, 2027</span>
-            <span class="dlbtns" data-after hidden><a class="btn primary" href="https://github.com/a3804ever/intermountain-updates/releases/latest/download/Intermountain-Launcher-Mac.zip">Download for Apple silicon</a><a class="btn ghost" href="https://github.com/a3804ever/intermountain-updates/releases/latest/download/Intermountain-Launcher-Mac-Intel.zip">Download for Intel Mac</a></span>
+          <div class="dl"><span class="dlbtns"><a class="btn primary" href="https://github.com/a3804ever/intermountain-updates/releases/latest/download/Intermountain-Launcher-Mac.zip">Download for Apple silicon</a><a class="btn ghost" href="https://github.com/a3804ever/intermountain-updates/releases/latest/download/Intermountain-Launcher-Mac-Intel.zip">Download for Intel Mac</a></span>
           </div>
         </div>
         <div class="os">
@@ -407,10 +430,9 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
             <li><span>Find it later in the <b>Start menu</b> or on your <b>desktop</b>.</span></li>
           </ol>
           <div class="help"><b>Uninstalling?</b> Go to <b>Settings → Apps</b> and remove <b>Intermountain Launcher</b>. Your play time and mods stay unless you delete them.</div>
-          <div class="dl" data-launch>
-            <span class="btn disabled" aria-disabled="true" data-before>Download available Jan 5, 2027</span>
-            <span class="dlbtns" data-after hidden><a class="btn primary" href="https://github.com/a3804ever/intermountain-updates/releases/latest/download/Intermountain-Launcher-Setup.exe">Download for Windows</a></span>
+          <div class="dl"><span class="dlbtns"><a class="btn primary" href="https://github.com/a3804ever/intermountain-updates/releases/latest/download/Intermountain-Launcher-Setup.exe">Download for Windows</a></span>
           </div>
+      </div>
       </div>
 
       <div class="trust">
@@ -431,7 +453,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
       <div><div class="eyebrow">About</div><h2>Small studio, big ideas</h2></div>
       <div>
         <p>Intermountain Games is an independent studio based in Salt Lake City. Our games are built from scratch, with hand-made 3D worlds and original sound.</p>
-        <p>New games and updates ship often through the Launcher. RED-EYE launches January 5, 2027 on Mac and Windows.</p>
+        <p>New games and updates ship often through the Launcher. RED-EYE launches January 5, 2027 on Mac, Windows and Chromebook.</p>
       </div>
     </div>
   </section>
@@ -462,19 +484,12 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
 </dialog>
 
 <script>
-// Download buttons switch on by themselves on launch day (January 5, 2027, in the visitor's time zone)
+// The desktop Launcher downloads are only shown to signed-in admins (everyone else uses the web app).
 (function(){
-  const LAUNCH=new Date(2027,0,5,0,0,0);
-  const live=Date.now()>=LAUNCH.getTime();
-  function showDownloads(on,early){
-    for(const d of document.querySelectorAll('[data-launch]')){
-      d.querySelector('[data-before]').hidden=on; d.querySelector('[data-after]').hidden=!on;
-      let tag=d.querySelector('.early'); if(early&&on&&!tag){ tag=document.createElement('span'); tag.className='early'; tag.textContent='Admin early access'; d.prepend(tag); } if(tag&&!(early&&on)) tag.remove();
-    }
-  }
-  showDownloads(live,false);
+  function showDownloads(on){ document.getElementById('desktopDl').hidden=!on; }
+  showDownloads(false);
 
-  // ---------- optional sign-in: admin accounts see the downloads before launch day ----------
+  // ---------- optional sign-in: admin accounts see the desktop Launcher downloads ----------
   const SERVER='https://script.google.com/macros/s/AKfycbyxmtEHqZ1hwNfqWhAMn5NWFoy2gj5Tagm6AFBGTtxK3dYtEtYBoN3RlFsOUd4ROnw/exec';
   const $=id=>document.getElementById(id), dlg=$('authDlg');
   const store={get(){try{return JSON.parse(localStorage.getItem('imAccount')||'null')}catch{return null}},set(v){try{v?localStorage.setItem('imAccount',JSON.stringify(v)):localStorage.removeItem('imAccount')}catch{}}};
@@ -493,10 +508,10 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
     const b=$('signinBtn');
     b.innerHTML=''; b.textContent=acct?acct.username:'Sign in';
     if(acct&&acct.admin){ const p=document.createElement('span'); p.className='pill'; p.textContent='ADMIN'; b.append(p); }
-    showDownloads(live||!!(acct&&acct.admin),!live&&!!(acct&&acct.admin));
+    showDownloads(!!(acct&&acct.admin));
     $('authForm').hidden=!!acct; $('authMe').hidden=!acct;
     if(acct){ $('meName').textContent=acct.username; $('meEmail').textContent=acct.email;
-      $('meNote').textContent=acct.admin?(live?'Admin account.':'Admin account: the downloads are unlocked for you before launch day.'):'Downloads unlock for everyone on January 5, 2027.'; }
+      $('meNote').textContent=acct.admin?'Admin account: the desktop Launcher downloads are shown for you.':'Play with the Intermountain app. Get it from the Launcher section.'; }
   }
   $('signinBtn').onclick=()=>{ $('aErr').textContent=''; render(); dlg.showModal(); };
   for(const c of dlg.querySelectorAll('[data-close]')) c.onclick=()=>dlg.close();

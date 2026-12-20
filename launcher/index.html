@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https://lh3.googleusercontent.com https://a3804ever.github.io; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self'; worker-src 'self'; manifest-src 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c1122">
+<meta name="description" content="Get and play Intermountain Games.">
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Intermountain">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Intermountain</title>
+<style>
+:root{
+  --bg:#0f1528; --side:#0c1122; --panel:#161e36; --panel-2:#1c2542; --line:#262f4b;
+  --fg:#edf0f9; --muted:#8f99b8; --accent:#ffb347; --accent-ink:#2a1600;
+  --play:#3fbf6a; --play-ink:#04170b; --install:#4a8dff; --danger:#ff6b6b;
+  --ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","Helvetica Neue",Arial,sans-serif;
+  --display:"SF Pro Display",-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --mono:"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 var(--ui);display:grid;grid-template-rows:52px minmax(0,1fr);overflow:hidden;-webkit-font-smoothing:antialiased;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* top bar */
+.top{-webkit-app-region:drag;display:flex;align-items:center;gap:1.5rem;padding:0 18px 0 88px;background:var(--side);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:.55rem;font:800 13px var(--display);letter-spacing:.06em;text-transform:uppercase}
+.brand svg{width:22px;height:22px}
+.tabs{display:flex;gap:1.2rem;font:700 12px var(--ui);letter-spacing:.12em;color:var(--muted);-webkit-app-region:no-drag}
+.tabs .tab{border:0;background:none;padding:4px 0 2px;font:inherit;letter-spacing:inherit;color:inherit;border-bottom:2px solid transparent;position:relative}
+.tabs .tab:hover{color:var(--fg)}
+.tabs .tab.on{color:var(--fg);border-bottom-color:var(--accent)}
+.win .top{padding:0 150px 0 18px}
+.topright{margin-left:auto;display:flex;align-items:center;gap:14px;-webkit-app-region:no-drag}
+.nowplaying{display:flex;align-items:center;gap:.5rem;font-size:12px;color:var(--muted)}
+.upd{font:600 11.5px var(--ui);color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer}
+.upd.go{color:var(--accent)}
+.upd .mini{width:70px;height:4px;border-radius:2px;background:#0b1020;overflow:hidden}
+.upd .mini i{display:block;height:100%;background:var(--accent)}
+.ver{font:500 11px var(--mono);color:#5d6788;background:none;border:0;padding:0}
+.ver:hover{color:var(--fg)}
+.redeem{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:5px 10px;font:600 12px var(--ui)}
+.redeem:hover{border-color:var(--accent);color:var(--accent)}
+.redeem svg{width:14px;height:14px}
+.badge{font:800 9.5px var(--ui);letter-spacing:.12em;color:#2a1600;background:var(--accent);border-radius:3px;padding:2px 5px;margin-left:6px;vertical-align:middle}
+.modal{position:fixed;inset:0;background:#05070fcc;display:grid;place-items:center;z-index:20}
+.box{width:min(420px,90vw);background:var(--panel);border:1px solid #33406a;border-radius:12px;padding:24px;box-shadow:0 30px 80px #000a}
+.box h3{margin:0 0 6px;font:800 18px var(--display)}
+.box p{margin:0 0 16px;color:var(--muted);font-size:13px}
+.box input{width:100%;font:700 22px var(--mono);letter-spacing:.25em;text-transform:uppercase;text-align:center;padding:12px;border-radius:8px;border:1px solid var(--line);background:#0b1020;color:var(--fg);user-select:text}
+.box input:focus{outline:2px solid var(--accent);border-color:transparent}
+.box .msg{min-height:20px;margin:10px 0 0;font-size:13px;text-align:center}
+.box .msg.bad{color:var(--danger)} .box .msg.good{color:var(--play)}
+.box .row{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+.box .row button{border:0;border-radius:6px;padding:9px 16px;font:700 13px var(--ui)}
+.box .row .ok{background:var(--accent);color:var(--accent-ink)} .box .row .ok:disabled{opacity:.5}
+.box .row .cancel{background:#262f4b}
+/* friends + chat */
+.badge{min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--danger);color:#fff;font:800 10px/16px var(--ui);text-align:center;margin-left:2px}
+.drawer{position:fixed;top:52px;right:0;bottom:0;width:min(360px,100vw);z-index:22;background:var(--panel);border-left:1px solid #33406a;box-shadow:-20px 0 60px #0008;display:flex;flex-direction:column}
+.dhead{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);font:800 15px var(--display)}
+.dhead .sp,.cmeta .sp{flex:1}
+.x{border:0;background:none;color:var(--muted);font:700 16px var(--ui);padding:2px 6px;border-radius:6px}
+.x:hover{color:var(--fg);background:var(--panel-2)}
+#dBack{order:-1;font-size:22px;line-height:1}
+.dbody{overflow:auto;padding:14px;flex:1}
+.addf,.compose{display:flex;gap:8px}
+.addf input,.compose input{flex:1;min-width:0;font:14px var(--ui);color:var(--fg);background:#0b1020;border:1px solid var(--line);border-radius:8px;padding:9px 11px;user-select:text}
+.addf input:focus,.compose input:focus{outline:2px solid var(--accent);border-color:transparent}
+.addf button,.compose button{border:0;border-radius:8px;padding:0 14px;background:var(--accent);color:var(--accent-ink);font:800 13px var(--ui)}
+.dmsg{min-height:18px;font-size:12.5px;margin:6px 0 2px;color:var(--muted)}
+.dmsg.bad{color:var(--danger)} .dmsg.good{color:var(--play)}
+.fgroup{margin-top:10px}
+.fgroup h4{margin:10px 0 6px;font:700 11px var(--ui);letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.frow{display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px}
+.frow.click{cursor:pointer} .frow.click:hover{background:var(--panel-2)}
+.frow .av{flex:none}
+.frow .nm{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.frow .dot{width:8px;height:8px;border-radius:50%;background:var(--danger)}
+.frow button{border:1px solid var(--line);background:var(--panel-2);border-radius:6px;padding:4px 9px;font:600 12px var(--ui)}
+.frow button.ok{background:var(--play);color:var(--play-ink);border-color:transparent}
+.frow small{color:var(--muted)}
+.empty{color:var(--muted);font-size:13px;padding:6px 8px}
+.safety{margin:18px 2px 4px;font-size:12px;line-height:1.5;color:var(--muted);background:#0b1020;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.dchat{display:flex;flex-direction:column;flex:1;min-height:0;padding:0 14px 12px}
+.cmeta{display:flex;align-items:center;gap:10px;padding:10px 0;font-size:12px;color:var(--muted)}
+.lnk{border:0;background:none;color:var(--muted);font:600 12px var(--ui);padding:2px 4px}
+.lnk:hover{color:var(--fg)} .lnk.bad:hover{color:var(--danger)}
+.msgs{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:4px 2px 10px}
+.m{max-width:82%;padding:7px 11px;border-radius:12px;font-size:13.5px;line-height:1.4;background:var(--panel-2);align-self:flex-start;position:relative;user-select:text;overflow-wrap:anywhere}
+.m.mine{align-self:flex-end;background:#2c3c6e}
+.m time{display:block;font-size:10.5px;color:var(--muted);margin-top:2px}
+.m .rep{display:none;position:absolute;right:-6px;top:-8px;border:1px solid var(--line);background:var(--panel);border-radius:6px;font:600 10.5px var(--ui);padding:2px 6px;color:var(--muted)}
+.m:hover .rep{display:block} .m .rep:hover{color:var(--danger)}
+.confirm{background:#2a1418;border:1px solid #6b2a33;border-radius:10px;padding:10px;font-size:12.5px;margin:6px 0;display:flex;flex-direction:column;gap:8px}
+.confirm div{display:flex;gap:8px;justify-content:flex-end}
+.confirm button{border:0;border-radius:6px;padding:5px 10px;font:700 12px var(--ui);background:#262f4b}
+.confirm button.yes{background:var(--danger);color:#fff}
+/* account */
+.acct{position:relative}
+.acctbtn{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:3px 10px 3px 3px;font:600 12px var(--ui)}
+.acctbtn:hover{border-color:var(--accent)}
+.av{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);font:800 11px var(--ui)}
+.acctmenu{position:absolute;right:0;top:calc(100% + 8px);min-width:220px;background:var(--panel);border:1px solid #33406a;border-radius:10px;padding:8px;box-shadow:0 20px 50px #000a;z-index:30}
+.acctmenu .who{padding:6px 8px 10px;border-bottom:1px solid var(--line);margin-bottom:6px;display:flex;flex-direction:column;gap:2px}
+.acctmenu .who span{color:var(--muted);font-size:12px;user-select:text}
+.devpill{font:800 9.5px var(--ui);letter-spacing:.1em;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:2px 5px}
+.devbox{margin:2px 8px 4px;padding:9px 10px;border-radius:8px;background:#0b1020;border:1px solid var(--line);font-size:12.5px;line-height:1.45;color:#c9d0e6}
+.devredeem{display:block;margin-top:7px;padding:0!important;border:0;background:none;color:var(--accent)!important;font:700 12.5px var(--ui)!important;width:auto!important}
+.devredeem:hover{background:none!important;text-decoration:underline}
+.acctmenu .mh{font:700 10.5px var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:4px 8px 2px}
+.acctmenu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 8px;border-radius:6px;font:600 13px var(--ui);cursor:pointer}
+.sw:hover{background:var(--panel-2)}
+.sw input{position:absolute;opacity:0;pointer-events:none}
+.sw i{width:32px;height:18px;border-radius:999px;background:#33406a;position:relative;flex:none;transition:background .15s}
+.sw i::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}
+.sw input:checked+i{background:var(--play)} .sw input:checked+i::after{left:16px}
+.sw input:focus-visible+i{outline:2px solid var(--accent);outline-offset:2px}
+.acctmenu button{width:100%;text-align:left;border:0;background:none;padding:8px;border-radius:6px;font:600 13px var(--ui)}
+.acctmenu button:hover{background:var(--panel-2)}
+.auth{position:fixed;left:0;right:0;bottom:0;top:52px;z-index:25;background:radial-gradient(1200px 600px at 70% -10%,#2a2350 0%,transparent 60%),var(--bg);display:grid;place-items:center;overflow:auto;padding:24px}
+.authbox{width:min(400px,100%)}
+.authlogo{display:flex;align-items:center;gap:10px;font:800 14px var(--display);letter-spacing:.08em;margin-bottom:22px}
+.authlogo svg{width:30px;height:30px}
+.aview{display:flex;flex-direction:column;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px}
+.aview h2{margin:0;font:800 22px var(--display)}
+.aview .sub{margin:-4px 0 4px;color:var(--muted);font-size:13px;line-height:1.5}
+.aview label{display:flex;flex-direction:column;gap:5px;font:600 12px var(--ui);color:var(--fg)}
+.aview label small{font-weight:400;color:var(--muted)}
+.aview input:not([type=checkbox]){font:15px var(--ui);color:var(--fg);background:#0b1020;border:1px solid var(--line);border-radius:8px;padding:10px 12px;user-select:text}
+.aview input:focus{outline:2px solid var(--accent);border-color:transparent}
+.aview input.code{font:700 26px var(--mono);letter-spacing:.4em;text-align:center}
+.aview .check{flex-direction:row;align-items:flex-start;gap:9px;font-weight:400;color:#c9d0e6;line-height:1.4}
+.aview .check input{margin-top:2px;accent-color:var(--accent)}
+.aview .primary{margin-top:4px;border:0;border-radius:8px;padding:11px;background:var(--accent);color:var(--accent-ink);font:800 14px var(--ui)}
+.aview .primary:disabled{opacity:.55}
+.amsg{min-height:18px;font-size:13px;line-height:1.4}
+.amsg.bad{color:var(--danger)} .amsg.good{color:var(--play)}
+.alinks{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12.5px;color:var(--muted)}
+.alinks a{color:var(--accent);text-decoration:none}
+.alinks a:hover{text-decoration:underline}
+.box.bug{width:min(500px,92vw)}
+.box.bug label{display:block;font:600 12px var(--ui);color:var(--muted);margin:0 0 12px}
+.box.bug select,.box.bug textarea{display:block;width:100%;margin-top:5px;box-sizing:border-box;font:14px/1.45 var(--ui);color:var(--fg);background:#0b1020;border:1px solid var(--line);border-radius:8px;padding:9px 10px;resize:vertical;user-select:text}
+.box.bug select:focus,.box.bug textarea:focus{outline:2px solid var(--accent);border-color:transparent}
+.box.bug .msg{text-align:left;user-select:text}
+.mods{display:flex;flex-direction:column;gap:8px}
+.mod{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2)}
+.mod b{font-size:13.5px} .mod small{color:var(--muted);font-size:12px;grid-column:1} .mod .err{color:var(--danger)}
+.switch{grid-row:1/span 2;grid-column:2;width:38px;height:22px;border-radius:11px;border:0;background:#33406a;position:relative}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.switch.on{background:var(--play)} .switch.on::after{left:19px}
+.modbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.modbtns button{border:1px solid var(--line);background:var(--panel-2);border-radius:6px;padding:7px 11px;font:600 12px var(--ui)}
+.modbtns button:hover{border-color:var(--accent)}
+.modnote{margin-top:10px;font-size:12px;color:var(--muted)}
+.nowplaying b{color:var(--play)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--play);box-shadow:0 0 8px var(--play)}
+
+/* layout */
+.shell{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:0}
+aside{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.search{margin:14px 14px 8px;position:relative}
+.search input{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:6px;color:var(--fg);padding:7px 10px 7px 30px;font:13px var(--ui);user-select:text}
+.search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:13px;height:13px;opacity:.6}
+.group{padding:10px 16px 6px;font:700 11px var(--ui);letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.list{overflow:auto;padding:0 8px 12px;display:flex;flex-direction:column;gap:2px}
+.item{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:6px;border:0;background:none;text-align:left;width:100%}
+.item:hover{background:#ffffff0a}
+.item.sel{background:#ffffff14}
+.item .ic{width:28px;height:28px;border-radius:6px;flex:none;display:grid;place-items:center;font:800 11px var(--display);color:#fff;overflow:hidden}
+.item .ic img{width:100%;height:100%;object-fit:cover}
+.item .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:13px}
+.item.off .nm{color:var(--muted);font-weight:500}
+.item .st{font-size:11px;color:var(--muted)}
+.item .st.run{color:var(--play)}
+.item .st.upd{color:var(--accent)}
+
+/* game page */
+main{overflow:auto;min-height:0}
+.hero{position:relative;height:340px;display:flex;align-items:flex-end;padding:28px 36px;overflow:hidden}
+.hero img.art,.hero svg.art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,#0f1528e6 100%)}
+.hero .ttl{position:relative;z-index:1}
+.hero h1{margin:0;font:900 52px/1 var(--display);letter-spacing:.02em;text-shadow:0 3px 20px #000a}
+.hero p{margin:.5rem 0 0;font-size:15px;color:#dfe3f2;text-shadow:0 1px 8px #000}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:28px;padding:18px 36px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.big{display:inline-flex;align-items:center;gap:10px;min-width:170px;justify-content:center;padding:12px 26px;border:0;border-radius:6px;font:800 16px var(--ui);letter-spacing:.04em;text-transform:uppercase}
+.big svg{width:16px;height:16px}
+.big.play{background:var(--play);color:var(--play-ink)}
+.big.play:hover{background:#4fd47b}
+.big.install{background:var(--install);color:#fff}
+.big.install:hover{background:#5f9bff}
+.big.update{background:var(--accent);color:var(--accent-ink)}
+.big.stop{background:#2f3a5c;color:#fff}
+.big.stop:hover{background:#3a4770}
+.big:disabled{background:#262f4b;color:var(--muted);cursor:default}
+.prog{flex:1 1 220px;min-width:200px;max-width:380px}
+.prog .lbl{font-size:12px;color:var(--muted);margin-bottom:6px;font-variant-numeric:tabular-nums}
+.prog .track{height:6px;border-radius:3px;background:#0b1020;overflow:hidden}
+.prog .fill{height:100%;width:0;background:linear-gradient(90deg,var(--install),#7fb1ff);transition:width .12s linear}
+.stats{display:flex;gap:28px}
+.stat .k{font:700 10.5px var(--ui);letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.stat .v{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}
+.gear{margin-left:auto;position:relative}
+.gear>button{width:38px;height:38px;border-radius:6px;border:1px solid var(--line);background:var(--panel-2);display:grid;place-items:center}
+.gear>button:hover{background:#25305a}
+.gear svg{width:18px;height:18px}
+.menu{position:absolute;right:0;top:44px;min-width:190px;background:#1f2848;border:1px solid #33406a;border-radius:8px;padding:5px;box-shadow:0 14px 40px #0009;z-index:5}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:5px;font-size:13px}
+.menu button:hover{background:#ffffff12}
+.menu button.danger{color:var(--danger)}
+.content{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;padding:28px 36px 40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px 22px}
+.card h2{margin:0 0 10px;font:700 11px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.card p{margin:0;font-size:14.5px;line-height:1.65;color:#d3d8ea;max-width:62ch;user-select:text}
+.keys{display:flex;flex-wrap:wrap;gap:8px}
+.keys span{font:12px var(--mono);padding:5px 9px;border-radius:6px;background:var(--panel-2);border:1px solid var(--line);color:#cfd5ea}
+.stack{display:flex;flex-direction:column;gap:20px}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13px}
+dt{color:var(--muted)} dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.soon{display:inline-block;font:700 11px var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);border:1px solid #ffb34766;border-radius:4px;padding:4px 8px}
+@media (max-width:1050px){.content{grid-template-columns:1fr}}
+
+/* empty library */
+.emptylib{display:grid;place-items:center;height:100%;padding:40px;text-align:center}
+.emptylib .in{max-width:420px}
+.emptylib h1{font:900 30px var(--display);margin:14px 0 8px}
+.emptylib p{color:var(--muted);margin:0 0 20px;font-size:14.5px}
+.emptylib svg{width:64px;height:64px;opacity:.85}
+.cta{border:0;border-radius:8px;padding:12px 22px;background:var(--accent);color:var(--accent-ink);font:800 14px var(--ui);letter-spacing:.04em}
+.cta:hover{background:#ffc470}
+.cta.ghost{background:none;border:1px solid var(--line);color:var(--fg)} .cta.ghost:hover{border-color:var(--accent)}
+.cta:disabled{opacity:.5;cursor:default}
+
+/* store */
+body.storeview .shell{grid-template-columns:minmax(0,1fr)}
+body.storeview aside,body.storeview #page{display:none}
+.store{overflow:auto;min-height:0}
+.swrap{max-width:1180px;margin:0 auto;padding:26px 32px 50px}
+.sbanner{position:relative;border-radius:16px;overflow:hidden;min-height:300px;display:flex;align-items:flex-end;padding:30px 34px;cursor:pointer;border:1px solid #ffffff14;isolation:isolate}
+.sbanner .bart{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;opacity:.75}
+.sbanner::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#05070fee 0%,#05070fa0 45%,transparent 80%),linear-gradient(0deg,#05070fcc,transparent 60%)}
+.sbanner .kick{font:800 11px var(--ui);letter-spacing:.2em;text-transform:uppercase;color:var(--bacc,var(--accent))}
+.sbanner h2{margin:6px 0 4px;font:900 54px/1 var(--display);letter-spacing:.02em;color:var(--bacc,var(--fg));text-shadow:0 4px 30px #000}
+.sbanner .line{color:#e3e7f5;font-size:15px;max-width:52ch;margin:0 0 18px;text-shadow:0 1px 8px #000}
+.sbanner .when{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.count{display:flex;gap:8px}
+.count div{min-width:62px;text-align:center;background:#0b1020d0;border:1px solid #ffffff1f;border-radius:10px;padding:8px 6px 6px;backdrop-filter:blur(6px)}
+.count b{display:block;font:800 26px/1 var(--mono);font-variant-numeric:tabular-nums}
+.count span{font:700 9.5px var(--ui);letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.rday{display:inline-flex;align-items:center;gap:8px;font:900 15px var(--display);letter-spacing:.14em;text-transform:uppercase;background:var(--bacc,var(--accent));color:#120400;border-radius:8px;padding:9px 14px;box-shadow:0 0 0 0 var(--bacc,var(--accent));animation:pulse 1.8s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--bacc,#ffb347) 60%,transparent)}100%{box-shadow:0 0 0 18px transparent}}
+@media (prefers-reduced-motion:reduce){.rday{animation:none}}
+.shead{display:flex;align-items:baseline;justify-content:space-between;margin:30px 0 12px}
+.shead h3{margin:0;font:800 13px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.shead small{color:var(--muted)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.scard{text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:12px;overflow:hidden;padding:0;display:flex;flex-direction:column;transition:transform .12s,border-color .12s}
+.scard:hover{transform:translateY(-2px);border-color:#3c4a78}
+.scard .cov{position:relative;aspect-ratio:16/9;background:var(--panel-2);overflow:hidden}
+.scard .cov img{width:100%;height:100%;object-fit:cover;display:block}
+.scard .cov .ini{position:absolute;inset:0;display:grid;place-items:center;font:900 40px var(--display);color:#ffffff30}
+.ribbon{position:absolute;left:10px;top:10px;font:800 10px var(--ui);letter-spacing:.12em;text-transform:uppercase;padding:4px 7px;border-radius:5px;background:#05070fd0;color:var(--accent);border:1px solid #ffb34755}
+.ribbon.out{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.scard .meta{padding:12px 14px 14px;display:flex;flex-direction:column;gap:3px}
+.scard .meta b{font:800 15px var(--display)}
+.scard .meta small{color:var(--muted);font-size:12px}
+.scard .meta p{margin:4px 0 0;color:#c9d0e6;font-size:12.5px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.scard .own{margin-top:8px;font:700 11px var(--ui);letter-spacing:.08em;color:var(--play)}
+.snote{color:var(--muted);font-size:13px;padding:14px;border:1px dashed var(--line);border-radius:12px}
+.sback{border:0;background:none;color:var(--muted);font:700 12px var(--ui);letter-spacing:.1em;text-transform:uppercase;padding:0;margin-bottom:14px}
+.sback:hover{color:var(--fg)}
+.sdet .sbanner{cursor:default}
+.sdet .getrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:18px}
+.sdet .content{padding:24px 0 0}
+/* my apps + approver */
+.myapps{display:flex;flex-direction:column;gap:10px}
+.arow{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.arow .thumb{aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:var(--panel-2);display:grid;place-items:center;font:900 22px var(--display);color:#ffffff30}
+.arow .thumb img{width:100%;height:100%;object-fit:cover}
+.arow b{font:800 15px var(--display)}
+.arow .sub2{color:var(--muted);font-size:12.5px;margin-top:2px;user-select:text}
+.arow .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.arow .acts button{border:1px solid var(--line);background:var(--panel-2);border-radius:7px;padding:7px 12px;font:700 12.5px var(--ui)}
+.arow .acts button:hover{border-color:var(--accent)}
+.arow .acts button.go{background:var(--play);color:var(--play-ink);border-color:transparent}
+.arow .acts button.pay{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.arow .acts button.no{color:var(--danger)}
+.arow .amsg2{grid-column:2/-1;font-size:12.5px;color:var(--muted)} .arow .amsg2.bad{color:var(--danger)} .arow .amsg2.good{color:var(--play)}
+.pill{display:inline-block;font:800 9.5px var(--ui);letter-spacing:.12em;text-transform:uppercase;padding:3px 6px;border-radius:4px;margin-left:8px;vertical-align:2px;background:#33406a;color:#dfe5fb}
+.pill.pending{background:#5a4a12;color:#ffe08a} .pill.approved{background:#1f4d33;color:#8ff0b5} .pill.live{background:var(--play);color:var(--play-ink)}
+.pill.rejected,.pill.removed{background:#5a1f26;color:#ffb3bb} .pill.update{background:#24406e;color:#b9d2ff}
+.reviewnote{grid-column:2/-1;background:#0b1020;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;color:#c9d0e6;user-select:text}
+.apprtabs{display:flex;gap:8px;margin:18px 0 14px;flex-wrap:wrap}
+.apprtabs button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 13px;font:700 12px var(--ui)}
+.apprtabs button.on{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.apprdet{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:14px;border-top:1px solid var(--line);padding-top:12px;font-size:13px;color:#c9d0e6}
+.apprdet p{margin:0 0 6px;user-select:text}
+.apprdet textarea{width:100%;min-height:60px;resize:vertical;font:13px var(--ui);color:var(--fg);background:#0b1020;border:1px solid var(--line);border-radius:8px;padding:8px;user-select:text}
+.box.subm{width:min(620px,94vw);max-height:90vh;overflow:auto}
+.box.subm label{display:block;font:600 12px var(--ui);color:var(--muted);margin:0 0 10px}
+.box.subm input,.box.subm textarea{display:block;width:100%;margin-top:5px;font:14px/1.45 var(--ui);letter-spacing:0;text-transform:none;text-align:left;color:var(--fg);background:#0b1020;border:1px solid var(--line);border-radius:8px;padding:9px 10px;resize:vertical;user-select:text}
+.box.subm .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.box.subm .pick{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:10px;border:1px dashed var(--line);border-radius:10px}
+.box.subm .pick button{border:1px solid var(--line);background:var(--panel-2);border-radius:7px;padding:7px 12px;font:700 12.5px var(--ui);white-space:nowrap}
+.box.subm .pick span{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.box.subm .pick img{width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:6px}
+.box.subm .msg{text-align:left}
+.box.subm .fine{font-size:12px;color:var(--muted);margin:4px 0 0}
+.box.subm h4{margin:16px 0 4px;font:800 12px var(--ui);letter-spacing:.12em;text-transform:uppercase;color:#b9c3ff}
+.dsc{display:flex;gap:12px;align-items:center;background:#232428;border-radius:8px;padding:12px;margin:6px 0 12px;color:#dbdee1;font:13px/1.35 "gg sans","Noto Sans",var(--ui)}
+.dsc .dimg{width:72px;height:72px;border-radius:8px;flex:none;background:#2b2d31 center/cover no-repeat;position:relative}
+.dsc .dimg i{position:absolute;right:-4px;bottom:-4px;width:24px;height:24px;border-radius:50%;border:3px solid #232428;background:#ffb347 url(art/icon.png) center/cover}
+.dsc .dt{min-width:0}
+.dsc .dh{font:700 11px var(--ui);letter-spacing:.04em;color:#b5bac1;text-transform:uppercase;margin-bottom:4px}
+.dsc b{display:block;color:#f2f3f5;font-size:14px}
+.dsc span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dsc .tm{color:#23a55a;font-size:12px;margin-top:2px}
+</style>
+<link rel="stylesheet" href="web/web.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#ffb347"/><path d="M4 25 L12 13 L16 18 L21 9 L28 25Z" fill="#2a1600"/><path d="M21 9 L23.6 13.4 L21.6 12.6 L19.6 13.8Z" fill="#ffb347"/></svg>Intermountain</div>
+  <nav class="tabs"><button class="tab on" data-tab="library">LIBRARY</button><button class="tab" data-tab="store">STORE</button></nav>
+  <div class="topright">
+    <div class="nowplaying" id="np" hidden><span class="dot"></span>Now playing <b id="npName"></b></div>
+    <div class="upd" id="upd" hidden></div>
+    <button class="redeem" id="friendsBtn" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6" cy="5.5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M1.5 14c.6-2.6 2.4-4 4.5-4s3.9 1.4 4.5 4" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="11.5" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M11 10.2c1.8 0 3.1 1.1 3.6 3.3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Friends<span class="badge" id="friendsBadge" hidden></span></button>
+    <button class="redeem" id="bugBtn" title="Report a bug"><svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="9.5" rx="3.6" ry="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 5v9M4.4 8H1.5M14.5 8h-2.9M4.6 11.5 2 13.5M11.4 11.5l2.6 2M5.5 5.6 4 3.5M10.5 5.6 12 3.5" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>Report a bug</button>
+    <button class="redeem" id="redeemBtn"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 8h7M12.5 8v3M15 8v2" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>Redeem code</button>
+    <button class="ver" id="ver" title="Check for updates"></button>
+    <div class="acct" id="acct" hidden>
+      <button class="acctbtn" id="acctBtn" aria-haspopup="true"><span class="av" id="acctAv"></span><span id="acctName"></span><span class="devpill" id="devPill" hidden>DEV</span></button>
+      <div class="acctmenu" id="acctMenu" hidden><div class="who"><b id="acctMenuName"></b><span id="acctMenuEmail"></span></div>
+        <div class="mh">Developer profile</div>
+        <div class="devbox" id="devOn" hidden>⭐ <b>Active.</b> INTERMOUNTAIN STUDIO is in your library.</div>
+        <div class="devbox" id="devOff">Make your own games with <b>INTERMOUNTAIN STUDIO</b>. Buying a Developer profile is <b>coming soon</b>.<button class="devredeem" id="devRedeem">Have a code? Redeem it</button></div>
+        <div class="mh">Notifications</div>
+        <label class="sw"><span>Notifications</span><input type="checkbox" data-pref="notify"><i></i></label>
+        <label class="sw"><span>Sound</span><input type="checkbox" data-pref="sound"><i></i></label>
+        <label class="sw"><span>Show message text</span><input type="checkbox" data-pref="preview"><i></i></label>
+        <hr><button id="signOut">Sign out</button></div>
+    </div>
+  </div>
+</header>
+<div class="shell">
+  <aside>
+    <label class="search"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="#fff" stroke-width="2"/><path d="M11 11l4 4" stroke="#fff" stroke-width="2"/></svg><input id="q" type="search" placeholder="Search games" aria-label="Search games"></label>
+    <div class="group" id="count">Games</div>
+    <div class="list" id="list"></div>
+  </aside>
+  <main id="page"></main>
+  <main id="store" class="store" hidden></main>
+</div>
+<aside class="drawer" id="drawer" hidden aria-label="Friends and chat">
+  <div class="dhead"><b id="dTitle">Friends</b><button class="x" id="dBack" hidden title="Back">‹</button><span class="sp"></span><button class="x" id="dClose" title="Close">✕</button></div>
+  <div class="dbody" id="dList">
+    <form class="addf" id="addFriend" autocomplete="off"><input id="addName" maxlength="16" placeholder="Add a friend by username" aria-label="Friend's username"><button>Add</button></form>
+    <div class="dmsg" id="dMsg"></div>
+    <div id="fLists"></div>
+    <p class="safety">🛡️ Only add friends you know in real life. Never share your real name, address, school, phone number or passwords. If anyone makes you uncomfortable, press <b>Block</b> and tell a grown-up.</p>
+  </div>
+  <div class="dchat" id="dChat" hidden>
+    <div class="cmeta"><span id="cWith"></span><span class="sp"></span><button class="lnk" id="cRemove">Unfriend</button><button class="lnk bad" id="cBlock">Block</button></div>
+    <div class="msgs" id="msgs"></div>
+    <form class="compose" id="compose" autocomplete="off"><input id="cText" maxlength="300" placeholder="Message" aria-label="Message"><button>Send</button></form>
+    <div class="dmsg" id="cMsg"></div>
+  </div>
+</aside>
+<div class="auth" id="auth" hidden>
+  <div class="authbox">
+    <div class="authlogo"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#ffb347"/><path d="M4 25 L12 13 L16 18 L21 9 L28 25Z" fill="#2a1600"/><path d="M21 9 L23.6 13.4 L21.6 12.6 L19.6 13.8Z" fill="#ffb347"/></svg>INTERMOUNTAIN</div>
+
+    <form id="fSignin" class="aview" autocomplete="on">
+      <h2>Sign in</h2>
+      <p class="sub">Your games, saves and unlocks follow your account to any computer.</p>
+      <label>Email<input name="email" type="email" autocomplete="email" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary" type="submit">Sign in</button>
+      <div class="amsg" role="status"></div>
+      <div class="alinks"><a href="#" data-view="fForgot">Forgot password?</a><span>New here? <a href="#" data-view="fSignup">Create an account</a></span></div>
+    </form>
+
+    <form id="fSignup" class="aview" autocomplete="on" hidden>
+      <h2>Create your account</h2>
+      <p class="sub">You need an account to play. It's free.</p>
+      <label>Username <small>3 to 16 letters, numbers or _ · other players will see this</small><input name="username" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" autocomplete="username" required></label>
+      <label>Email <small>only used to sign in and reset your password</small><input name="email" type="email" autocomplete="email" required></label>
+      <label>Password <small>at least 8 characters</small><input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+      <label>Type the password again<input name="password2" type="password" minlength="8" autocomplete="new-password" required></label>
+      <label class="check"><input name="ageOk" type="checkbox" required><span>I'm 13 or older, or my parent or guardian said it's OK.</span></label>
+      <button class="primary" type="submit">Create account</button>
+      <div class="amsg" role="status"></div>
+      <div class="alinks"><span>Already have one? <a href="#" data-view="fSignin">Sign in</a></span></div>
+    </form>
+
+    <form id="fVerify" class="aview" autocomplete="off" hidden>
+      <h2>Check your email</h2>
+      <p class="sub">We sent a 6-digit code to <b id="vEmail"></b>. Type it here.</p>
+      <input class="code" name="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required>
+      <button class="primary" type="submit">Confirm</button>
+      <div class="amsg" role="status"></div>
+      <div class="alinks"><a href="#" id="resend">Send a new code</a><a href="#" data-view="fSignin">Back to sign in</a></div>
+    </form>
+
+    <form id="fForgot" class="aview" autocomplete="on" hidden>
+      <h2>Forgot your password?</h2>
+      <p class="sub">Type your email and we'll send you a code to make a new password.</p>
+      <label>Email<input name="email" type="email" autocomplete="email" required></label>
+      <button class="primary" type="submit">Send code</button>
+      <div class="amsg" role="status"></div>
+      <div class="alinks"><a href="#" data-view="fSignin">Back to sign in</a></div>
+    </form>
+
+    <form id="fReset" class="aview" autocomplete="off" hidden>
+      <h2>Make a new password</h2>
+      <p class="sub">If <b id="rEmail"></b> has an account, we emailed it a code.</p>
+      <label>Code<input class="code" name="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required></label>
+      <label>New password <small>at least 8 characters</small><input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+      <button class="primary" type="submit">Save new password</button>
+      <div class="amsg" role="status"></div>
+      <div class="alinks"><a href="#" data-view="fSignin">Back to sign in</a></div>
+    </form>
+  </div>
+</div>
+<div class="modal" id="codeModal" hidden>
+  <form class="box" id="codeForm" autocomplete="off">
+    <h3>Redeem a code</h3>
+    <p>Got a special download code? Type it here to unlock it in your library.</p>
+    <input id="codeIn" maxlength="24" spellcheck="false" aria-label="Download code" placeholder="CODE">
+    <div class="msg" id="codeMsg" role="status"></div>
+    <div class="row"><button type="button" class="cancel" id="codeCancel">Cancel</button><button type="submit" class="ok" id="codeOk">Redeem</button></div>
+  </form>
+</div>
+<div class="modal" id="bugModal" hidden>
+  <form class="box bug" id="bugForm" autocomplete="off">
+    <h3>Report a bug</h3>
+    <p>Tell us what went wrong. Your Launcher version and game details are added for you.</p>
+    <label>Which game?<select id="bugGame"></select></label>
+    <label>What happened?<textarea id="bugWhat" rows="4" maxlength="1200" placeholder="Example: The Double-Decker walked through a wall near Gate 13." required></textarea></label>
+    <label>How can we make it happen again? <small>(optional)</small><textarea id="bugSteps" rows="2" maxlength="800" placeholder="Example: Story Mode, chapter 2, after the 2nd breaker box."></textarea></label>
+    <div class="msg" id="bugMsg" role="status"></div>
+    <div class="row"><button type="button" class="cancel" id="bugCancel">Cancel</button><button type="button" class="cancel" id="bugCopy" hidden>Copy report</button><button type="submit" class="ok" id="bugOk">Send report</button></div>
+  </form>
+</div>
+<div class="modal" id="subModal" hidden>
+  <form class="box subm" id="subForm" autocomplete="off">
+    <h3 id="subTitle">Put a game on the Store</h3>
+    <p>An admin tests every game before it can go on the Store. If it's approved, we'll email you, and then you can publish it (<b>$15</b>, free for admins).</p>
+    <div class="pick"><button type="button" id="subFileBtn">Pick game file…</button><span id="subFile">One .html file, 8 MB max. In INTERMOUNTAIN STUDIO, press Export to make one.</span></div>
+    <div class="pick"><button type="button" id="subCoverBtn">Pick cover picture…</button><img id="subCoverImg" alt="" hidden><span id="subCover">Optional. Wide pictures look best.</span></div>
+    <label>Game name<input name="title" maxlength="40" required></label>
+    <label>Tagline <small>one short sentence</small><input name="tagline" maxlength="90" required></label>
+    <div class="two"><label>Genre<input name="genre" maxlength="24" placeholder="Platformer"></label><label>Release date <small>optional · shows a countdown</small><input name="release" type="date"></label></div>
+    <label>About the game<textarea name="about" rows="3" maxlength="1200"></textarea></label>
+    <label>Controls <small>use · between keys</small><input name="controls" maxlength="200" placeholder="Arrows move · Space jump"></label>
+    <h4>Discord</h4>
+    <p class="fine" style="margin:0 0 6px">This is what your friends see on your Discord profile while you play.</p>
+    <div class="dsc" id="dscPrev"><div class="dimg" id="dscImg"><i></i></div><div class="dt"><div class="dh">Playing Intermountain</div><b id="dscTitle">Game name</b><span id="dscSub"></span><span class="tm">00:12 elapsed</span></div></div>
+    <div class="pick"><button type="button" id="subDiscordBtn">Pick Discord picture…</button><span id="subDiscord">Square pictures look best. If you skip it, Discord shows the Intermountain logo.</span></div>
+    <div class="two"><label>Subheading <small>under the name</small><input name="discordSub" maxlength="100" placeholder="Exploring the caves"></label><label>Body text <small>when they hover the picture</small><input name="discordBody" maxlength="120" placeholder="Collect every gem!"></label></div>
+    <label id="subChangesL" hidden>What changed in this version?<input name="changes" maxlength="300"></label>
+    <p class="fine">Games must be family friendly and can't use the internet. The Launcher runs them walled off from your computer.</p>
+    <div class="msg" id="subMsg" role="status"></div>
+    <div class="row"><button type="button" class="cancel" id="subCancel">Cancel</button><button type="submit" class="ok" id="subOk">Send for review</button></div>
+  </form>
+</div>
+<script src="web/config.js"></script>
+<script src="web/boot.js"></script>
+</body>
+</html>

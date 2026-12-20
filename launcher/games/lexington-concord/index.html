@@ -1,0 +1,1071 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lexington &amp; Concord</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:Georgia,"Times New Roman",serif;color:#f3ead6;user-select:none}
+  canvas{display:block}
+  .hidden{display:none!important}
+  /* HUD */
+  #hud{position:fixed;inset:0;pointer-events:none}
+  #chap{position:absolute;top:16px;left:20px;font-size:14px;letter-spacing:3px;color:#e8d9b0;text-shadow:0 1px 6px #000}
+  #goal{position:absolute;top:40px;left:20px;font-size:17px;display:flex;gap:10px;align-items:center;text-shadow:0 1px 6px #000,0 0 14px #000}
+  #garrow{display:inline-block;color:#ffd36a;font-size:18px}
+  #gdist{font-size:12px;color:#cdbf98}
+  #hearts{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);display:flex;gap:3px;font-size:22px;filter:drop-shadow(0 1px 2px #000)}
+  #hearts i{font-style:normal;width:22px;text-align:center}
+  #gun{position:absolute;bottom:56px;left:50%;transform:translateX(-50%);font-size:13px;letter-spacing:2px;color:#e8d9b0;text-shadow:0 1px 4px #000}
+  #cross{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px}
+  #cross::before,#cross::after{content:"";position:absolute;background:rgba(255,255,255,.75)}
+  #cross::before{left:6px;top:0;width:2px;height:14px}#cross::after{top:6px;left:0;height:2px;width:14px}
+  #hint{position:absolute;top:58%;left:0;right:0;text-align:center;font-size:16px;color:#fff;text-shadow:0 1px 6px #000}
+  #toast{position:absolute;top:24%;left:0;right:0;text-align:center;font-size:22px;color:#ffe9b0;text-shadow:0 2px 10px #000;transition:opacity .5s}
+  #hurt{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 50%,rgba(170,0,0,.7));opacity:0;transition:opacity .25s}
+  #dlg{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);width:min(640px,86vw);background:rgba(30,22,12,.9);border:2px solid #8a6a36;box-shadow:0 8px 30px #000a;padding:12px 18px;opacity:0;transition:opacity .25s;pointer-events:none}
+  #dlg.on{opacity:1}
+  #dlg b{display:block;color:#ffcf6a;font-size:13px;letter-spacing:3px;text-transform:uppercase;margin-bottom:3px}
+  #dlg span{font-size:18px;line-height:1.45}
+  /* cutscenes */
+  #cut{position:fixed;inset:0;pointer-events:none}
+  #cut .lb{position:absolute;left:0;right:0;height:11vh;background:#000}#cut .top{top:0}#cut .bot{bottom:0}
+  #cutClock{position:absolute;top:calc(11vh + 16px);left:26px;font-size:15px;letter-spacing:3px;color:#ffd890}
+  #cutCap{position:absolute;bottom:calc(11vh + 22px);left:0;right:0;text-align:center;font-size:clamp(17px,2.2vw,25px);padding:0 24px;text-shadow:0 2px 10px #000;transition:opacity .4s}
+  #cutSkip{position:absolute;bottom:calc(11vh - 28px);right:22px;font-size:11px;letter-spacing:3px;color:#888}
+  /* overlays + menu */
+  .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(10,7,3,.86);padding:20px;box-sizing:border-box;cursor:pointer}
+  .card{max-width:660px;text-align:left}
+  .card .kick{letter-spacing:5px;color:#d9a441;font-size:13px;text-align:center;margin-bottom:6px;text-transform:uppercase}
+  .card h2{text-align:center;font-size:clamp(28px,5vw,52px);margin:0 0 14px;color:#f6e7c1;font-weight:normal;letter-spacing:2px}
+  .card p{color:#d8ccb0;line-height:1.6;font-size:17px;margin:10px 0}
+  .card .note{font-size:14px;color:#a8987a;border-top:1px solid #4a3a22;padding-top:10px;margin-top:16px}
+  .go{margin-top:24px;letter-spacing:4px;font-size:16px;color:#fff;animation:pulse 1.5s infinite}
+  .btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:22px}
+  .btn{font:inherit;font-size:16px;letter-spacing:2px;padding:10px 18px;background:#2a1f12;color:#f3ead6;border:1px solid #8a6a36;cursor:pointer}
+  .btn:hover{background:#3a2a16;border-color:#d9a441}
+  .btn.hot{background:#b8862e;color:#1a1004;border-color:#d9a441;font-weight:bold}
+  #menu{position:fixed;inset:0;display:flex;background:linear-gradient(90deg,rgba(12,8,3,.95),rgba(12,8,3,.75) 45%,rgba(12,8,3,.1) 80%)}
+  #menu .col{width:min(560px,100%);padding:7vh 26px 4vh max(26px,6vw);box-sizing:border-box;display:flex;flex-direction:column;height:100%}
+  .logo{font-size:clamp(40px,6.5vw,78px);line-height:1;color:#f4e4bc;letter-spacing:1px;text-shadow:0 3px 18px #000}
+  .logo em{font-style:normal;color:#c9302c}
+  .date{letter-spacing:6px;color:#d9a441;font-size:14px;margin:12px 0 4vh}
+  .mb{display:block;width:100%;text-align:left;font:inherit;background:none;border:0;border-left:3px solid transparent;color:#eee3c8;padding:10px 16px;cursor:pointer}
+  .mb b{display:block;font-size:clamp(20px,2.3vw,26px);letter-spacing:3px;font-weight:normal}
+  .mb small{color:#a8987a;font-size:14px}
+  .mb:hover,.mb:focus-visible{border-left-color:#d9a441;background:linear-gradient(90deg,rgba(217,164,65,.18),transparent);outline:0}
+  .mb:disabled{opacity:.45;cursor:default}
+  .page{display:none;flex-direction:column;min-height:0;flex:1}.page.on{display:flex}
+  .ph{display:flex;align-items:baseline;gap:14px;margin-bottom:16px}
+  .ph h3{margin:0;font-weight:normal;font-size:28px;letter-spacing:3px;color:#f4e4bc}
+  .back{font:inherit;font-size:13px;letter-spacing:2px;background:none;border:1px solid #6a5232;color:#d8ccb0;padding:5px 11px;cursor:pointer}
+  .scroll{overflow:auto;min-height:0;flex:1}
+  .ch{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;font:inherit;color:#eee3c8;background:rgba(40,28,14,.55);border:1px solid #4a3a22;padding:12px 14px;margin-bottom:9px;cursor:pointer}
+  .ch:hover:not(:disabled){border-color:#d9a441}
+  .ch:disabled{opacity:.45;cursor:default}
+  .ch .n{font-size:28px;color:#d9a441;text-align:center}
+  .ch b{display:block;font-weight:normal;font-size:18px;letter-spacing:2px}
+  .ch span{font-size:13px;color:#a8987a}
+  .ch i{font-style:normal;font-size:12px;letter-spacing:2px;color:#a8987a}.ch i.done{color:#8fd18a}
+  .muted{color:#a8987a;font-size:14px;line-height:1.6}
+  .keys{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:15px;color:#d8ccb0}
+  .keys kbd{font:13px monospace;background:#2a1f12;border:1px solid #6a5232;padding:2px 7px;color:#f3ead6;justify-self:start}
+  .row{display:grid;grid-template-columns:150px 1fr 48px;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid #3a2c18}
+  .row output{text-align:right;color:#a8987a}
+  input[type=range]{accent-color:#d9a441;width:100%}
+  .side{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+  .side button{font:inherit;text-align:left;padding:14px;border:1px solid #4a3a22;background:rgba(40,28,14,.55);color:#eee3c8;cursor:pointer}
+  .side button:hover{border-color:#d9a441}
+  .side b{display:block;font-size:20px;font-weight:normal;letter-spacing:2px;margin-bottom:4px}
+  .side span{font-size:13px;color:#a8987a}
+  .mpcode{font-size:38px;letter-spacing:10px;color:#ffd36a;margin:2px 0 6px}
+  .mpin{font:inherit;font-size:26px;letter-spacing:8px;text-transform:uppercase;width:190px;padding:8px 12px;background:#1a140c;border:1px solid #8a6a36;color:#f3ead6;user-select:text}
+  .plist{margin:12px 0;display:flex;flex-direction:column;gap:6px}
+  .plist div{display:flex;justify-content:space-between;padding:8px 12px;border:1px solid #4a3a22;background:rgba(40,28,14,.55)}
+  .plist .t-regular{color:#ff8a7a}.plist .t-colonist{color:#c8d8a0}
+  .err{color:#ff9a8a}
+  .foot{margin-top:auto;padding-top:12px;font-size:12px;letter-spacing:3px;color:#6e5c40;display:flex;justify-content:space-between}
+  @keyframes pulse{50%{opacity:.35}}
+</style>
+</head>
+<body>
+<div id="hud" class="hidden">
+  <div id="chap"></div>
+  <div id="goal" class="hidden"><span id="garrow">▲</span><span id="gtext"></span><span id="gdist"></span></div>
+  <div id="cross"></div>
+  <div id="hint"></div>
+  <div id="toast"></div>
+  <div id="gun"></div>
+  <div id="hearts"></div>
+</div>
+<div id="hurt"></div>
+<div id="dlg"><b id="dwho"></b><span id="dtext"></span></div>
+<div id="cut" class="hidden"><div class="lb top"></div><div class="lb bot"></div><div id="cutClock"></div><div id="cutCap"></div><div id="cutSkip">SPACE · SKIP</div></div>
+<div id="screen" class="overlay hidden"></div>
+
+<div id="menu">
+  <div class="col">
+    <div class="logo">Lexington <em>&amp;</em> Concord</div>
+    <div class="date">APRIL 18–19, 1775</div>
+    <nav class="page on" id="pg-main">
+      <button class="mb" data-go="story"><b>STORY</b><small>Live through the night the American Revolution began.</small></button>
+      <button class="mb" data-go="battle"><b>BATTLE ROAD</b><small>Skirmish along the road back to Boston. Pick a side.</small></button>
+      <button class="mb" data-go="friends"><b>PLAY WITH FRIENDS</b><small>Battle Road online. Host a game or join with a code.</small></button>
+      <button class="mb" data-go="how"><b>HOW TO PLAY</b><small>Controls and tips</small></button>
+      <button class="mb" data-go="settings"><b>SETTINGS</b><small>Sound and mouse</small></button>
+    </nav>
+    <section class="page" id="pg-story">
+      <div class="ph"><h3>STORY</h3><button class="back" data-back>‹ BACK</button></div>
+      <div class="scroll">
+        <p class="muted">You are Eli Brooks, 15, a stable boy at Buckman Tavern in Lexington, Massachusetts. Eli is made up. The people he meets, and what happens, are real history.</p>
+        <div id="chList"></div>
+      </div>
+    </section>
+    <section class="page" id="pg-battle">
+      <div class="ph"><h3>BATTLE ROAD</h3><button class="back" data-back>‹ BACK</button></div>
+      <div class="scroll">
+        <p class="muted">The afternoon of April 19, 1775. The British regulars march back to Boston, and militia from every town around fire at them from behind the stone walls.</p>
+        <div class="side">
+          <button data-side="colonist"><b>MILITIA</b><span>Hide behind stone walls and knock down as many regulars as you can before they reach Lexington.</span></button>
+          <button data-side="regular"><b>REGULARS</b><span>March with the column. Survive the walk all the way to Lexington.</span></button>
+        </div>
+        <p class="muted" id="bestBR"></p>
+      </div>
+    </section>
+    <section class="page" id="pg-friends">
+      <div class="ph"><h3>PLAY WITH FRIENDS</h3><button class="back" data-back>‹ BACK</button></div>
+      <div class="scroll" id="mpBody"></div>
+    </section>
+    <section class="page" id="pg-how">
+      <div class="ph"><h3>HOW TO PLAY</h3><button class="back" data-back>‹ BACK</button></div>
+      <div class="scroll"><div class="keys">
+        <kbd>W A S D</kbd><span>Walk (or ride your horse)</span><kbd>Mouse</kbd><span>Look around</span>
+        <kbd>Shift</kbd><span>Run</span><kbd>Space</kbd><span>Jump (horses can jump stone walls)</span>
+        <kbd>Left click</kbd><span>Swing your musket (knocks people back)</span><kbd>Right click</kbd><span>Fire your musket (then it takes a few seconds to reload)</span>
+        <kbd>E</kbd><span>Talk, ring bells, pick things up</span><kbd>Esc</kbd><span>Pause</span>
+      </div>
+      <p class="muted">❤ You have 10 hearts. They come back slowly when you stay out of trouble. Stone walls are good cover: shots that come over a wall usually miss.</p>
+      <p class="muted">Nobody gets hurt for real in this game. People who get knocked down just flop over, like a rag doll.</p></div>
+    </section>
+    <section class="page" id="pg-settings">
+      <div class="ph"><h3>SETTINGS</h3><button class="back" data-back>‹ BACK</button></div>
+      <div class="scroll" id="setBody"></div>
+    </section>
+    <div class="foot"><span>INTERMOUNTAIN GAMES</span><span>BASED ON REAL EVENTS</span></div>
+  </div>
+</div>
+
+<script src="three.min.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rand=(a,b)=>a+Math.random()*(b-a), wrap=a=>{ while(a>Math.PI)a-=Math.PI*2; while(a<-Math.PI)a+=Math.PI*2; return a; };
+const mix=(a,b,k)=>a+(b-a)*k, ease=k=>k*k*(3-2*k);
+
+// ---------- settings ----------
+const SET_KEY='lc.settings', S={vol:80,music:60,sens:100};
+try{ Object.assign(S,JSON.parse(localStorage.getItem(SET_KEY)||'{}')); }catch(e){}
+const saveSet=()=>{ try{ localStorage.setItem(SET_KEY,JSON.stringify(S)); }catch(e){} };
+
+// ---------- renderer ----------
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth,innerHeight);
+document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x0a1230); scene.fog=new THREE.FogExp2(0x0a1230,.018);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,500); camera.rotation.order='YXZ'; scene.add(camera);
+const hemi=new THREE.HemisphereLight(0x4a5a8a,0x101018,.45); scene.add(hemi);
+const sun=new THREE.DirectionalLight(0x8899cc,.35); sun.position.set(-40,60,30); scene.add(sun);
+const lantern=new THREE.PointLight(0xffb060,0,16,1.6); lantern.position.set(.3,-.3,-.3); camera.add(lantern);
+addEventListener('resize',()=>{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); });
+
+// time of day
+const TIMES={
+  night:    {bg:0x0b1330,fog:.02, hs:0x4a5a8a,hg:0x101018,hi:.5, sc:0x8899cc,si:.35,sp:[-40,60,30], lantern:1.4, stars:1},
+  predawn:  {bg:0x3a4064,fog:.014,hs:0x7a7fa8,hg:0x24241c,hi:.6, sc:0xc8a8b8,si:.4, sp:[120,12,20], lantern:.6, stars:.4},
+  dawn:     {bg:0xd8a888,fog:.009,hs:0xe8c8b0,hg:0x3a3a2a,hi:.8, sc:0xffc8a0,si:.8, sp:[150,20,10], lantern:0, stars:0},
+  morning:  {bg:0x9cc8ee,fog:.005,hs:0xe4f0ff,hg:0x55603a,hi:.95,sc:0xfff2d8,si:1.1,sp:[60,90,40], lantern:0, stars:0},
+  afternoon:{bg:0xb8cce0,fog:.005,hs:0xfff0dc,hg:0x5a5a3a,hi:.95,sc:0xffe2b0,si:1.05,sp:[-80,60,30], lantern:0, stars:0},
+};
+let timeName='night';
+function setTime(name){
+  const t=TIMES[name]; timeName=name;
+  scene.background.setHex(t.bg); scene.fog.color.setHex(t.bg); scene.fog.density=t.fog;
+  hemi.color.setHex(t.hs); hemi.groundColor.setHex(t.hg); hemi.intensity=t.hi;
+  sun.color.setHex(t.sc); sun.intensity=t.si; sun.position.set(...t.sp);
+  lantern.intensity=t.lantern; stars.material.opacity=t.stars; moon.visible=t.stars>.5;
+  for(const w of litWindows) w.material=t.lantern>0?MAT.winLit:MAT.winDark;
+}
+
+// ---------- textures + materials ----------
+function canvasTex(w,h,draw,rep){ const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h); const t=new THREE.CanvasTexture(c); if(rep){ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(...rep); } t.magFilter=THREE.NearestFilter; return t; }
+const noiseFill=(base,vary)=>(g,w,h)=>{ for(let y=0;y<h;y+=4) for(let x=0;x<w;x+=4){ const v=rand(-vary,vary); g.fillStyle=`rgb(${base[0]+v|0},${base[1]+v|0},${base[2]+v*.6|0})`; g.fillRect(x,y,4,4); } };
+const grassTex=canvasTex(64,64,noiseFill([86,128,58],14),[90,70]);
+const dirtTex=canvasTex(64,64,noiseFill([132,104,70],12),[1,1]);
+const stoneTex=canvasTex(32,32,(g,w,h)=>{ g.fillStyle='#6c6a64'; g.fillRect(0,0,w,h); for(let i=0;i<14;i++){ const v=90+rand(-25,25)|0; g.fillStyle=`rgb(${v},${v-2},${v-6})`; g.fillRect(rand(0,w),rand(0,h),rand(5,12),rand(4,8)); } g.strokeStyle='#3e3c38'; g.strokeRect(0,0,w,h); });
+const MAT={
+  grass:new THREE.MeshLambertMaterial({map:grassTex}),
+  stone:new THREE.MeshLambertMaterial({map:stoneTex}),
+  wood:new THREE.MeshLambertMaterial({color:0x7a5534}), darkwood:new THREE.MeshLambertMaterial({color:0x4a3220}),
+  white:new THREE.MeshLambertMaterial({color:0xeae6da}), red:new THREE.MeshLambertMaterial({color:0x8e3a2c}), gray:new THREE.MeshLambertMaterial({color:0x8a8478}),
+  yellow:new THREE.MeshLambertMaterial({color:0xc9a85a}), roof:new THREE.MeshLambertMaterial({color:0x3e3a36}), roofRed:new THREE.MeshLambertMaterial({color:0x5a3a2e}),
+  trunk:new THREE.MeshLambertMaterial({color:0x5a4028}), leaf:new THREE.MeshLambertMaterial({color:0x3f6e2e}), leaf2:new THREE.MeshLambertMaterial({color:0x557f34}), bare:new THREE.MeshLambertMaterial({color:0x6a5a48}),
+  water:new THREE.MeshLambertMaterial({color:0x2e5a78,transparent:true,opacity:.9}),
+  door:new THREE.MeshLambertMaterial({color:0x3a2614}),
+  winLit:new THREE.MeshBasicMaterial({color:0xffc870}), winDark:new THREE.MeshLambertMaterial({color:0x1e2630}),
+  marker:new THREE.MeshBasicMaterial({color:0xffd36a,transparent:true,opacity:.28,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}),
+};
+
+// ---------- world ----------
+const colliders=[]; // {x0,x1,z0,z1,h}
+const BOUND={x0:-175,x1:172,z0:-118,z1:92};
+function box(x,z,w,d,h,mat,y=0,col=true){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); m.position.set(x,y+h/2,z); scene.add(m); if(col) colliders.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,h:y+h}); return m; }
+function flat(x,z,w,d,mat,y=.02,rot=0){ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat); m.rotation.x=-Math.PI/2; m.rotation.z=rot; m.position.set(x,y,z); scene.add(m); return m; }
+const ground=flat(0,-13,420,300,MAT.grass,0);
+// roads (dirt)
+function road(x0,z0,x1,z1,w=6){ const len=Math.hypot(x1-x0,z1-z0), t=dirtTex.clone(); t.needsUpdate=true; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(w/4,len/4);
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,len),new THREE.MeshLambertMaterial({map:t})); m.rotation.x=-Math.PI/2; m.rotation.z=Math.atan2(x1-x0,z1-z0)+Math.PI; m.position.set((x0+x1)/2,.03,(z0+z1)/2); scene.add(m); }
+road(-150,0,168,0,6);            // the Battle Road: Concord (west) to Lexington (east), Boston is further east
+road(125,-3,135,-70,4.5);        // Bedford Road up to the Hancock-Clarke house
+road(-118,-3,-122,-74,4.5);      // Concord to the North Bridge
+road(-122,-86,-124,-104,4);      // over the bridge to Punkatasset Hill
+road(-140,0,-160,30,4);          // out to Colonel Barrett's farm
+// Lexington Green (a triangle of common land)
+const greenTri=new THREE.Shape([new THREE.Vector2(98,-3.5),new THREE.Vector2(129,-3.5),new THREE.Vector2(108,-36)]);
+{ const g=new THREE.Mesh(new THREE.ShapeGeometry(greenTri),new THREE.MeshLambertMaterial({color:0x6e9a48,side:THREE.DoubleSide})); g.rotation.x=Math.PI/2; g.position.y=.025; scene.add(g); }
+// the Concord River, with the North Bridge
+const RIVER_Z=-80;
+{ const w=flat(-125,RIVER_Z,110,7,MAT.water,.04); }
+colliders.push({x0:-185,x1:-126.2,z0:RIVER_Z-3.5,z1:RIVER_Z+3.5,h:9},{x0:-121.8,x1:-68,z0:RIVER_Z-3.5,z1:RIVER_Z+3.5,h:9});
+box(-124,RIVER_Z,4.2,9,.35,MAT.wood,.0,false);   // the bridge deck
+for(const s of [-1,1]){ box(-124+s*2.05,RIVER_Z,.2,9,.9,MAT.darkwood,.35,false); colliders.push({x0:-124+s*2.05-.15,x1:-124+s*2.05+.15,z0:RIVER_Z-4.5,z1:RIVER_Z+4.5,h:1.3}); }
+
+// houses
+const doors=[], litWindows=[];
+function house(x,z,w,d,o={}){
+  const h=o.h||4, wallM=o.mat||MAT.white, face=o.face||'s';   // face: which side the door is on
+  box(x,z,w,d,h,wallM);
+  const roof=new THREE.Mesh(new THREE.CylinderGeometry(.01,Math.max(w,d)*.62,1,4,1),o.roof||MAT.roof);
+  roof.scale.set(1,o.roofH||2.4,1); roof.rotation.y=Math.PI/4; roof.position.set(x,h+(o.roofH||2.4)/2,z);
+  roof.scale.x=w/Math.max(w,d)*1.12; roof.scale.z=d/Math.max(w,d)*1.12; scene.add(roof);
+  box(x+w*.3,z,.9,.9,1.6,MAT.stone,h,false);   // chimney
+  const dir={s:[0,1],n:[0,-1],e:[1,0],w:[-1,0]}[face];
+  const dx=x+dir[0]*(w/2+.02), dz=z+dir[1]*(d/2+.02);
+  const door=new THREE.Mesh(new THREE.PlaneGeometry(1.2,2.1),MAT.door); door.position.set(dx,1.05,dz); door.rotation.y=Math.atan2(dir[0],dir[1]); scene.add(door);
+  for(const off of [-1,1]) for(const yy of [1.6,3]){ if(yy===1.6&&Math.abs(off)<.5) continue;
+    const win=new THREE.Mesh(new THREE.PlaneGeometry(.8,.9),MAT.winDark); const side=(dir[0]?d:w)*.3*off;
+    win.position.set(dx+(dir[1]?side:0),yy,dz+(dir[0]?side:0)); win.rotation.y=door.rotation.y; scene.add(win); if(Math.random()<.5) litWindows.push(win); }
+  const d0={x:x+dir[0]*(w/2+1.4),z:z+dir[1]*(d/2+1.4),name:o.name||'',mesh:door};
+  doors.push(d0); return d0;
+}
+const PLACES={};
+// Lexington
+PLACES.tavern=house(133,-8,9,7,{mat:MAT.yellow,face:'w',name:'Buckman Tavern',h:4.5});
+PLACES.meeting=house(106,-24,8,11,{face:'e',h:6,name:'Meetinghouse'});
+box(106,-31,3,3,5,MAT.white,6,false); { const sp=new THREE.Mesh(new THREE.ConeGeometry(1.8,5,4),MAT.roof); sp.position.set(106,13.5,-31); sp.rotation.y=Math.PI/4; scene.add(sp); }
+PLACES.belfry={x:101,z:-34}; box(101,-36.5,3,3,6,MAT.darkwood); { const r=new THREE.Mesh(new THREE.ConeGeometry(2.4,2,4),MAT.roof); r.position.set(101,7,-36.5); r.rotation.y=Math.PI/4; scene.add(r); }
+const bell=new THREE.Mesh(new THREE.CylinderGeometry(.35,.6,.7,10),new THREE.MeshLambertMaterial({color:0x8a6a2a})); bell.position.set(101,5.2,-35); scene.add(bell);
+PLACES.clarke=house(135,-76,10,7,{face:'s',name:'Hancock-Clarke house',h:4.5});
+const LEX_HOUSES=[house(92,12,7,6,{face:'n',name:'Munroe farm'}),house(104,14,6,6,{face:'n',name:'Harrington house',mat:MAT.red}),house(146,14,7,6,{face:'n',name:'Parker house'}),
+  house(150,-22,7,7,{face:'w',name:'Tidd house',mat:MAT.gray}),house(120,-50,7,6,{face:'e',name:'Simonds house'}),house(84,-14,6,6,{face:'e',name:'Mason house',mat:MAT.red})];
+// farms along the road (Lincoln)
+for(const [x,z,f] of [[60,14,'n'],[30,-16,'s'],[-10,15,'n'],[-40,-17,'s'],[-70,15,'n']]) house(x,z,7,6,{face:f,mat:Math.random()<.4?MAT.red:MAT.white});
+// Concord
+PLACES.wright=house(-112,-12,8,7,{face:'s',name:"Wright's Tavern",mat:MAT.yellow});
+PLACES.concordMeeting=house(-130,-14,8,10,{face:'s',h:6,name:'Concord meetinghouse'});
+box(-130,-20,3,3,4.5,MAT.white,6,false); { const sp=new THREE.Mesh(new THREE.ConeGeometry(1.8,4.5,4),MAT.roof); sp.position.set(-130,12.7,-20); sp.rotation.y=Math.PI/4; scene.add(sp); }
+for(const [x,z,f] of [[-100,12,'n'],[-114,13,'n'],[-140,12,'n'],[-148,-13,'s'],[-96,-14,'s']]) house(x,z,6,6,{face:f,mat:Math.random()<.4?MAT.red:MAT.white});
+PLACES.barrett=house(-160,40,8,7,{face:'s',name:"Barrett's farm",mat:MAT.red});
+PLACES.store=house(-100,-30,8,6,{face:'n',name:'Town storehouse',mat:MAT.red,h:4.5});
+// Barrett's plowed field (where the cannons were hidden in the furrows)
+{ const t=canvasTex(64,64,(g,w,h)=>{ g.fillStyle='#6a4a2e'; g.fillRect(0,0,w,h); for(let y=0;y<h;y+=8){ g.fillStyle='#55391f'; g.fillRect(0,y,w,4); } },[4,2]); flat(-142,52,26,14,new THREE.MeshLambertMaterial({map:t}),.03); }
+PLACES.furrows=[{x:-150,z:49},{x:-142,z:55},{x:-134,z:49}];
+
+PLACES.hill={x:-124,z:-106};   // Punkatasset Hill, where the militia gathered
+// stone walls along the road (with gaps), and field walls
+function wall(x0,z0,x1,z1){ const len=Math.hypot(x1-x0,z1-z0), m=box((x0+x1)/2,(z0+z1)/2,Math.abs(x1-x0)||.7,Math.abs(z1-z0)||.7,.95,MAT.stone); return m; }
+const WALL_GAPS=[];
+for(const side of [-4.6,4.6]){ let x=-95; while(x<78){ const len=rand(10,22); const x1=Math.min(78,x+len); if(!(side<0&&x<-80)) wall(x,side,x1,side); WALL_GAPS.push({x:x1+1.5,z:side}); x=x1+3; } }
+for(let i=0;i<14;i++){ const x=rand(-90,80), z=rand(14,60)*(Math.random()<.5?-1:1); wall(x,z,x+rand(10,24),z); }
+// the low wall Dr. Prescott jumped (in Lincoln)
+PLACES.jump={x:37,z:-4.6}; wall(30,-4.6,45,-4.6);
+// trees (blocky)
+function tree(x,z,big=1){ box(x,z,.6*big,.6*big,3*big,MAT.trunk); const l=box(x,z,3.2*big,3.2*big,2.4*big,Math.random()<.5?MAT.leaf:MAT.leaf2,2.6*big,false); box(x,z,2*big,2*big,1.2*big,l.material,5*big,false); }
+const nearRoad=(x,z)=>Math.abs(z)<9||(x>95&&x<160&&z<20&&z>-85&&Math.abs(x-130)<8)||(x<-105&&x>-135&&z<0&&z>-110);
+for(let i=0;i<220;i++){ const x=rand(-170,168), z=rand(-115,88); if(nearRoad(x,z)) continue; if(colliders.some(c=>x>c.x0-3&&x<c.x1+3&&z>c.z0-3&&z<c.z1+3)) continue; if(Math.abs(z-RIVER_Z)<7&&x<-60) continue; tree(x,z,rand(.8,1.3)); }
+// sky: stars and the moon
+const stars=new THREE.Points((()=>{ const g=new THREE.BufferGeometry(), p=[]; for(let i=0;i<700;i++){ const a=rand(0,Math.PI*2), b=rand(.08,1.3), r=420; p.push(Math.cos(a)*Math.cos(b)*r,Math.sin(b)*r,Math.sin(a)*Math.cos(b)*r); } g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); return g; })(),
+  new THREE.PointsMaterial({color:0xffffff,size:1.4,sizeAttenuation:false,transparent:true,fog:false}));
+scene.add(stars);
+const moon=new THREE.Mesh(new THREE.SphereGeometry(9,16,12),new THREE.MeshBasicMaterial({color:0xf2efd8,fog:false})); moon.position.set(-160,140,-260); scene.add(moon);
+
+// ---------- collision ----------
+// walls under ~1.3 high can be jumped onto; houses block everything
+function pushOut(o,r,y=0){
+  for(const b of colliders){ if(y>=b.h-.05) continue;
+    const cx=clamp(o.x,b.x0,b.x1), cz=clamp(o.z,b.z0,b.z1), dx=o.x-cx, dz=o.z-cz, d2=dx*dx+dz*dz;
+    if(d2<r*r){ if(d2>1e-6){ const d=Math.sqrt(d2); o.x=cx+dx/d*r; o.z=cz+dz/d*r; }
+      else{ const l=o.x-b.x0, rr=b.x1-o.x, t=o.z-b.z0, bb=b.z1-o.z, m=Math.min(l,rr,t,bb); if(m===l)o.x=b.x0-r; else if(m===rr)o.x=b.x1+r; else if(m===t)o.z=b.z0-r; else o.z=b.z1+r; } } }
+  o.x=clamp(o.x,BOUND.x0,BOUND.x1); o.z=clamp(o.z,BOUND.z0,BOUND.z1);
+}
+function floorAt(x,z,y,r=.3){ let f=0; for(const b of colliders) if(b.h<1.4&&x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r&&y>=b.h-.35) f=Math.max(f,b.h); return f; }
+function blocked(x,z,r){ if(x<BOUND.x0||x>BOUND.x1||z<BOUND.z0||z>BOUND.z1) return true; for(const b of colliders){ const cx=clamp(x,b.x0,b.x1), cz=clamp(z,b.z0,b.z1); if((x-cx)**2+(z-cz)**2<r*r) return true; } return false; }
+// does a 2D line cross a box? (used for line of sight and for cover)
+function segHits(ax,az,bx,bz,b){ let t0=0,t1=1; const dx=bx-ax, dz=bz-az;
+  for(const [p,q] of [[-dx,ax-b.x0],[dx,b.x1-ax],[-dz,az-b.z0],[dz,b.z1-az]]){ if(p===0){ if(q<0) return false; } else { const t=q/p; if(p<0){ if(t>t1) return false; if(t>t0) t0=t; } else { if(t<t0) return false; if(t<t1) t1=t; } } } return true; }
+const tallBetween=(ax,az,bx,bz)=>colliders.some(b=>b.h>1.5&&segHits(ax,az,bx,bz,b));
+const wallNear=(ax,az,bx,bz)=>colliders.some(b=>b.h<1.4&&segHits(ax,az,bx,bz,b)&&Math.hypot(clamp(bx,b.x0,b.x1)-bx,clamp(bz,b.z0,b.z1)-bz)<2.2);
+
+// ---------- people (blocky, Minecraft style) ----------
+const SKIN=[0xf0c8a0,0xe2b48c,0xd8a27a,0xc08a62];
+const LOOKS={
+  militia:()=>({coat:[0x6a4a2c,0x4a5a3a,0x5a4030,0x3a4a5a,0x7a6a4a][Math.random()*5|0],vest:0xb89a6a,pants:[0x4a3a2a,0x6a5a3a,0x3a3a3a][Math.random()*3|0],hat:Math.random()<.75?0x1e1a16:0x5a4630,tricorn:Math.random()<.75}),
+  regular:()=>({coat:0xb3261e,vest:0xeae4d0,pants:0xeae4d0,hat:0x161412,tricorn:true,belts:true,cuff:0xf2e8c8}),
+  officer:()=>({coat:0xa8201a,vest:0xeae4d0,pants:0xeae4d0,hat:0x161412,tricorn:true,trim:0xd8b048}),
+  revere:()=>({coat:0x26324e,vest:0xb89a6a,pants:0x4a3a2a,hat:0x1e1a16,tricorn:true}),
+  civ:()=>({coat:0x5a4a3a,vest:0xc8b48a,pants:0x3a3028,hat:0x3a2a1a,tricorn:true}),
+  eli:()=>({coat:0x6e5236,vest:0xc8b48a,pants:0x4a3a2a,hat:0x3a2c1e,tricorn:false}),
+};
+const matCache={}; const lam=c=>matCache[c]||(matCache[c]=new THREE.MeshLambertMaterial({color:c}));
+function makePerson(look){
+  const g=new THREE.Group(), skin=lam(SKIN[Math.random()*SKIN.length|0]);
+  const part=(w,h,d,mat,x,y,z,parent=g)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); m.position.set(x,y,z); parent.add(m); return m; };
+  const joint=(x,y,z)=>{ const j=new THREE.Group(); j.position.set(x,y,z); g.add(j); return j; };
+  const body=part(.5,.66,.28,lam(look.coat),0,1.17,0);
+  part(.3,.5,.02,lam(look.vest),0,1.2,.15);
+  if(look.belts){ const b=lam(0xf4f0e6); const s1=part(.06,.78,.02,b,0,1.17,.155); s1.rotation.z=.6; const s2=part(.06,.78,.02,b,0,1.17,.156); s2.rotation.z=-.6; }
+  if(look.trim) part(.52,.06,.3,lam(look.trim),0,.86,0);
+  const head=joint(0,1.5,0); part(.32,.32,.32,skin,0,.16,0,head);
+  part(.06,.05,.02,lam(0x2a1a10),-.07,.2,.165,head); part(.06,.05,.02,lam(0x2a1a10),.07,.2,.165,head);
+  part(.34,.1,.34,lam(0x5a3a22),0,.31,-.02,head);   // hair
+  if(look.tricorn){ const h=lam(look.hat); part(.56,.06,.5,h,0,.36,0,head); part(.3,.14,.3,h,0,.44,0,head); const f=part(.5,.12,.04,h,0,.41,.24,head); f.rotation.x=-.4; }
+  else { const h=lam(look.hat); part(.4,.05,.4,h,0,.36,0,head); part(.3,.12,.3,h,0,.44,0,head); }
+  const limb=(x,y,len,w,mat,end)=>{ const j=joint(x,y,0); part(w,len,w,mat,0,-len/2,0,j); if(end) part(w*1.02,.12,w*1.02,end,0,-len+.06,0,j); return j; };
+  const armL=limb(-.33,1.46,.62,.16,lam(look.coat),skin), armR=limb(.33,1.46,.62,.16,lam(look.coat),skin);
+  const legL=limb(-.13,.84,.84,.2,lam(look.pants),lam(0x1a1410)), legR=limb(.13,.84,.84,.2,lam(look.pants),lam(0x1a1410));
+  // musket held across the body in the right hand
+  const musket=new THREE.Group(); const stock=part(.07,.07,1.4,lam(0x5a3a1e),0,0,0,musket); part(.04,.04,.6,lam(0x7a7a80),0,.03,.82,musket);
+  musket.position.set(0,-.55,.2); musket.rotation.x=-.25; armR.add(musket);
+  g.userData={body,head,armL,armR,legL,legR,musket,skin,mats:[]};
+  g.traverse(o=>{ if(o.isMesh) g.userData.mats.push(o); });
+  return g;
+}
+
+// ---------- ragdolls ----------
+// verlet points: 0 head, 1 neck, 2 pelvis, 3 left hand, 4 right hand, 5 left foot, 6 right foot
+const RAG_LINKS=[[0,1,.32],[1,2,.62],[1,3,.66],[1,4,.66],[2,5,.86],[2,6,.86],[0,2,.92],[3,2,.85],[4,2,.85],[5,6,.34],[1,5,1.45],[1,6,1.45]];
+function startRagdoll(e,dx,dz,force){
+  for(const m of e.g.userData.mats) if(m.userData.base){ m.material=m.userData.base; } e._red=false;
+  const g=e.g, c=Math.cos(e.yaw), s=Math.sin(e.yaw), side=(a)=>({x:c*a,z:-s*a});
+  const P=(x,y,z)=>({x:g.position.x+x,y:g.position.y+y,z:g.position.z+z});
+  const L=side(-.33), R=side(.33), FL=side(-.13), FR=side(.13);
+  const pts=[P(0,1.8,0),P(0,1.46,0),P(0,.84,0),P(L.x,.9,L.z),P(R.x,.9,R.z),P(FL.x,.02,FL.z),P(FR.x,.02,FR.z)];
+  const len=Math.hypot(dx,dz)||1, vx=dx/len*force, vz=dz/len*force;
+  for(const [i,p] of pts.entries()){ const up=i<2?1:i===2?.6:.2; p.px=p.x-vx*.016*(i<3?1.3:1); p.py=p.y-force*.35*up*.016; p.pz=p.z-vz*.016*(i<3?1.3:1); }
+  // the ragdoll is made of new boxes that copy the person's colors
+  const ud=g.userData, mk=(w,h,d,mat)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); scene.add(m); return m; };
+  const coat=ud.body.material, legMat=ud.legL.children[0].material;
+  const parts={torso:mk(.5,.66,.28,coat),head:mk(.32,.32,.32,ud.skin),armL:mk(.16,.66,.16,coat),armR:mk(.16,.66,.16,coat),legL:mk(.2,.86,.2,legMat),legR:mk(.2,.86,.2,legMat)};
+  const hat=ud.head.children.find(m=>m.geometry.parameters.width>.45); if(hat) parts.hat=mk(.5,.08,.46,hat.material);
+  g.visible=false; e.rag={pts,parts,t:0};
+}
+const _v=new THREE.Vector3(), _up=new THREE.Vector3(0,1,0), _q=new THREE.Quaternion();
+function placeBetween(m,a,b){ m.position.set((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2); _v.set(b.x-a.x,b.y-a.y,b.z-a.z).normalize(); m.quaternion.setFromUnitVectors(_up,_v); }
+function updateRagdoll(e,dt){
+  const r=e.rag; r.t+=dt; const pts=r.pts, g=22*dt*dt;
+  for(const p of pts){ const vx=(p.x-p.px)*.99, vy=(p.y-p.py)*.99, vz=(p.z-p.pz)*.99; p.px=p.x; p.py=p.y; p.pz=p.z; p.x+=vx; p.y+=vy-g; p.z+=vz;
+    if(p.y<.08){ p.y=.08; p.px=p.x-(p.x-p.px)*.6; p.pz=p.z-(p.z-p.pz)*.6; p.py=p.y; } }
+  for(let it=0;it<5;it++) for(const [a,b,l] of RAG_LINKS){ const A=pts[a], B=pts[b], dx=B.x-A.x, dy=B.y-A.y, dz=B.z-A.z, d=Math.hypot(dx,dy,dz)||1e-4, k=(d-l)/d*.5;
+    if(a===1&&(b===5||b===6)&&d<l) continue;   // the long links only stop the body from stretching
+    A.x+=dx*k; A.y+=dy*k; A.z+=dz*k; B.x-=dx*k; B.y-=dy*k; B.z-=dz*k; }
+  const P=r.parts; placeBetween(P.torso,pts[2],pts[1]); placeBetween(P.armL,pts[1],pts[3]); placeBetween(P.armR,pts[1],pts[4]); placeBetween(P.legL,pts[2],pts[5]); placeBetween(P.legR,pts[2],pts[6]);
+  placeBetween(P.head,pts[1],pts[0]); P.head.position.set(pts[0].x,pts[0].y,pts[0].z);
+  if(P.hat){ P.hat.position.set(pts[0].x,pts[0].y+.2,pts[0].z); P.hat.quaternion.copy(P.head.quaternion); }
+}
+function clearRagdoll(e){ if(!e.rag) return; for(const m of Object.values(e.rag.parts)) scene.remove(m); e.rag=null; }
+
+// ---------- Concord: cannons to hide and the ox cart (chapter 4) ----------
+const cannons=PLACES.furrows.map(f=>{ const g=new THREE.Group(); const b=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,1.8,10),lam(0x2a2a2e)); b.rotation.x=Math.PI/2; b.position.y=.55; g.add(b);
+  for(const s of [-1,1]){ const w=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.12,12),MAT.wood); w.rotation.z=Math.PI/2; w.position.set(s*.4,.45,0); g.add(w); }
+  const mound=new THREE.Mesh(new THREE.BoxGeometry(2,.35,1),lam(0x55391f)); mound.position.y=.17; mound.visible=false; g.add(mound); g.userData={mound};
+  g.position.set(f.x,0,f.z); g.visible=false; scene.add(g); return g; });
+function makeCart(){ const g=new THREE.Group(), wood=MAT.wood, add=(w,h,d,m,x,y,z)=>{ const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); b.position.set(x,y,z); g.add(b); return b; };
+  add(1.6,.15,2.6,wood,0,.9,0); for(const s of [-1,1]){ add(.08,.5,2.6,MAT.darkwood,s*.8,1.2,0); const w=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,.12,12),MAT.darkwood); w.rotation.z=Math.PI/2; w.position.set(s*.9,.6,0); g.add(w); }
+  add(.1,.1,2.2,MAT.darkwood,0,.8,2.1);
+  const ox=lam(0x8a6a4a); add(.8,.85,1.7,ox,0,1.15,3.6); add(.5,.5,.6,ox,0,1.35,4.6); add(.9,.06,.06,lam(0xe8e0cc),0,1.65,4.75);
+  for(const [x,z] of [[-.25,3],[.25,3],[-.25,4.2],[.25,4.2]]) add(.18,.75,.18,ox,x,.37,z);
+  const load=[]; for(let i=0;i<4;i++){ const c=add(.6,.5,.6,MAT.wood,(i%2-.5)*.7,1.22,(Math.floor(i/2)-.5)*1.1); c.visible=false; load.push(c); } g.userData={load}; return g; }
+const cart=makeCart(); cart.visible=false; scene.add(cart);
+
+// ---------- horses ----------
+function makeHorse(color=0x6a4426){
+  const g=new THREE.Group(), m=lam(color), dark=lam(0x2a1a10);
+  const part=(w,h,d,mat,x,y,z,p=g)=>{ const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); b.position.set(x,y,z); p.add(b); return b; };
+  part(.7,.75,1.9,m,0,1.35,0); const neck=part(.4,.9,.45,m,0,1.9,.95); neck.rotation.x=.5; part(.36,.36,.75,m,0,2.25,1.35); part(.1,.7,.4,dark,0,2.05,.8);
+  part(.14,.7,.14,dark,0,1.35,-1.05).rotation.x=.4;
+  const legs=[]; for(const [x,z] of [[-.25,.75],[.25,.75],[-.25,-.75],[.25,-.75]]){ const j=new THREE.Group(); j.position.set(x,1.05,z); g.add(j); part(.18,1.05,.18,m,0,-.5,0,j); part(.2,.12,.2,dark,0,-1,0,j); legs.push(j); }
+  part(.75,.12,.8,lam(0x3a2414),0,1.78,-.05);   // saddle
+  g.userData={legs}; return g;
+}
+
+// ---------- audio (all made with code) ----------
+let AC=null, master, musicBus, noiseBuf;
+function initAudio(){
+  if(AC) return; AC=new (window.AudioContext||window.webkitAudioContext)();
+  master=AC.createGain(); master.connect(AC.destination); musicBus=AC.createGain(); musicBus.connect(master); applyVol();
+  noiseBuf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate); const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+  const w=AC.createBufferSource(); w.buffer=noiseBuf; w.loop=true; const lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=300; const wg=AC.createGain(); wg.gain.value=.03; w.connect(lp).connect(wg).connect(master); w.start();
+}
+function applyVol(){ if(!AC) return; master.gain.value=S.vol/100; musicBus.gain.value=S.music/100; }
+function tone(f,dur,type='sine',vol=.2,slide=null,delay=0,bus){ if(!AC) return; const t0=AC.currentTime+delay, o=AC.createOscillator(), g=AC.createGain(); o.type=type; o.frequency.setValueAtTime(f,t0); if(slide) o.frequency.exponentialRampToValueAtTime(slide,t0+dur);
+  g.gain.setValueAtTime(vol,t0); g.gain.exponentialRampToValueAtTime(.001,t0+dur); o.connect(g).connect(bus||master); o.start(t0); o.stop(t0+dur+.05); }
+function noise(dur,vol=.4,freq=800,type='bandpass',delay=0){ if(!AC) return; const t0=AC.currentTime+delay, s=AC.createBufferSource(); s.buffer=noiseBuf; const f=AC.createBiquadFilter(); f.type=type; f.frequency.value=freq; const g=AC.createGain();
+  g.gain.setValueAtTime(vol,t0); g.gain.exponentialRampToValueAtTime(.001,t0+dur); s.connect(f).connect(g).connect(master); s.start(t0,rand(0,1)); s.stop(t0+dur+.05); }
+function sfxAt(x,z){ const d=Math.hypot(x-player.x,z-player.z); return clamp(1-d/90,0,1); }
+const SFX={
+  musket:(v=1)=>{ noise(.9,.7*v,600,'lowpass'); noise(.25,.6*v,2500); tone(70,.5,'sine',.5*v,35); },
+  hit:()=>{ noise(.12,.5,300,'lowpass'); tone(140,.12,'square',.12,80); },
+  hurt:()=>{ tone(260,.25,'sawtooth',.15,140); },
+  swing:()=>noise(.12,.18,1800),
+  bell:()=>{ for(const [f,v] of [[392,.25],[784,.12],[1176,.06],[196,.12]]) tone(f,3.5,'sine',v); },
+  clop:(v=.3)=>{ noise(.05,v,900); },
+  drum:(n=8)=>{ for(let i=0;i<n;i++){ noise(.08,.5,220,'bandpass',i*.18); if(i%4===0) tone(90,.15,'sine',.3,60,i*.18); } },
+  ding:()=>{ tone(880,.25,'sine',.2); tone(1320,.4,'sine',.15,null,.1); },
+  pickup:()=>{ tone(660,.12,'square',.1); tone(990,.18,'square',.08,null,.08); },
+};
+// menu music: "Yankee Doodle" on a fife (a folk tune from the 1700s)
+const YANKEE=[[67,1],[67,1],[69,1],[71,1],[67,1],[71,1],[69,2],[67,1],[67,1],[69,1],[71,1],[67,2],[66,2],[67,1],[67,1],[69,1],[71,1],[72,1],[71,1],[69,1],[67,1],[66,1],[62,1],[64,1],[66,1],[67,2],[67,2]];
+let musicTimer=null;
+function startMusic(){ if(!AC||musicTimer) return; let t=AC.currentTime+.3;
+  const play=()=>{ for(const [n,l] of YANKEE){ const f=440*Math.pow(2,(n+12-69)/12), d=l*.22; tone(f,d*.95,'triangle',.07,null,t-AC.currentTime,musicBus); tone(f,d*.95,'sine',.04,null,t-AC.currentTime,musicBus); t+=d; } };
+  play(); musicTimer=setInterval(()=>{ if(t-AC.currentTime<2){ t+=1.4; play(); } },500); }
+function stopMusic(){ clearInterval(musicTimer); musicTimer=null; }
+
+// ---------- effects: smoke + flashes ----------
+const smoke=[], smokeGeo=new THREE.SphereGeometry(.4,8,6);
+function puff(x,y,z,n=6,big=1){ for(let i=0;i<n;i++){ const m=new THREE.Mesh(smokeGeo,new THREE.MeshLambertMaterial({color:0xdedad2,transparent:true,opacity:.7,depthWrite:false}));
+  m.position.set(x+rand(-.2,.2),y+rand(-.1,.2),z+rand(-.2,.2)); m.userData={vx:rand(-.4,.4),vy:rand(.2,.7),vz:rand(-.4,.4),t:0,life:rand(2.5,4)*big,s:rand(.6,1.2)*big}; scene.add(m); smoke.push(m); } }
+const flash=new THREE.PointLight(0xffc070,0,14,2); scene.add(flash);
+function updateFx(dt){ for(let i=smoke.length-1;i>=0;i--){ const m=smoke[i], u=m.userData; u.t+=dt; m.position.x+=u.vx*dt; m.position.y+=u.vy*dt; m.position.z+=u.vz*dt; const k=u.t/u.life; m.scale.setScalar(u.s*(1+k*2.5)); m.material.opacity=.7*(1-k); if(k>=1){ scene.remove(m); smoke.splice(i,1); } }
+  flash.intensity=Math.max(0,flash.intensity-dt*40); }
+
+// ---------- entities ----------
+const ents=[];
+let entSeq=0;
+function spawn(kind,x,z,o={}){
+  const look=o.lookObj||(LOOKS[o.look||kind]||LOOKS.militia)(), g=makePerson(look);
+  const team=o.team||(kind==='regular'||kind==='officer'?'regular':kind==='civ'||kind==='revere'?'civ':'colonist');
+  const e={kind,team,g,x,z,y:0,vy:0,yaw:o.yaw??0,hp:o.hp||20,maxHp:o.hp||20,name:o.name||'',walk:0,speed:o.speed||3.2,ai:o.ai||{mode:'idle'},reload:rand(0,3),loaded:true,cool:0,flashT:0,kx:0,kz:0,rag:null,downT:0,armed:o.armed!==false,horse:null};
+  if(!e.armed) g.userData.musket.visible=false;
+  if(o.horse){ e.horse=makeHorse(o.horseColor); scene.add(e.horse); e.speed=o.speed||10; }
+  e.id=o.id!==undefined?o.id:++entSeq; e.look=look; e.owner=o.owner;
+  if(o.tag) addTag(e,o.tag);
+  g.position.set(x,0,z); scene.add(g); ents.push(e);
+  if(Net.role==='host'&&Net.inGame) Net.sendAll({t:'spawn',id:e.id,kind,look,x,z,yaw:e.yaw,name:e.name,armed:e.armed,owner:o.owner||null,tag:o.tag||null});
+  return e;
+}
+// name tags over friends' heads
+function addTag(e,text){ const c=document.createElement('canvas'); c.width=256; c.height=56; const g=c.getContext('2d'); g.font='bold 30px Georgia'; g.textAlign='center'; g.fillStyle='rgba(0,0,0,.55)'; const w=Math.min(250,g.measureText(text).width+24); g.fillRect(128-w/2,6,w,44); g.fillStyle=e.team==='regular'?'#ffb0a0':'#e8f0c0'; g.fillText(text,128,39);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false})); sp.scale.set(2.2,.48,1); sp.position.y=2.45; e.g.add(sp); }
+function removeEnt(e){ if(Net.role==='host'&&Net.inGame) Net.sendAll({t:'rm',id:e.id}); scene.remove(e.g); if(e.horse) scene.remove(e.horse); if(e.oldHorse) scene.remove(e.oldHorse); clearRagdoll(e); const i=ents.indexOf(e); if(i>=0) ents.splice(i,1); }
+function clearEnts(){ for(const e of [...ents]) removeEnt(e); }
+const enemyOf=(a,b)=>(a==='colonist'&&b==='regular')||(a==='regular'&&b==='colonist');
+const alive=e=>!e.rag&&e.hp>0;
+
+// move toward a point, sliding around houses and walls
+function steer(e,tx,tz,speed,dt,stopAt=.3){
+  const dx=tx-e.x, dz=tz-e.z, d=Math.hypot(dx,dz); if(d<stopAt){ e.moving=false; return true; }
+  let want=Math.atan2(dx,dz); const probe=1.4;
+  if(!e.ignoreWalls&&blocked(e.x+Math.sin(want)*probe,e.z+Math.cos(want)*probe,.45)) for(const off of [.7,-.7,1.3,-1.3,2,-2]){ const a=want+off; if(!blocked(e.x+Math.sin(a)*probe,e.z+Math.cos(a)*probe,.45)){ want=a; break; } }
+  e.yaw=wrap(e.yaw+clamp(wrap(want-e.yaw),-7*dt,7*dt));
+  const sp=Math.min(speed,d/dt); e.x+=Math.sin(e.yaw)*sp*dt; e.z+=Math.cos(e.yaw)*sp*dt; pushOut(e,e.horse?.8:.4,e.ignoreWalls?1.5:0); e.moving=true; return false;
+}
+function face(e,tx,tz,dt){ e.yaw=wrap(e.yaw+clamp(wrap(Math.atan2(tx-e.x,tz-e.z)-e.yaw),-6*dt,6*dt)); }
+// a point some distance along a path of [x,z] points
+function along(path,d){ for(let i=0;i<path.length-1;i++){ const a=path[i], b=path[i+1], l=Math.hypot(b[0]-a[0],b[1]-a[1]); if(d<=l){ const k=d/l; return {x:a[0]+(b[0]-a[0])*k,z:a[1]+(b[1]-a[1])*k,dir:Math.atan2(b[0]-a[0],b[1]-a[1])}; } d-=l; }
+  const a=path[path.length-2], b=path[path.length-1]; return {x:b[0],z:b[1],dir:Math.atan2(b[0]-a[0],b[1]-a[1]),end:true}; }
+const pathLen=p=>{ let l=0; for(let i=0;i<p.length-1;i++) l+=Math.hypot(p[i+1][0]-p[i][0],p[i+1][1]-p[i][1]); return l; };
+
+// hurting people
+function damage(e,amt,fromX,fromZ,force=6){
+  if(Net.role==='guest'){ if(!alive(e)) return; Net.send({t:'hit',id:e.id,amt,fx:fromX,fz:fromZ,f:force}); e.flashT=.25; SFX.hit(); return; }
+  if(!alive(e)) return;
+  if(e.peer){ Net.sendTo(e.peer,{t:'hurt',amt,fx:fromX,fz:fromZ}); e.flashT=.25; return; }   // a friend: their own computer counts their hearts
+  e.hp-=amt; e.flashT=.25; const dx=e.x-fromX, dz=e.z-fromZ, d=Math.hypot(dx,dz)||1;
+  if(e.hp<=0){ e.hp=0; if(e.horse){ e.oldHorse=e.horse; e.horse=null; } startRagdoll(e,dx,dz,force+4); if(Net.role==='host') Net.sendAll({t:'down',id:e.id,dx,dz,f:force+4}); e.downT=0; World.onDown&&World.onDown(e); if(sfxAt(e.x,e.z)>0) noise(.2,.3*sfxAt(e.x,e.z),200,'lowpass'); return; }
+  e.kx=dx/d*force; e.kz=dz/d*force; e.vy=3.2; SFX.hit();
+}
+// a musket shot from (ax,az) at a target; returns true if it hit
+function shoot(shooter,target){
+  const sx=shooter.x+Math.sin(shooter.yaw)*.9, sz=shooter.z+Math.cos(shooter.yaw)*.9;
+  const v=sfxAt(sx,sz); if(v>0) SFX.musket(v); puff(sx,1.45,sz,5); flash.position.set(sx,1.6,sz); flash.intensity=3; if(Net.role==='host') Net.sendAll({t:'fx',x:sx,z:sz});
+  const tx=target===player?player.x:target.x, tz=target===player?player.z:target.z, d=Math.hypot(tx-sx,tz-sz);
+  if(tallBetween(sx,sz,tx,tz)) return false;
+  let p=clamp(.62-d/55,.07,.55)*(World.accuracy||1); if(wallNear(sx,sz,tx,tz)) p*=.3; if(target===player&&player.riding) p*=.6;
+  if(Math.random()>p) return false;
+  if(target===player) hurtPlayer(World.shotDmg||5,sx,sz); else damage(target,14,sx,sz,7);
+  return true;
+}
+
+// ---------- AI ----------
+function nearestEnemy(e,range){ let best=null,bd=range;
+  for(const o of ents) if(o!==e&&alive(o)&&enemyOf(e.team,o.team)){ const d=Math.hypot(o.x-e.x,o.z-e.z); if(d<bd){ bd=d; best=o; } }
+  if(player.alive&&enemyOf(e.team,player.team)&&state==='play'){ const d=Math.hypot(player.x-e.x,player.z-e.z); if(d<bd){ bd=d; best=player; } }
+  return best?{t:best,d:bd}:null; }
+function updateAI(e,dt){
+  const ai=e.ai; e.moving=false; e.cool-=dt;
+  if(Net.role==='guest'||ai.mode==='remote'){ if(e.nx!==undefined){ const k=Math.min(1,dt*10); e.x+=(e.nx-e.x)*k; e.z+=(e.nz-e.z)*k; e.y=e.ny||0; e.yaw+=wrap(e.nyaw-e.yaw)*k; e.moving=!!(e.nf&1); e.aim=e.nf&2?1:0; if(e.nf&4&&!e.swing) e.swing=.3; } return; }
+  if(!e.loaded){ e.reload-=dt; if(e.reload<=0) e.loaded=true; }
+  // fighting (only when the chapter allows it)
+  if(World.combat&&e.armed&&e.team!=='civ'&&ai.mode!=='flee'&&!ai.noFight){
+    const n=nearestEnemy(e,ai.mode==='march'?28:40);
+    if(n){ const t=n.t, tx=t===player?player.x:t.x, tz=t===player?player.z:t.z; face(e,tx,tz,dt);
+      if(n.d<2.4){ if(e.cool<=0){ e.cool=1.1; e.swing=.3; if(t===player) hurtPlayer(3,e.x,e.z); else damage(t,4,e.x,e.z,5); } return; }
+      if(e.loaded&&n.d<38&&Math.abs(wrap(Math.atan2(tx-e.x,tz-e.z)-e.yaw))<.25){ e.aim=(e.aim||0)+dt; if(e.aim>.9+Math.random()*.6){ e.aim=0; e.loaded=false; e.reload=rand(6,10)*(World.reloadMul||1); shoot(e,t); } if(ai.mode!=='march') return; }
+      else if(ai.mode!=='march'&&ai.mode!=='hold'){ if(n.d>(e.loaded?18:8)) steer(e,tx,tz,e.speed,dt,2); return; }
+    }
+  }
+  if(ai.mode==='goto'||ai.mode==='flee'){ if(steer(e,ai.x,ai.z,ai.mode==='flee'?e.speed*1.5:e.speed,dt,.5)&&ai.then) Object.assign(ai,ai.then,{then:null}); if(!e.moving&&ai.faceX!==undefined) face(e,ai.faceX,ai.faceZ,dt); }
+  else if(ai.mode==='hold'){ if(Math.hypot(ai.x-e.x,ai.z-e.z)>.6) steer(e,ai.x,ai.z,e.speed,dt,.4); else if(ai.faceX!==undefined) face(e,ai.faceX,ai.faceZ,dt); }
+  else if(ai.mode==='march'){ const col=ai.col, p=along(col.path,Math.max(0,col.d-ai.rank*1.7)); const sx=Math.cos(p.dir)*ai.file*1.1, sz=-Math.sin(p.dir)*ai.file*1.1;
+    steer(e,p.x+sx,p.z+sz,col.speed*1.6,dt,.2); if(!e.moving) e.yaw=p.dir; }
+  else if(ai.mode==='patrol'){ const w=ai.pts[ai.i%ai.pts.length]; if(steer(e,w[0],w[1],e.speed,dt,1)) ai.i++; }
+  else if(ai.mode==='path'){ ai.d=(ai.d||0)+ai.speed*dt; const p=along(ai.path,ai.d); steer(e,p.x,p.z,ai.speed*1.4,dt,.2); if(p.end&&!ai.done){ ai.done=true; ai.onEnd&&ai.onEnd(e); } }
+}
+const columns=[];
+function makeColumn(path,speed,n,files=2,kind='regular'){ const col={path,speed,d:0,members:[]};
+  for(let i=0;i<n;i++){ const rank=Math.floor(i/files), file=(i%files)-(files-1)/2, p=along(path,0); const e=spawn(i===0&&kind==='regular'?'officer':kind,p.x-rank*1.7*Math.sin(p.dir),p.z-rank*1.7*Math.cos(p.dir),{yaw:p.dir,ai:{mode:'march',col,rank:rank+1,file}}); col.members.push(e); }
+  columns.push(col); return col; }
+function updateEnts(dt,t){
+  for(const col of columns) if(!col.paused) col.d+=col.speed*dt;
+  for(const e of [...ents]){
+    if(e.rag){ updateRagdoll(e,dt); e.downT+=dt; if(e.peer||e.owner==='host'||Net.role==='guest') continue; if(e.downT>(World.downTime||14)){ if(e.respawn){ clearRagdoll(e); e.respawn(e); } else removeEnt(e); } continue; }
+    updateAI(e,dt);
+    // knockback + hop (Minecraft style)
+    if(e.kx||e.kz){ e.x+=e.kx*dt; e.z+=e.kz*dt; e.kx*=Math.pow(.02,dt); e.kz*=Math.pow(.02,dt); if(Math.abs(e.kx)+Math.abs(e.kz)<.1) e.kx=e.kz=0; pushOut(e,.4,0); }
+    if(e.vy||e.y>0){ e.vy-=18*dt; e.y=Math.max(0,e.y+e.vy*dt); if(e.y===0) e.vy=0; }
+    const ud=e.g.userData; e.g.position.set(e.x,e.y+(e.horse?.95:0),e.z); e.g.rotation.y=e.yaw;
+    if(e.horse){ e.horse.position.set(e.x,e.y,e.z); e.horse.rotation.y=e.yaw; ud.legL.rotation.x=ud.legR.rotation.x=-1.3; ud.legL.rotation.z=.3; ud.legR.rotation.z=-.3;
+      e.walk+=dt*(e.moving?14:0); e.horse.userData.legs.forEach((l,i)=>l.rotation.x=e.moving?Math.sin(e.walk+i*1.6)*.7:0); if(e.moving&&Math.sin(e.walk)>.95&&sfxAt(e.x,e.z)>.2) SFX.clop(.15*sfxAt(e.x,e.z)); }
+    else { e.walk+=dt*(e.moving?9:0); const s=e.moving?Math.sin(e.walk)*.7:0; ud.legL.rotation.x=s; ud.legR.rotation.x=-s; ud.armL.rotation.x=-s*.8; }
+    e.swing=Math.max(0,(e.swing||0)-dt); ud.armR.rotation.x=e.swing>0?-1.6:(e.aim?-1.35:(e.moving&&!e.horse?Math.sin(e.walk)*.5:-.3));
+    ud.musket.rotation.x=e.aim?-1.3:-.25;
+    if(e.flashT>0) e.flashT-=dt;
+    // red flash when hit
+    const red=e.flashT>0; if(red!==e._red){ e._red=red; for(const m of ud.mats){ if(red){ m.userData.base=m.material; m.material=MAT_HURT; } else if(m.userData.base) m.material=m.userData.base; } }
+  }
+}
+const MAT_HURT=new THREE.MeshLambertMaterial({color:0xff4a3a,emissive:0x661010});
+
+// ---------- player ----------
+const player={x:0,z:0,y:0,vy:0,yaw:0,pitch:0,hp:20,team:'colonist',alive:true,riding:null,loaded:true,reload:0,swingT:0,hurtT:0,regenT:0,stam:100,bob:0,koT:0};
+const keys={};
+addEventListener('keydown',e=>{ keys[e.code]=true; if(state!=='play') return;
+  if(e.code==='KeyE') World.interact&&World.interact();
+  if(e.code==='Space'&&player.alive&&player.y<=floorAt(player.x,player.z,player.y)+.01){ player.vy=player.riding?7.2:6.4; if(player.riding) SFX.clop(.4); }
+});
+addEventListener('keyup',e=>keys[e.code]=false);
+addEventListener('mousemove',e=>{ if(state!=='play'||document.pointerLockElement!==renderer.domElement) return; const k=.0022*S.sens/100; player.yaw-=e.movementX*k; player.pitch=clamp(player.pitch-e.movementY*k,-1.4,1.4); });
+addEventListener('mousedown',e=>{ if(state!=='play'||document.pointerLockElement!==renderer.domElement||!player.alive) return; if(e.button===0) swingMusket(); if(e.button===2) fireMusket(); });
+addEventListener('contextmenu',e=>e.preventDefault());
+// first-person musket
+const fpGun=new THREE.Group(); { const st=new THREE.Mesh(new THREE.BoxGeometry(.08,.08,1.2),lam(0x5a3a1e)); fpGun.add(st); const br=new THREE.Mesh(new THREE.BoxGeometry(.045,.045,.5),lam(0x8a8a90)); br.position.set(0,.04,-.75); fpGun.add(br);
+  const hand=new THREE.Mesh(new THREE.BoxGeometry(.14,.14,.14),lam(0xe2b48c)); hand.position.set(0,-.05,.15); fpGun.add(hand); }
+fpGun.position.set(.32,-.32,-.55); fpGun.rotation.set(.05,.08,0); camera.add(fpGun);
+function playerFwd(){ return {x:-Math.sin(player.yaw),z:-Math.cos(player.yaw)}; }
+function swingMusket(){
+  if(player.swingT>0) return; player.swingT=.45; SFX.swing();
+  const f=playerFwd(); let best=null,bd=3;
+  for(const e of ents){ if(!alive(e)||e.team===player.team&&!World.hitFriends) continue; const dx=e.x-player.x, dz=e.z-player.z, d=Math.hypot(dx,dz); if(d>3) continue; if((dx*f.x+dz*f.z)/(d||1)<.6) continue; if(d<bd){ bd=d; best=e; } }
+  if(best){ World.onHit&&World.onHit(best,'melee'); damage(best,5,player.x,player.z,7); }
+}
+function fireMusket(){
+  if(!player.loaded) { toast('Still reloading...',1); return; }
+  player.loaded=false; player.reload=3.2; SFX.musket(1);
+  const f=playerFwd(), cp=Math.cos(player.pitch), ox=player.x+f.x*1, oz=player.z+f.z*1;
+  puff(ox,camera.position.y-.15,oz,7); flash.position.set(ox,camera.position.y,oz); flash.intensity=4; player.kick=.25;
+  if(Net.role==='host') Net.sendAll({t:'fx',x:ox,z:oz}); else if(Net.role==='guest') Net.send({t:'fx',x:ox,z:oz});
+  // a straight shot with a little spread; it can hit anyone in a person-sized box
+  const sp=.022, yaw=player.yaw+rand(-sp,sp), pitch=player.pitch+rand(-sp,sp), dir=new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
+  const o=camera.position; let best=null,bt=80;
+  for(const e of ents){ if(!alive(e)||(e.team===player.team&&!World.hitFriends)) continue;
+    const rx=e.x-o.x, rz=e.z-o.z, t=rx*dir.x+rz*dir.z; if(t<0||t>bt) continue;
+    const px=o.x+dir.x*t, pz=o.z+dir.z*t, py=o.y+dir.y*t; if(Math.hypot(px-e.x,pz-e.z)>.42) continue; const top=e.horse?2.9:1.9, bot=e.horse?.9:0; if(py<bot+e.y||py>top+e.y) continue;
+    if(tallBetween(o.x,o.z,e.x,e.z)) continue; best=e; bt=t; }
+  if(best){ World.onHit&&World.onHit(best,'shot'); damage(best,16,player.x,player.z,8); }
+}
+function hurtPlayer(amt,fx,fz){
+  if(!player.alive||World.godMode) return; player.hp-=amt; player.hurtT=.4; player.regenT=0; SFX.hurt();
+  const dx=player.x-fx, dz=player.z-fz, d=Math.hypot(dx,dz)||1; player.kx=dx/d*5; player.kz=dz/d*5; if(!player.riding) player.vy=Math.max(player.vy,3);
+  if(player.hp<=0){ player.hp=0; player.alive=false; player.koT=0; World.onPlayerDown&&World.onPlayerDown(); }
+}
+function updatePlayer(dt){
+  if(!player.alive){ player.koT+=dt; const k=Math.min(1,player.koT/.8); camera.position.set(player.x,mix(1.65,.35,ease(k)),player.z); camera.rotation.set(player.pitch*.5,player.yaw,k*1.2); fpGun.visible=false; return; }
+  fpGun.visible=true;
+  let fx=0,fz=0; if(keys.KeyW||keys.ArrowUp) fz-=1; if(keys.KeyS||keys.ArrowDown) fz+=1; if(keys.KeyA||keys.ArrowLeft) fx-=1; if(keys.KeyD||keys.ArrowRight) fx+=1;
+  const len=Math.hypot(fx,fz), run=(keys.ShiftLeft||keys.ShiftRight)&&len>0&&player.stam>0;
+  player.stam=clamp(player.stam+(run?-20:15)*dt,0,100);
+  const speed=player.riding?(run?15:10):(run?7:4.3);
+  player.moving=len>0;
+  if(len){ const s=Math.sin(player.yaw), c=Math.cos(player.yaw); player.x+=(fx*c+fz*s)/len*speed*dt; player.z+=(-fx*s+fz*c)/len*speed*dt; player.bob+=dt*(run?13:9); }
+  if(player.kx){ player.x+=player.kx*dt; player.z+=player.kz*dt; player.kx*=Math.pow(.02,dt); player.kz*=Math.pow(.02,dt); if(Math.abs(player.kx)<.05) player.kx=player.kz=0; }
+  player.vy-=18*dt; player.y+=player.vy*dt; pushOut(player,player.riding?.8:.4,player.y); const fl=floorAt(player.x,player.z,player.y); if(player.y<=fl){ player.y=fl; player.vy=0; }
+  const eye=player.riding?2.6:1.65, bob=player.moving&&player.y===fl?Math.sin(player.bob)*(player.riding?.09:.05):0;
+  camera.position.set(player.x,player.y+eye+bob,player.z); camera.rotation.set(player.pitch,player.yaw,0);
+  // musket animation
+  player.swingT=Math.max(0,player.swingT-dt); player.kick=Math.max(0,(player.kick||0)-dt);
+  fpGun.rotation.x=.05+(player.swingT>0?Math.sin(player.swingT/.45*Math.PI)*-.9:0)+player.kick*1.2; fpGun.position.z=-.55+(player.swingT>0?Math.sin(player.swingT/.45*Math.PI)*-.25:0);
+  if(!player.loaded){ player.reload-=dt; fpGun.rotation.z=Math.sin(player.reload*6)*.15; if(player.reload<=0){ player.loaded=true; fpGun.rotation.z=0; tone(1200,.04,'square',.05); } }
+  // hearts come back slowly
+  player.regenT+=dt; if(player.regenT>5&&player.hp<20){ player.regenT=4; player.hp=Math.min(20,player.hp+1); }
+  player.hurtT=Math.max(0,player.hurtT-dt);
+  // riding: move the horse under you
+  if(player.riding){ const h=player.riding; h.position.set(player.x,player.y,player.z); h.rotation.y=player.yaw+Math.PI; h.userData.w=(h.userData.w||0)+dt*(player.moving?(run?16:11):0); h.userData.legs.forEach((l,i)=>l.rotation.x=player.moving?Math.sin(h.userData.w+i*1.6)*.7:0); if(player.moving&&Math.sin(h.userData.w)>.96) SFX.clop(.18); }
+}
+function renderHUD(){
+  let h=''; for(let i=0;i<10;i++){ const v=player.hp-i*2; h+=`<i>${v>=2?'❤️':v===1?'💔':'🖤'}</i>`; } $('hearts').innerHTML=h;
+  $('gun').textContent=player.loaded?'MUSKET LOADED · RIGHT CLICK TO FIRE':'RELOADING...';
+  $('hurt').style.opacity=player.hurtT>0?1:player.hp<=6&&player.alive?.35:0;
+}
+let toastT=0; function toast(t,s=3){ $('toast').textContent=t; $('toast').style.opacity=1; toastT=s; }
+
+// ---------- dialogue ----------
+const Talk={ q:[], cur:null,
+  say(lines){ for(const l of lines) this.q.push(Array.isArray(l)?{who:l[0],text:l[1]}:{who:'',text:l}); },
+  clear(){ this.q=[]; this.cur=null; $('dlg').classList.remove('on'); },
+  busy(){ return !!this.cur||this.q.length>0; },
+  update(dt){ if(!this.cur&&this.q.length){ this.cur={...this.q.shift(),t:0}; $('dwho').textContent=this.cur.who; $('dlg').classList.add('on'); tone(520,.05,'triangle',.05); }
+    if(this.cur){ const c=this.cur; c.t+=dt; $('dtext').textContent=c.text.slice(0,Math.floor(c.t*48)); if(c.t>c.text.length/48+1.8+c.text.length*.03){ this.cur=null; if(!this.q.length) $('dlg').classList.remove('on'); } } },
+};
+
+// ---------- cutscenes ----------
+const Cut={ active:null,
+  play(shots,done){ state='cutscene'; $('hud').classList.add('hidden'); Talk.clear(); $('cut').classList.remove('hidden'); this.active={shots,i:-1,t:0,done}; this.next(); },
+  next(){ const a=this.active; if(a.i>=0&&a.shots[a.i].end) a.shots[a.i].end(); a.i++; a.t=0; if(a.i>=a.shots.length) return this.finish();
+    const s=a.shots[a.i]; if(s.start) s.start(); if(s.clock!==undefined) $('cutClock').textContent=s.clock; $('cutCap').style.opacity=s.text?1:0; if(s.text) $('cutCap').textContent=s.text; this.apply(s,0,0); },
+  apply(s,k,dt){ if(s.update) s.update(k,dt); if(s.cam){ const c=s.cam(k); camera.position.set(c[0],c[1],c[2]); camera.lookAt(c[3],c[4],c[5]); } },
+  update(dt){ const a=this.active; if(!a) return; a.t+=dt; const s=a.shots[a.i]; this.apply(s,clamp(a.t/s.dur,0,1),dt); if(a.t>=s.dur) this.next(); },
+  skip(){ const a=this.active; if(!a) return; for(let i=a.i;i<a.shots.length;i++){ const s=a.shots[i]; if(i>a.i&&s.start) s.start(); if(s.update) s.update(1,0); if(s.end) s.end(); } a.i=a.shots.length; this.finish(); },
+  finish(){ $('cut').classList.add('hidden'); const d=this.active&&this.active.done; this.active=null; d&&d(); },
+  stop(){ this.active=null; $('cut').classList.add('hidden'); },
+};
+addEventListener('keydown',e=>{ if(state==='cutscene'&&(e.code==='Space'||e.code==='Enter')){ e.preventDefault(); Cut.skip(); } });
+
+// ---------- game state ----------
+let state='title';
+const World={};   // hooks the current mode fills in: combat, onDown, onHit, onPlayerDown, interact, ...
+const marker=new THREE.Group(); { const b=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,40,10,1,true),MAT.marker); b.position.y=20; marker.add(b); } scene.add(marker); marker.visible=false;
+function resetWorld(){
+  clearEnts(); columns.length=0; Talk.clear(); Cut.stop(); for(const k of Object.keys(World)) delete World[k];
+  Object.assign(player,{hp:20,alive:true,vy:0,y:0,kx:0,kz:0,loaded:true,reload:0,pitch:0,riding:null,team:'colonist',stam:100});
+  if(playerHorse.parent) scene.remove(playerHorse); marker.visible=false; $('goal').classList.add('hidden'); $('hint').textContent=''; bell.rotation.z=0;
+  for(const s of smoke) scene.remove(s); smoke.length=0; cart.visible=false; for(const c of cannons) c.visible=false;
+}
+const playerHorse=makeHorse(0x8a5a30);
+function mount(){ player.riding=playerHorse; scene.add(playerHorse); }
+function goPlay(){ state='play'; $('menu').classList.add('hidden'); $('screen').classList.add('hidden'); $('hud').classList.remove('hidden'); if(AC) AC.resume(); stopMusic(); renderer.domElement.requestPointerLock(); }
+function showScreen(html,st){ if(document.pointerLockElement) document.exitPointerLock(); state=st; $('hud').classList.add('hidden'); Talk.clear(); $('screen').innerHTML=html; $('screen').classList.remove('hidden'); }
+const btns=list=>`<div class="btns">${list.map(([a,l,hot])=>`<button class="btn${hot?' hot':''}" data-ui="${a}">${l}</button>`).join('')}</div>`;
+function pause(){ showScreen('<div class="card"><h2>Paused</h2></div>'+btns([['resume','RESUME',1],['restart','RESTART'],['menu','MAIN MENU']])+'<div class="go" style="font-size:13px">[ OR CLICK ANYWHERE ]</div>','paused'); if(AC) AC.suspend(); }
+$('screen').addEventListener('click',e=>{ const b=e.target.closest('[data-ui]');
+  if(b){ const a=b.dataset.ui; tone(900,.04,'square',.05);
+    if(a==='lobby'){ Net.toLobby(); return; }
+    if(a==='resume') goPlay(); else if(a==='menu') showMenu(); else if(a==='restart'||a==='retry') Mode.restart(); else if(a==='next') Story.next(); else if(a==='again') Battle.start(Battle.side); return; }
+  if(state==='paused'||state==='cutwait') goPlay(); else if(state==='intro') Story.begin(); });
+document.addEventListener('pointerlockchange',()=>{ if(document.pointerLockElement) return; if(state==='play') pause(); else if(state==='cutscene') Cut.skip(); });
+function afterCut(){ if(document.pointerLockElement===renderer.domElement){ state='play'; $('hud').classList.remove('hidden'); } else { showScreen('<div class="go">[ CLICK TO CONTINUE ]</div>','cutwait'); } }
+const Mode={ restart(){ if(Story.active) Story.load(Story.ch); else Battle.start(Battle.side); } };
+
+// ---------- STORY ----------
+const PROG='lc.story';
+const prog=()=>{ try{ return Object.assign({unlocked:1,done:[]},JSON.parse(localStorage.getItem(PROG)||'{}')); }catch(e){ return {unlocked:1,done:[]}; } };
+const saveProg=p=>{ try{ localStorage.setItem(PROG,JSON.stringify(p)); }catch(e){} };
+// goal helpers: each returns a step {label, start, update(dt)->done?, targets}
+const G={
+  goto:(x,z,r,label,o={})=>({label,targets:()=>[{x,z}],update:()=>Math.hypot(player.x-x,player.z-z)<r&&(!o.riding||player.riding),...o}),
+  use:(x,z,label,hint,o={})=>({label,targets:()=>[{x,z}],start(){ this.used=false; World.interact=()=>{ if(Math.hypot(player.x-x,player.z-z)<3){ this.used=true; o.onUse&&o.onUse(); } }; },
+    update(){ $('hint').textContent=Math.hypot(player.x-x,player.z-z)<3?`[E] ${hint}`:''; return this.used; },end(){ $('hint').textContent=''; World.interact=null; },...o}),
+  talk:(lines,label='Listen')=>({label,start(){ Talk.say(lines); },update:()=>!Talk.busy()}),
+  wait:(secs,label='')=>({label,start(){ this.t=0; },update(dt){ return (this.t+=dt)>=secs; }}),
+  cut:name=>({cut:name}),
+  doors:(list,label)=>({label,start(){ this.left=[...list]; World.interact=()=>{ const d=this.left.find(d=>Math.hypot(player.x-d.x,player.z-d.z)<3); if(d){ this.left.splice(this.left.indexOf(d),1); knock(d); } }; },
+    targets(){ return this.left; }, update(){ const d=this.left.find(d=>Math.hypot(player.x-d.x,player.z-d.z)<3); $('hint').textContent=d?'[E] Knock on the door':''; this.labelX=` (${list.length-this.left.length}/${list.length})`; return !this.left.length; },end(){ $('hint').textContent=''; World.interact=null; }}),
+  items:(spots,label,word)=>({label,start(){ this.items=spots.map(([x,z])=>addCrate(x,z)); this.got=0; },targets(){ return this.items.filter(i=>!i.taken); },
+    update(){ for(const it of this.items) if(!it.taken&&Math.hypot(player.x-it.x,player.z-it.z)<1.8){ it.taken=true; scene.remove(it.m); this.got++; SFX.pickup(); toast(`${word} ${this.got} of ${spots.length}`,2); } this.labelX=` (${this.got}/${spots.length})`; return this.got>=spots.length; },end(){ for(const it of this.items) scene.remove(it.m); }}),
+  spots:(list,label,hint,onUse)=>({label,start(){ this.left=[...list]; World.interact=()=>{ const d=this.left.find(d=>Math.hypot(player.x-d.x,player.z-d.z)<3); if(d){ this.left.splice(this.left.indexOf(d),1); onUse(d); } }; },
+    targets(){ return this.left; }, update(){ const d=this.left.find(d=>Math.hypot(player.x-d.x,player.z-d.z)<3); $('hint').textContent=d?`[E] ${hint}`:''; this.labelX=` (${list.length-this.left.length}/${list.length})`; return !this.left.length; },end(){ $('hint').textContent=''; World.interact=null; }}),
+  defeat:(n,team,label,o={})=>({label,start(){ this.n=0; World.onDown=e=>{ if(e.team===team) this.n++; }; },update(){ this.labelX=` (${Math.min(this.n,n)}/${n})`; return this.n>=n; },targets:()=>ents.filter(e=>alive(e)&&e.team===team).sort((a,b)=>Math.hypot(a.x-player.x,a.z-player.z)-Math.hypot(b.x-player.x,b.z-player.z)).slice(0,1),...o}),
+  survive:(secs,label)=>({label,start(){ this.t=0; },update(dt){ this.t+=dt; const left=Math.max(0,secs-this.t); this.labelX=` · ${Math.floor(left/60)}:${String(Math.floor(left%60)).padStart(2,'0')}`; return this.t>=secs; }}),
+};
+function knock(d){ for(let i=0;i<3;i++) noise(.06,.4,350,'bandpass',i*.16); d.mesh.material=MAT.winLit; setTimeout(()=>{ d.mesh.material=MAT.door; },1200);
+  const m=spawn('militia',d.x,d.z,{yaw:Math.atan2(player.x-d.x,player.z-d.z)}); m.ai={mode:'goto',x:122+rand(-6,6),z:-6+rand(-3,3)};
+  Talk.say([[d.name||'A neighbor',['The regulars? I\'m coming!','I\'ll get my musket. Go!','Wake the others, Eli!','Tell Captain Parker I\'m on my way.'][Math.random()*4|0]]]); }
+function addCrate(x,z){ const m=new THREE.Group(); const b=new THREE.Mesh(new THREE.BoxGeometry(.7,.6,.7),MAT.wood); b.position.y=.3; m.add(b); const glow=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,8,6,1,true),MAT.marker); glow.position.y=4; m.add(glow); m.position.set(x,0,z); scene.add(m); return {m,x,z,taken:false}; }
+
+// stealth: a British officer patrol that catches you if it sees you
+function patrolSees(e,range){ if(!alive(e)||!player.alive) return false; const dx=player.x-e.x, dz=player.z-e.z, d=Math.hypot(dx,dz); if(d>range) return false; const fx=Math.sin(e.yaw), fz=Math.cos(e.yaw); if((dx*fx+dz*fz)/(d||1)<.2&&d>4) return false; return !tallBetween(e.x,e.z,player.x,player.z); }
+
+const BR_PATH=[[-118,0],[-60,0],[0,0],[60,0],[100,0],[168,0]];   // Concord to Lexington along the road
+const CHAPTERS=[
+  { title:'THE REGULARS ARE COMING OUT', time:'night', clock:'April 18, 1775 · 11:55 PM', blurb:'A rider comes up the road from Boston.',
+    intro:['It is almost midnight in Lexington, Massachusetts. You are Eli Brooks, the stable boy at Buckman Tavern.','For weeks everyone has whispered that the British army in Boston, the "regulars," will march out to take the guns and powder the colonists have hidden in the town of Concord.','Tonight, hoofbeats come pounding up the road.'],
+    outro:['By 1 AM, the minutemen of Lexington are gathered at Buckman Tavern with Captain John Parker.','Paul Revere and William Dawes ride on toward Concord to warn the town. On the way, a young doctor named Samuel Prescott joins them.'],
+    note:'Real history: Paul Revere reached the Hancock-Clarke house around midnight, where Samuel Adams and John Hancock were staying. He most likely said "The regulars are coming out," not "The British are coming," because almost everyone in the colonies still thought of themselves as British.',
+    start:{x:125.6,z:-8,yaw:Math.PI/2},
+    setup(){ const munroe=spawn('militia',133,-70.5,{name:'Sgt. William Munroe',yaw:0,ai:{mode:'hold',x:133,z:-70.5,faceX:133,faceZ:-60}}); this.munroe=munroe;
+      for(const [x,z] of [[124,-12],[124,-4]]) spawn('militia',x,z,{yaw:Math.PI,ai:{mode:'idle'}}); spawn('civ',123.5,-8,{armed:false,name:'Tavern keeper',yaw:Math.PI/2,ai:{mode:'idle'}}); },
+    steps:[
+      G.talk([['Tavern keeper','Eli! Did you hear that horse? A rider just went up the Bedford Road toward Reverend Clarke\'s house.'],['Tavern keeper','Mr. Adams and Mr. Hancock are staying there tonight. Go see what\'s going on, quick!']],'Listen to the tavern keeper'),
+      { ...G.goto(133,-66,4,'Run to the Hancock-Clarke house'), start(){ Story.revere=spawn('revere',127,-22,{name:'Paul Revere',horse:true,horseColor:0x2a2420,armed:false,yaw:Math.PI,ai:{mode:'path',path:[[127,-22],[131,-50],[134,-68]],speed:7}}); } },
+      G.talk([['Paul Revere','I must speak with Mr. Hancock and Mr. Adams!'],['Sgt. William Munroe','Quiet! The family has gone to bed. They asked not to be disturbed by any noise.'],['Paul Revere','Noise! You\'ll have noise enough before long. The regulars are coming out!'],['Sgt. William Munroe','Eli, you heard him. Wake the men. Knock on every door on the road.']],'Listen'),
+      G.doors(LEX_HOUSES,'Wake the minutemen'),
+      { ...G.use(PLACES.belfry.x,PLACES.belfry.z,'Ring the bell in the belfry','Ring the bell'),
+        start(){ this.used=false; const x=PLACES.belfry.x, z=PLACES.belfry.z; World.interact=()=>{ if(Math.hypot(player.x-x,player.z-z)<3){ this.used=true; SFX.bell(); setTimeout(SFX.bell,1300); setTimeout(SFX.bell,2600); bell.userData.ring=3.5; } };
+          // a British officer patrol is out on the road tonight
+          Story.patrol=[spawn('officer',60,0,{name:'British officer',horse:true,horseColor:0x1a1a1a,ai:{mode:'patrol',pts:[[60,0],[96,0],[60,0],[20,0]],i:1},speed:5}),spawn('officer',62,1.5,{horse:true,horseColor:0x3a2a1a,ai:{mode:'patrol',pts:[[62,1.5],[98,1.5],[62,1.5],[22,1.5]],i:1},speed:5})];
+          Talk.say([['Sgt. William Munroe','Now ring the meetinghouse bell so the whole town hears it. And Eli: there are British officers riding the roads tonight. Stay out of their sight!']]); } },
+      G.goto(129,-9,3.5,'Report to Captain Parker at Buckman Tavern'),
+      G.talk([['Capt. John Parker','Well done, Eli. Every man in Lexington has heard the alarm.'],['Capt. John Parker','Now we wait. If the regulars come up this road, we will be ready for them.']],'Listen to Captain Parker'),
+    ],
+    update(dt){ for(const p of Story.patrol||[]) if(patrolSees(p,16)) Story.caught('A British officer spotted you. "Halt! Where are you going, boy?"'); },
+  },
+  { title:'THE MIDNIGHT RIDE', time:'night', clock:'April 19, 1775 · 1:00 AM', blurb:'Ride for Concord with Revere, Dawes and Dr. Prescott.',
+    intro:['Paul Revere and William Dawes are riding on to warn Concord, where the colonists keep most of their gunpowder and cannons.','Captain Parker lends you a horse. "Go with them," he says. "If they are stopped, someone has to get through."','You ride out with Revere, Dawes and a young doctor named Samuel Prescott.'],
+    outro:['Concord\'s bell rings in the dark. Men grab their muskets, and riders gallop off to warn the towns beyond.','Paul Revere was captured that night by the British patrol and later let go without his horse. William Dawes got away. Dr. Prescott jumped a stone wall and carried the warning to Concord.'],
+    note:'Real history: In Lincoln, a British patrol stopped Revere, Dawes and Prescott. Prescott and his horse jumped a stone wall and escaped through the fields. He was the only one of the three to reach Concord.',
+    start:{x:96,z:1,yaw:Math.PI/2}, riding:true,
+    setup(){ const mk=(x,name,c)=>spawn('revere',x,-1.5,{name,horse:true,horseColor:c,armed:false,look:name==='Paul Revere'?'revere':'civ',ai:{mode:'path',path:[[x,-1.5],[18,-1.5]],speed:8.5}});
+      this.riders=[mk(92,'Paul Revere',0x2a2420),mk(88,'William Dawes',0x7a5a3a),mk(84,'Dr. Samuel Prescott',0xe0d8c8)]; for(const r of this.riders) r.ai.path=[[r.x,-1.5],[40,-1.5]]; },
+    steps:[
+      G.talk([['Paul Revere','Keep up, lad! Concord is seven miles down this road.']],'Ride west with Revere'),
+      G.goto(50,0,6,'Ride west toward Concord',{riding:true}),
+      { label:'', cut:'patrol' },
+      { ...G.goto(PLACES.jump.x,-9,3.5,'Jump the stone wall! (SPACE)',{riding:true}), start(){ Talk.say([['Dr. Samuel Prescott','Put on! Over the wall, follow me!']]);
+          Story.chasers=[0,1,2].map(i=>spawn('officer',25-i*2.5,2,{horse:true,horseColor:0x1a1a1a,speed:8.4,ai:{mode:'idle'}})); } },
+      G.goto(-112,-4,5,'Ride to Concord and warn the town!',{riding:true}),
+      { ...G.use(-130,-7.6,'Ring the Concord meetinghouse bell','Ring the bell',{onUse(){ SFX.bell(); setTimeout(SFX.bell,1300); setTimeout(SFX.bell,2600); }}) },
+    ],
+    update(dt){ for(const c of Story.chasers||[]){ if(!alive(c)) continue; steer(c,player.x,player.z,c.speed,dt,1.2); if(Math.hypot(c.x-player.x,c.z-player.z)<2) Story.caught('The patrol caught you. "If you go an inch further, you are a dead man!"'); }
+      if(Story.step<=3&&player.x<PLACES.jump.x-5&&Math.abs(player.z)<4.5) Story.caught('The patrol blocks the road. Jump the stone wall to get away!'); },
+  },
+  { title:'LEXINGTON GREEN', time:'predawn', clock:'April 19, 1775 · 5:00 AM', blurb:'The regulars reach Lexington at sunrise.',
+    intro:['Before sunrise, a scout gallops back: hundreds of British regulars are just down the road.','William Diamond, a 16-year-old drummer, beats the call to arms. The militia hurry onto the Green.','About 77 men stand in two thin lines. Coming toward them are around 700 regulars.'],
+    outro:['When the smoke cleared, eight Lexington men had lost their lives, and ten more were wounded. One British soldier was hurt.','The regulars cheered, fired a victory volley, and marched on toward Concord.','Nobody knows to this day who fired the first shot.'],
+    note:'Real history: Captain John Parker\'s words are remembered as "Stand your ground. Don\'t fire unless fired upon, but if they mean to have a war, let it begin here." British Major John Pitcairn ordered the militia to lay down their arms and leave.',
+    start:{x:125.6,z:-8,yaw:Math.PI/2},
+    setup(){ this.line=[]; for(let i=0;i<20;i++){ const x=110+(i%10)*1.1, z=i>9?-16.5:-14; this.line.push(spawn('militia',x+rand(-5,5),z-rand(4,12),{ai:{mode:'goto',x,z,then:{mode:'hold',x,z,faceX:x,faceZ:z+20}}})); }
+      spawn('militia',108,-11.5,{name:'Capt. John Parker',ai:{mode:'hold',x:108,z:-11.5,faceX:115,faceZ:0}}); SFX.drum(16); },
+    steps:[
+      G.goto(121.2,-14,1.4,'Take your place in the militia line on the Green'),
+      { label:'', cut:'redcoats' },
+      G.talk([['Capt. John Parker','Stand your ground. Don\'t fire unless fired upon.'],['Capt. John Parker','But if they mean to have a war, let it begin here.'],['Maj. John Pitcairn','Lay down your arms, you rebels, and disperse!'],['Capt. John Parker','There are too many of them, boys. Leave the Green. Go!']],'Hold the line'),
+      { label:'', cut:'shot' },
+      { ...G.goto(PLACES.tavern.x,PLACES.tavern.z,2.5,'Get to Buckman Tavern!'), start(){ World.combat=true; World.accuracy=.55; World.shotDmg=4; for(const r of Story.regs) if(alive(r)) r.ai={mode:'goto',x:r.x+rand(-2,6),z:r.z-rand(4,12)};
+          for(const m of CHAPTERS[2].line) if(alive(m)) m.ai={mode:'flee',x:rand(80,150),z:rand(-40,-20)}; } },
+    ],
+  },
+  { title:'THE NORTH BRIDGE', time:'dawn', clock:'April 19, 1775 · 6:00 AM', blurb:'Hide everything, then hold the bridge.',
+    intro:['Dr. Prescott reached Concord around 1 in the morning. All night long, the town has been hiding its war supplies.','Barrels of flour and musket balls are being carted out of town. Cannons are being dragged off to Colonel James Barrett\'s farm.','The regulars will be here in a few hours. There\'s still one cartload left at the town storehouse.'],
+    outro:['The regulars fall back across the bridge and hurry toward the center of Concord.','It was the first time colonists had been ordered to fire on British soldiers. Years later, the poet Ralph Waldo Emerson called it "the shot heard round the world."'],
+    note:'Real history: Concord was warned hours before the regulars arrived, so most of the supplies were already gone. Cannons were hidden by plowing them into the furrows of Colonel James Barrett\'s fields. The regulars searched for hours but found only a little: they burned some gun carriages, and when the smoke rose over town, Joseph Hosmer asked the militia on the hill, "Will you let them burn the town down?"',
+    start:{x:-112,z:-22,yaw:Math.PI/2},
+    setup(){ this.barrett=spawn('militia',-103,-21.5,{name:'Col. James Barrett',ai:{mode:'hold',x:-103,z:-21.5,faceX:-112,faceZ:-22}});
+      for(const [x,z] of [[-96,-24],[-108,-26]]) spawn('militia',x,z,{armed:false,ai:{mode:'idle'},yaw:Math.random()*6});
+      this.cartGo=false; this.cartDone=false; cart.visible=true; cart.position.set(-101,0,-21); cart.rotation.y=-Math.PI/2; cart.userData.load.forEach(c=>c.visible=false); this.cartD=0;
+      for(const c of cannons){ c.visible=true; c.userData.mound.visible=false; c.children.forEach(m=>{ if(m!==c.userData.mound) m.visible=true; }); } },
+    steps:[
+      G.talk([['Col. James Barrett','Eli! Prescott told us you rode with him. Good lad.'],['Col. James Barrett','The regulars will be here by breakfast. Grab the last crates from around the storehouse and load them on the cart. Hurry!']],'Listen to Colonel Barrett'),
+      G.items([[-97,-25],[-104,-25.5],[-106.5,-30],[-93.5,-31]],'Grab the last 4 crates by the storehouse','Crate'),
+      { ...G.goto(-101,-21,3,'Load the crates onto the ox cart'), end(){ cart.userData.load.forEach(c=>c.visible=true); SFX.pickup(); } },
+      { label:"Walk with the cart to Colonel Barrett's farm", start(){ CHAPTERS[3].cartGo=true; Talk.say([['Col. James Barrett','Walk with me. The farm is out past the west end of town.']]); },
+        targets:()=>[{x:cart.position.x,z:cart.position.z}], update(){ return CHAPTERS[3].cartDone&&Math.hypot(player.x-cart.position.x,player.z-cart.position.z)<12; } },
+      { ...G.spots(PLACES.furrows,'Bury the cannons in the plowed field','Bury the cannon',d=>{ const c=cannons[PLACES.furrows.indexOf(d)]; c.children.forEach(m=>m.visible=m===c.userData.mound); noise(.4,.3,300,'lowpass'); toast('Cannon hidden in the furrows',2); }),
+        start(){ G.spots(PLACES.furrows,'','',()=>{}).start.call(this); const self=this; World.interact=()=>{ const d=self.left.find(d=>Math.hypot(player.x-d.x,player.z-d.z)<3); if(d){ self.left.splice(self.left.indexOf(d),1); const c=cannons[PLACES.furrows.indexOf(d)]; c.children.forEach(m=>m.visible=m===c.userData.mound); noise(.4,.3,300,'lowpass'); SFX.pickup(); } };
+          Talk.say([['Col. James Barrett','Put the cannons in the furrows and cover them with dirt. The regulars will walk right past them.']]); } },
+      { label:'', cut:'arrive' },
+      { ...G.talk([['Joseph Hosmer','Look! Smoke, rising from the town! Will you let them burn the town down?'],['Maj. John Buttrick','Men, we march to the bridge. Do not fire first.'],['Capt. Isaac Davis','I haven\'t a man that is afraid to go!']],'Watch the town from the hill'),
+        start(){ Object.assign(player,{x:PLACES.hill.x+1,z:PLACES.hill.z+5,yaw:0,y:0,vy:0}); setTime('morning');
+          Talk.say([['Joseph Hosmer','Look! Smoke, rising from the town! Will you let them burn the town down?'],['Maj. John Buttrick','Men, we march to the bridge. Do not fire first.'],['Capt. Isaac Davis','I haven\'t a man that is afraid to go!']]);
+          for(const [x,z] of [[-122,-14],[-128,-4]]) puff(x,5,z,30,3);
+          for(const [x,z] of [[-122,-96],[-127,-98],[-120,-100],[-130,-102],[-118,-104],[-125,-108],[-116,-98],[-132,-97]]) spawn('militia',x,z,{ai:{mode:'hold',x,z,faceX:-124,faceZ:-80}});
+          Story.guard=[]; for(let i=0;i<10;i++){ const x=-127+(i%5)*1.4, z=-71.5+Math.floor(i/5)*1.6; Story.guard.push(spawn('regular',x,z,{yaw:Math.PI,ai:{mode:'hold',x,z,faceX:-124,faceZ:-100}})); } } },
+      { label:'', cut:'bridge' },
+      { ...G.defeat(4,'regular','Drive the regulars back from the bridge!'), start(){ G.defeat(4,'regular','').start.call(this); World.combat=true; World.accuracy=.6; World.shotDmg=3;
+          for(const e of ents) if(e.team==='colonist'&&alive(e)) e.ai={mode:'hold',x:e.x,z:Math.min(e.z,-86),faceX:-124,faceZ:-70}; } },
+    ],
+    update(dt){ // the ox cart rolls to Barrett's farm
+      if(this.cartGo&&!this.cartDone){ this.cartD+=2.6*dt; const P=[[-101,-21],[-112,-4],[-138,-1],[-152,18],[-156,30]], p=along(P,this.cartD);
+        cart.position.set(p.x,0,p.z); cart.rotation.y=p.dir; this.barrett.x=p.x+Math.cos(p.dir)*1.6; this.barrett.z=p.z-Math.sin(p.dir)*1.6; this.barrett.ai={mode:'hold',x:this.barrett.x,z:this.barrett.z}; if(p.end) this.cartDone=true; }
+      if(Story.step===8&&Story.stepObj.n>=4) for(const r of ents) if(r.team==='regular'&&alive(r)) r.ai={mode:'flee',x:-115,z:-10}; },
+  },
+  { title:'THE ROAD BACK TO BOSTON', time:'afternoon', clock:'April 19, 1775 · 12:30 PM', blurb:'The long, dangerous march back.',
+    intro:['By noon, the regulars start the long march back to Boston, 18 miles away.','By now, militia from dozens of towns have arrived. They crouch behind stone walls, trees and houses all along the road.','You run along the fields with them.'],
+    outro:['At Lexington, a second British force of about 1,000 men under Lord Percy arrived with cannons and saved the tired column.','The regulars fought their way back to Charlestown by nightfall. About 73 British soldiers and 49 colonists lost their lives that day.','The next morning, thousands of militia surrounded Boston. The American Revolutionary War had begun.'],
+    note:'Real history: The fighting along the "Battle Road" included Meriam\'s Corner and the "Bloody Curve" in Lincoln. Captain Parker and the Lexington men, many of them hurt that morning, attacked the column again in a fight now called "Parker\'s Revenge."',
+    start:{x:-70,z:9,yaw:-Math.PI/2},
+    setup(){ this.col=makeColumn(BR_PATH,1.5,26,2); for(let i=0;i<12;i++){ const x=-60+i*11, z=(i%2?-1:1)*rand(7,10); spawn('militia',x,z,{ai:{mode:'hold',x,z,faceX:x,faceZ:0}}); } },
+    steps:[
+      { ...G.defeat(8,'regular','Knock down regulars from behind the walls'), start(){ G.defeat(8,'regular','').start.call(this); World.combat=true; World.accuracy=.7; World.shotDmg=4; World.reloadMul=1.2;
+          Talk.say([['A militiaman from Acton','Stay low behind the walls! Fire, then move before they come for you.']]); } },
+      { ...G.goto(105,-6,6,'Get to Lexington ahead of the column'), start(){ Talk.say([['Capt. John Parker','Eli! To Lexington, fast. They\'re sending more troops from Boston!']]); } },
+      { label:'', cut:'percy' },
+    ],
+  },
+];
+const CUTS={
+  patrol(){ const pts=[]; return [
+    {dur:5,clock:'1:30 AM · LINCOLN',text:'Out of the dark, British officers ride from behind the trees. "Halt!"',start(){ Story.pat=[0,1,2,3].map(i=>spawn('officer',31-i*2,-1.5+(i%2)*3,{horse:true,horseColor:0x1a1a1a,ai:{mode:'idle'},yaw:-Math.PI/2})); },cam:k=>[54,3.2,6,32,2,0]},
+    {dur:5,text:'They grab Paul Revere\'s horse. William Dawes wheels around and gallops back the way he came.',update:k=>{ const [r,d]=CHAPTERS[1].riders; if(d&&!d.flee){ d.flee=1; d.ai={mode:'path',path:[[d.x,d.z],[90,1.5]],speed:9}; } },cam:k=>[46,4,-12,36,2,0]},
+    {dur:3.5,text:'Dr. Prescott jumps his horse over the low stone wall beside the road.',update:k=>{ const p=CHAPTERS[1].riders[2]; if(p&&!p.go){ p.go=1; p.ignoreWalls=true; p.ai={mode:'path',path:[[p.x,p.z],[37,-9],[20,-14],[-40,-14],[-110,-6]],speed:10}; } },cam:k=>[44,3,-14,37,1,-4.6]},
+  ]; },
+  redcoats(){ return [
+    {dur:6,clock:'5:00 AM · LEXINGTON GREEN',text:'The regulars come up the road from Boston, row after row of red coats in the gray light.',start(){ Story.col=makeColumn([[175,0],[132,0],[118,0]],4,24,3); Story.regs=Story.col.members; },cam:k=>[124,2.6,5.5,mix(168,140,k),2,0]},
+    {dur:5,text:'They spread out and face the militia across the Green.',start(){ Story.col.paused=true; Story.regs.forEach((r,i)=>{ const x=108+(i%12)*1.3, z=-3-Math.floor(i/12)*1.5; r.ai={mode:'hold',x,z,faceX:x,faceZ:-30}; }); },cam:k=>[127,4,-27,114,1.5,-6]},
+  ]; },
+  shot(){ return [
+    {dur:3,text:'Then a shot rings out. Nobody knows who fired it.',start(){ SFX.musket(.6); puff(98,1.5,-6,6); },cam:k=>[121.2,1.7,-14.2,118,1.6,0]},
+    {dur:4,text:'The regulars fire a volley. Smoke covers the Green.',start(){ for(const r of Story.regs.slice(0,12)){ setTimeout(()=>{ if(alive(r)){ SFX.musket(.5); puff(r.x+Math.sin(r.yaw),1.5,r.z+Math.cos(r.yaw),4); } },rand(0,900)); }
+        setTimeout(()=>{ for(const m of CHAPTERS[2].line.slice(0,4)) if(alive(m)) damage(m,99,m.x,m.z+3,5); },700); },cam:k=>[128,3,-21,114,1.5,-6]},
+  ]; },
+  arrive(){ let col; return [
+    {dur:6,clock:'ABOUT 8 AM · CONCORD',text:'The regulars march into Concord, about 700 of them, with fifes and drums playing.',start(){ cart.visible=false; col=makeColumn([[-40,0],[-104,0],[-116,-4]],4.5,22,2); for(const [x,z] of [[-112,-4],[-126,-6]]) SFX.drum(10); },cam:k=>[-104,4,12,mix(-60,-90,k),2,0]},
+    {dur:6,text:'They search every house and barn. But the cannons and most of the supplies are already gone.',start(){ col.paused=true; col.members.forEach((m,i)=>{ const x=-104-(i%6)*3, z=-4-Math.floor(i/6)*2.6; m.x=x; m.z=z; m.ai={mode:'hold',x,z,faceX:x+rand(-5,5),faceZ:z-6}; }); },cam:k=>[-92,4.5,5,-112,1,-8]},
+    {dur:5,text:'They find a few gun carriages, drag them into the street, and set them on fire.',start(){ for(const [x,z] of [[-122,-14],[-128,-4]]) puff(x,2,z,30,3); },cam:k=>[-110,5,8,-124,4,-10],
+      end(){ for(const m of col.members) removeEnt(m); }},
+  ]; },
+  bridge(){ return [
+    {dur:5,clock:'ABOUT 11 AM · NORTH BRIDGE',text:'The militia march down the hill toward the bridge, two by two.',start(){ for(const e of ents) if(e.team==='colonist'&&alive(e)) e.ai={mode:'goto',x:-124+rand(-3,3),z:-92+rand(-2,4)}; player.x=-124; player.z=-94; player.yaw=Math.PI; player.pitch=0; },cam:k=>[-112,7,-104,-124,1,-90]},
+    {dur:4,text:'The regulars fire first. Then Major Buttrick shouts: "Fire, fellow soldiers, for God\'s sake, fire!"',start(){ for(const r of Story.guard){ setTimeout(()=>{ if(alive(r)){ SFX.musket(.6); puff(r.x,1.5,r.z-1,4); } },rand(0,800)); } },cam:k=>[-130,3,-95,-125,1.5,-73]},
+  ]; },
+  percy(){ return [
+    {dur:6,clock:'2:30 PM · LEXINGTON',text:'Lord Percy\'s fresh troops wait on the hills of Lexington with two cannons.',start(){ const c=makeColumn([[168,-8],[120,-8]],3,16,4); },cam:k=>[110,6,10,140,2,-8]},
+    {dur:4,text:'The cannons boom. The militia scatter, and the tired regulars stagger into Percy\'s lines.',start(){ for(let i=0;i<3;i++) setTimeout(()=>{ SFX.musket(1); tone(40,1,'sine',.6,25); puff(135,1.5,-8,20,2); },i*900); },cam:k=>[100,10,20,135,2,-8]},
+  ]; },
+};
+const Story={ ch:0, step:0, active:false, stepObj:null,
+  load(ch){ initAudio(); resetWorld(); Battle.active=false; this.active=true; this.ch=ch; this.step=0; this.patrol=null; this.chasers=null; const c=CHAPTERS[ch];
+    setTime(c.time); Object.assign(player,{x:c.start.x,z:c.start.z,yaw:c.start.yaw}); World.onPlayerDown=playerDownStory; if(c.riding) mount(); c.setup&&c.setup.call(c);
+    camera.position.set(player.x,1.65,player.z); camera.rotation.set(0,player.yaw,0);
+    $('chap').textContent=`CHAPTER ${ch+1} · ${c.title}`;
+    $('menu').classList.add('hidden');
+    showScreen(`<div class="card"><div class="kick">Chapter ${ch+1} of ${CHAPTERS.length} · ${c.clock}</div><h2>${c.title}</h2>${c.intro.map(t=>`<p>${t}</p>`).join('')}</div><div class="go">[ CLICK TO BEGIN ]</div>`,'intro');
+    SFX.drum(6); },
+  begin(){ goPlay(); this.startStep(0); },
+  startStep(i){ this.step=i; const s=CHAPTERS[this.ch].steps[i]; this.stepObj=s; s.labelX='';
+    if(s.cut){ const shots=CUTS[s.cut](); Cut.play(shots,()=>{ this.done(); if(state==='cutscene') afterCut(); }); return; }
+    s.start&&s.start(); },
+  done(){ const s=this.stepObj; s&&s.end&&s.end(); const c=CHAPTERS[this.ch];
+    if(this.step+1<c.steps.length){ SFX.ding(); this.startStep(this.step+1); return; }
+    const p=prog(); p.unlocked=Math.max(p.unlocked,Math.min(CHAPTERS.length,this.ch+2)); if(!p.done.includes(this.ch)) p.done.push(this.ch); saveProg(p);
+    const last=this.ch===CHAPTERS.length-1;
+    showScreen(`<div class="card"><div class="kick">${last?'The end':'Chapter '+(this.ch+1)+' complete'}</div><h2>${last?'The Revolution Begins':c.title}</h2>${c.outro.map(t=>`<p>${t}</p>`).join('')}<p class="note">📜 ${c.note}</p></div>`+btns(last?[['menu','MAIN MENU',1]]:[['next',`CHAPTER ${this.ch+2} ›`,1],['menu','MAIN MENU']]),'won');
+    tone(523,.5,'triangle',.15); tone(659,.5,'triangle',.15,null,.2); tone(784,.9,'triangle',.15,null,.4); },
+  next(){ if(this.ch+1<CHAPTERS.length) this.load(this.ch+1); else showMenu('story'); },
+  caught(text){ if(state!=='play'||World.godMode) return; state='caught'; showScreen(`<div class="card"><h2>Caught!</h2><p>${text}</p></div>`+btns([['retry','TRY AGAIN',1],['menu','MAIN MENU']]),'caught'); },
+  update(dt){ if(!this.active) return; const c=CHAPTERS[this.ch], s=this.stepObj; if(!s||s.cut) return;
+    c.update&&c.update.call(c,dt); if(state!=='play') return;
+    if(s.label){ $('gtext').textContent=s.label+(s.labelX||''); $('goal').classList.remove('hidden'); } else $('goal').classList.add('hidden');
+    const ts=s.targets?s.targets():[]; let best=null,bd=1e9; for(const t of ts){ const d=Math.hypot(t.x-player.x,t.z-player.z); if(d<bd){ bd=d; best=t; } }
+    marker.visible=!!best; $('garrow').style.visibility=best?'visible':'hidden'; $('gdist').textContent='';
+    if(best){ marker.position.set(best.x,0,best.z); const dx=best.x-player.x, dz=best.z-player.z, sn=Math.sin(player.yaw), cs=Math.cos(player.yaw); $('garrow').style.transform=`rotate(${Math.atan2(dx*cs-dz*sn,-dx*sn-dz*cs)}rad)`; $('gdist').textContent=`${Math.round(bd)} m`; }
+    if(s.update&&s.update.call(s,dt)) this.done(); },
+};
+function playerDownStory(){ setTimeout(()=>{ if(Story.active&&!player.alive) showScreen(`<div class="card"><h2>Knocked out!</h2><p>You wake up a few minutes later with a bump on your head.</p></div>`+btns([['retry','TRY AGAIN',1],['menu','MAIN MENU']]),'dead'); },1600); }
+
+// ---------- BATTLE ROAD skirmish ----------
+const Battle={ active:false, side:'colonist', score:0, lives:3,
+  start(side){ initAudio(); resetWorld(); Story.active=false; this.active=true; this.side=side; this.score=0; this.lives=3; this.t=0; this.wave=0;
+    setTime('afternoon'); World.combat=true; World.accuracy=.75; World.shotDmg=4; World.downTime=10; player.team=side;
+    this.col=makeColumn(BR_PATH,1.3,24,2);
+    if(side==='regular'){ const lead=this.col.members[6]; Object.assign(player,{x:lead.x,z:lead.z+1.2,yaw:-Math.PI/2}); }
+    else Object.assign(player,{x:-80,z:9,yaw:-Math.PI/2});
+    this.spawnMilitia(14);
+    this.scores={};
+    World.onDown=e=>{ const by=e.lastBy; if(by==='host'||(!Net.role&&this.lastHit===e)){ this.score++; this.scores[Net.myName||'You']=(this.scores[Net.myName||'You']||0)+1; } else if(by&&by.name){ this.scores[by.name]=(this.scores[by.name]||0)+1; }
+      if(e.team==='regular'&&!this.col.members.some(alive)) this.finish('colonist'); };
+    World.onHit=e=>{ this.lastHit=e; e.lastBy='host'; };
+    if(Net.role==='host') World.downTime=12;
+    if(Net.role==='host'){ World.onPlayerDown=()=>{ Net.sendAll({t:'down',id:0,dx:0,dz:1,f:6}); setTimeout(()=>{ if(!this.active) return; Object.assign(player,{hp:20,alive:true,koT:0}); const p=this.respawnAt(player.team); player.x=p.x; player.z=p.z; Net.sendAll({t:'up',id:0}); toast('Back on your feet!',2); },4000); }; this.mpStart(); }
+    else World.onPlayerDown=()=>{ this.lives--; setTimeout(()=>{ if(!this.active) return; if(this.lives<=0) return this.finish(this.side==='regular'?'colonist':'regular'); Object.assign(player,{hp:20,alive:true,koT:0}); const p=side==='regular'?this.col.members.find(alive)||{x:0,z:0}:{x:clamp(along(BR_PATH,this.col.d).x-20,-140,150),z:10}; player.x=p.x; player.z=p.z+(side==='regular'?1.2:0); toast(`Back on your feet! ${this.lives} ${this.lives===1?'life':'lives'} left`,3); },2500); };
+    $('chap').textContent=(Net.role?'ONLINE · ':'')+(side==='regular'?'BATTLE ROAD · REGULARS':'BATTLE ROAD · MILITIA'); marker.visible=false;
+    $('menu').classList.add('hidden'); goPlay(); toast(side==='regular'?'March with the column to Lexington. Watch the walls!':'The regulars are coming down the road. Hide behind the walls!',5); },
+  spawnMilitia(n){ const ahead=along(BR_PATH,this.col.d).x; for(let i=0;i<n;i++){ const x=clamp(ahead+rand(-20,70),-140,150), z=(Math.random()<.5?-1:1)*rand(6.5,11); const m=spawn('militia',x,z,{ai:{mode:'hold',x,z,faceX:x,faceZ:0}}); } },
+  update(dt){ if(!this.active) return; this.t+=dt;
+    const front=along(BR_PATH,this.col.d);
+    // more militia keep arriving from the towns around
+    if(ents.filter(e=>e.team==='colonist'&&alive(e)).length<10) this.spawnMilitia(4);
+    for(const e of ents) if(e.team==='colonist'&&alive(e)&&e.x<front.x-40) removeEnt(e);
+    $('goal').classList.remove('hidden'); $('garrow').style.visibility='hidden'; $('gdist').textContent='';
+    const left=this.col.members.filter(alive).length;
+    const lives=Net.role?'':` · ❤ ${this.lives} lives`;
+    $('gtext').textContent=this.side==='regular'?`Reach Lexington · ${Math.max(0,Math.round(105-front.x))} m to go · ${left} regulars left${lives}`:`Regulars knocked down: ${this.score} · ${left} still marching${lives}`;
+    if(Net.role==='host'){ this.hudT=(this.hudT||0)-dt; if(this.hudT<=0){ this.hudT=1; for(const p of Net.peers) Net.sendTo(p,{t:'hud',front:front.x,left,togo:Math.max(0,Math.round(105-front.x)),score:this.scores[p.name]||0}); } }
+    if(front.x>=105) this.finish('regular'); },
+  respawnAt(team){ const front=along(BR_PATH,this.col?this.col.d:0); if(team==='regular'){ const m=this.col&&this.col.members.find(alive); return m?{x:m.x,z:m.z+1.2}:{x:front.x,z:1}; } return {x:clamp(front.x+rand(10,40),-140,150),z:(Math.random()<.5?-1:1)*rand(7,10)}; },
+  // multiplayer (host): add every friend to the battle
+  mpStart(){ Net.inGame=true;
+    Net.sendAll({t:'start',time:'afternoon'});
+    for(const e of ents) Net.sendAll({t:'spawn',id:e.id,kind:e.kind,look:e.look,x:e.x,z:e.z,yaw:e.yaw,name:e.name,armed:e.armed,owner:e.owner||null});
+    Net.sendAll({t:'spawn',id:0,kind:player.team==='regular'?'regular':'militia',look:(player.team==='regular'?LOOKS.regular:LOOKS.eli)(),x:player.x,z:player.z,yaw:0,name:Net.myName,armed:true,owner:'host',tag:Net.myName});
+    for(const p of Net.peers){ if(!p.dc||p.dc.readyState!=='open') continue; const at=this.respawnAt(p.team);
+      p.ent=spawn(p.team==='regular'?'regular':'militia',at.x,at.z,{name:p.name,owner:p.id,tag:p.name,ai:{mode:'remote'},look:p.team==='regular'?'regular':'eli'}); p.ent.peer=p; p.ent.hp=20;
+      Net.sendTo(p,{t:'tp',x:at.x,z:at.z,team:p.team}); } },
+  finish(winner){ if(!this.active) return; const win=winner===this.side; this.active=false;
+    if(Net.role==='host') Net.sendAll({t:'end',winner,scores:this.scores}); const key='lc.br.'+this.side, best=+(localStorage.getItem(key)||0); if(this.score>best) try{ localStorage.setItem(key,this.score); }catch(e){}
+    const msg=this.side==='regular'?(win?'The column made it to Lexington, where Lord Percy\'s fresh troops were waiting.':'The column didn\'t make it.'):(win?'The column stumbled into Lexington, worn out and short of men.':'You got knocked out too many times.');
+    showScreen(`<div class="card"><div class="kick">Battle Road</div><h2>${win?'Victory':'Defeat'}</h2><p>${msg}</p><p>You knocked down <b>${this.score}</b> ${this.side==='regular'?'militiamen':'regulars'}.${this.score>best?' 🏆 New best!':''}</p>${Net.role?scoreList(this.scores):''}</div>`+btns(Net.role==='host'?[['lobby','BACK TO THE LOBBY',1],['menu','LEAVE']]:[['again','PLAY AGAIN',1],['menu','MAIN MENU']]),'won'); },
+};
+
+
+// ---------- MULTIPLAYER ----------
+// Friends connect straight to each other (WebRTC). The Intermountain server only helps them find each other.
+// The host runs the battle (all the soldiers); everyone moves their own character and tells the host who they hit.
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const scoreList=sc=>{ const rows=Object.entries(sc||{}).sort((a,b)=>b[1]-a[1]); return rows.length?`<div class="plist">${rows.map(([n,v])=>`<div><span>${esc(n)}</span><b>${v}</b></div>`).join('')}</div>`:''; };
+const Net={ role:null, peers:[], players:[], code:'', myName:'', myId:'host', inGame:false, snapT:0, meT:0, byId:{},
+  bridge(){ return window.intermountainMP; },
+  async call(a,b){ const br=this.bridge(); if(!br) return {ok:false,error:'Playing with friends works when you play from the Intermountain Launcher.'}; try{ return await br.call(a,b||{}); }catch(e){ return {ok:false,error:'Could not reach the Intermountain server.'}; } },
+  rtc(){ return new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]}); },
+  gather(pc){ return new Promise(res=>{ if(pc.iceGatheringState==='complete') return res(); const t=setTimeout(res,5000); pc.addEventListener('icegatheringstatechange',()=>{ if(pc.iceGatheringState==='complete'){ clearTimeout(t); res(); } }); }); },
+  // ----- host -----
+  async host(){ this.leave(); const r=await this.call('mpCreate'); if(!r.ok) return r;
+    Object.assign(this,{role:'host',code:r.code,myName:r.me,myId:'host',players:[{id:'host',name:r.me,team:'colonist'}],peers:[]});
+    this.pollT=setInterval(()=>this.poll(),2000); return r; },
+  async poll(){ if(this.role!=='host'||this.polling||this.inGame) return; this.polling=true;
+    try{ const r=await this.call('mpPending',{code:this.code}); if(r.ok) for(const g of r.guests) if(!this.peers.some(p=>p.id===g.id)) await this.accept(g); }catch(e){} this.polling=false; },
+  async accept(g){ const pc=this.rtc(), peer={id:g.id,name:g.name,team:'colonist',pc,dc:null,ent:null}; this.peers.push(peer);
+    pc.ondatachannel=ev=>{ const dc=peer.dc=ev.channel;
+      dc.onmessage=m=>{ try{ this.onHost(peer,JSON.parse(m.data)); }catch(e){ console.error(e); } };
+      dc.onopen=()=>{ this.sendTo(peer,{t:'welcome',you:peer.id,host:this.myName}); this.players.push({id:peer.id,name:peer.name,team:peer.team}); this.lobbyChanged(); tone(660,.15,'triangle',.12); };
+      dc.onclose=()=>this.dropPeer(peer); };
+    pc.onconnectionstatechange=()=>{ if(pc.connectionState==='failed') this.dropPeer(peer); };
+    try{ await pc.setRemoteDescription(JSON.parse(g.offer)); await pc.setLocalDescription(await pc.createAnswer()); await this.gather(pc);
+      await this.call('mpAnswer',{code:this.code,id:g.id,answer:JSON.stringify(pc.localDescription)}); }catch(e){ this.dropPeer(peer); } },
+  dropPeer(peer){ const i=this.peers.indexOf(peer); if(i<0) return; this.peers.splice(i,1); try{ peer.pc.close(); }catch(e){}
+    this.players=this.players.filter(p=>p.id!==peer.id); if(peer.ent){ removeEnt(peer.ent); peer.ent=null; } if(this.inGame) toast(`${peer.name} left the game`,3); this.lobbyChanged(); },
+  onHost(peer,m){
+    if(m.t==='team'&&!this.inGame){ peer.team=m.team==='regular'?'regular':'colonist'; const p=this.players.find(x=>x.id===peer.id); if(p) p.team=peer.team; this.lobbyChanged(); }
+    else if(m.t==='me'&&peer.ent){ Object.assign(peer.ent,{nx:+m.x||0,nz:+m.z||0,ny:+m.y||0,nyaw:+m.yaw||0,nf:m.f|0}); }
+    else if(m.t==='hit'&&peer.ent){ const amt=clamp(+m.amt||0,0,16);
+      if(m.id===0){ if(enemyOf(peer.team,player.team)) hurtPlayer(amt,+m.fx,+m.fz); return; }
+      const e=ents.find(x=>x.id===m.id); if(!e||!alive(e)||!enemyOf(peer.team,e.team)) return;
+      if(Math.hypot(e.x-peer.ent.x,e.z-peer.ent.z)>90) return;   // too far away to be real
+      e.lastBy=peer; damage(e,amt,+m.fx,+m.fz,clamp(+m.f||6,0,9)); }
+    else if(m.t==='ko'&&peer.ent&&alive(peer.ent)){ peer.ent.hp=0; startRagdoll(peer.ent,+m.dx||0,+m.dz||1,7); this.sendAll({t:'down',id:peer.ent.id,dx:+m.dx||0,dz:+m.dz||1,f:7},peer);
+      if(peer.ent.lastBy) World.onDown&&World.onDown(peer.ent); }
+    else if(m.t==='up'&&peer.ent){ clearRagdoll(peer.ent); peer.ent.g.visible=true; peer.ent.hp=20; peer.ent.lastBy=null; peer.ent.x=peer.ent.nx=+m.x||0; peer.ent.z=peer.ent.nz=+m.z||0; this.sendAll({t:'up',id:peer.ent.id},peer); }
+    else if(m.t==='fx'){ puff(+m.x,1.5,+m.z,6); const v=sfxAt(+m.x,+m.z); if(v>0) SFX.musket(v); this.sendAll({t:'fx',x:+m.x,z:+m.z},peer); }
+  },
+  lobbyChanged(){ if(this.role==='host') this.sendAll({t:'lobby',players:this.players,code:this.code}); if(state==='title'&&$('pg-friends').classList.contains('on')) renderFriends(); },
+  // ----- guest -----
+  async join(code){ this.leave(); code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,''); if(code.length<4) return {ok:false,error:'Type the code your friend sees on their screen.'};
+    const pc=this.rtc(), dc=pc.createDataChannel('game'); Object.assign(this,{role:'guest',pc,dc,code,players:[]});
+    dc.onmessage=m=>{ try{ this.onGuest(JSON.parse(m.data)); }catch(e){ console.error(e); } };
+    dc.onclose=()=>{ if(this.role==='guest') this.lost(); };
+    await pc.setLocalDescription(await pc.createOffer()); await this.gather(pc);
+    const r=await this.call('mpOffer',{code,offer:JSON.stringify(pc.localDescription)}); if(!r.ok){ this.leave(); return r; }
+    this.myId=r.id; this.myName=r.me; this.hostName=r.host;
+    for(let i=0;i<40&&this.role==='guest';i++){ await sleep(1500); const a=await this.call('mpGetAnswer',{code,id:r.id}); if(!a.ok){ this.leave(); return a; }
+      if(a.answer){ await pc.setRemoteDescription(JSON.parse(a.answer)); for(let k=0;k<24&&dc.readyState!=='open';k++) await sleep(500);
+        if(dc.readyState==='open') return {ok:true};
+        this.leave(); return {ok:false,error:"Couldn't connect to your friend's computer. Some school and work networks block online games."}; } }
+    this.leave(); return {ok:false,error:"Your friend's game didn't answer. Make sure they're still in the lobby."}; },
+  onGuest(m){
+    if(m.t==='welcome'){ this.myId=m.you; this.hostName=m.host||this.hostName; }
+    else if(m.t==='lobby'){ this.players=m.players; if(state!=='title'||!$('pg-friends').classList.contains('on')) showMenu('friends'); else renderFriends(); }
+    else if(m.t==='start'){ initAudio(); resetWorld(); Story.active=false; Battle.active=false; this.inGame=true; this.byId={}; setTime(m.time||'afternoon'); World.downTime=1e9;
+      World.onPlayerDown=()=>{ this.send({t:'ko',dx:player.kx||0,dz:player.kz||1}); setTimeout(()=>{ if(!this.inGame) return; Object.assign(player,{hp:20,alive:true,koT:0}); const p=this.respawn(); player.x=p.x; player.z=p.z; this.send({t:'up',x:player.x,z:player.z}); toast('Back on your feet!',2); },4000); };
+      $('menu').classList.add('hidden'); $('chap').textContent='ONLINE · BATTLE ROAD'; showScreen('<div class="card"><h2>The battle is starting!</h2><p>Click to jump in.</p></div><div class="go">[ CLICK TO PLAY ]</div>','cutwait'); }
+    else if(m.t==='tp'){ player.team=m.team; player.x=+m.x; player.z=+m.z; player.yaw=-Math.PI/2; $('chap').textContent='ONLINE · BATTLE ROAD · '+(m.team==='regular'?'REGULARS':'MILITIA'); }
+    else if(m.t==='spawn'){ if(m.owner===this.myId||this.byId[m.id]) return; const e=spawn(m.kind,+m.x,+m.z,{id:m.id,lookObj:m.look,yaw:+m.yaw,name:m.name,armed:m.armed,owner:m.owner,tag:m.tag,ai:{mode:'idle'}}); this.byId[m.id]=e; }
+    else if(m.t==='snap'){ for(const [id,x,z,y,yaw,f] of m.e){ const e=this.byId[id]; if(e) Object.assign(e,{nx:x,nz:z,ny:y,nyaw:yaw,nf:f}); } }
+    else if(m.t==='down'){ const e=this.byId[m.id]; if(e&&!e.rag){ e.hp=0; startRagdoll(e,+m.dx,+m.dz,+m.f||6); } }
+    else if(m.t==='up'){ const e=this.byId[m.id]; if(e){ clearRagdoll(e); e.g.visible=true; e.hp=20; } }
+    else if(m.t==='rm'){ const e=this.byId[m.id]; if(e){ delete this.byId[m.id]; scene.remove(e.g); clearRagdoll(e); const i=ents.indexOf(e); if(i>=0) ents.splice(i,1); } }
+    else if(m.t==='fx'){ puff(+m.x,1.5,+m.z,6); const v=sfxAt(+m.x,+m.z); if(v>0) SFX.musket(v); }
+    else if(m.t==='hurt'){ hurtPlayer(clamp(+m.amt||0,0,16),+m.fx,+m.fz); }
+    else if(m.t==='hud'){ this.front=m.front; $('goal').classList.remove('hidden'); $('garrow').style.visibility='hidden'; $('gdist').textContent='';
+      $('gtext').textContent=player.team==='regular'?`Reach Lexington · ${m.togo} m to go · ${m.left} regulars left · you knocked down ${m.score}`:`You knocked down ${m.score} · ${m.left} regulars still marching`; }
+    else if(m.t==='end'){ this.inGame=false; const win=m.winner===player.team;
+      showScreen(`<div class="card"><div class="kick">Battle Road · online</div><h2>${win?'Victory':'Defeat'}</h2><p>${m.winner==='regular'?'The column made it to Lexington.':'The militia stopped the column.'}</p>${scoreList(m.scores)}<p class="muted">Waiting for ${esc(this.hostName||'the host')} to start the next battle...</p></div>`+btns([['menu','LEAVE']]),'won'); }
+    else if(m.t==='bye'){ this.lost('The host closed the game.'); }
+  },
+  respawn(){ const fx=this.front??0; if(player.team==='regular') return {x:fx,z:1}; return {x:clamp(fx+rand(10,40),-140,150),z:(Math.random()<.5?-1:1)*rand(7,10)}; },
+  lost(msg){ const was=this.role; this.leave(); if(was) showScreen(`<div class="card"><h2>Disconnected</h2><p>${msg||'Lost the connection to the game.'}</p></div>`+btns([['menu','MAIN MENU',1]]),'won'); },
+  send(m){ if(this.dc&&this.dc.readyState==='open') this.dc.send(JSON.stringify(m)); },
+  sendTo(p,m){ if(p.dc&&p.dc.readyState==='open') p.dc.send(JSON.stringify(m)); },
+  sendAll(m,except){ const s=JSON.stringify(m); for(const p of this.peers) if(p!==except&&p.dc&&p.dc.readyState==='open') p.dc.send(s); },
+  setTeam(team){ if(this.role==='host'){ this.players[0].team=team; this.lobbyChanged(); } else this.send({t:'team',team}); },
+  toLobby(){ if(this.role!=='host') return showMenu(); this.inGame=false; for(const p of this.peers) p.ent=null; showMenu('friends'); this.lobbyChanged(); },
+  leave(){ clearInterval(this.pollT); if(this.role==='host'){ this.sendAll({t:'bye'}); this.call('mpClose',{code:this.code}); }
+    for(const p of this.peers) try{ p.pc.close(); }catch(e){} try{ this.pc&&this.pc.close(); }catch(e){}
+    Object.assign(this,{role:null,peers:[],dc:null,pc:null,players:[],code:'',inGame:false,byId:{}}); },
+  // every frame: send what's happening
+  update(dt){ if(!this.role||!this.inGame) return;
+    const flags=o=>(o.moving?1:0)|(o.aim?2:0)|((o.swing||o.swingT)>0?4:0);
+    if(this.role==='host'){ this.snapT-=dt; if(this.snapT<=0){ this.snapT=.08;
+      const e=ents.filter(x=>!x.rag).map(x=>[x.id,+x.x.toFixed(2),+x.z.toFixed(2),+x.y.toFixed(2),+x.yaw.toFixed(3),flags(x)]);
+      e.push([0,+player.x.toFixed(2),+player.z.toFixed(2),+player.y.toFixed(2),+wrap(player.yaw+Math.PI).toFixed(3),flags({moving:player.moving,swingT:player.swingT})]);
+      this.sendAll({t:'snap',e}); } }
+    else { this.meT-=dt; if(this.meT<=0){ this.meT=.066; this.send({t:'me',x:+player.x.toFixed(2),z:+player.z.toFixed(2),y:+player.y.toFixed(2),yaw:+wrap(player.yaw+Math.PI).toFixed(3),f:flags({moving:player.moving,swingT:player.swingT})}); } }
+  },
+};
+function renderFriends(){
+  const el=$('mpBody');
+  if(!Net.bridge()){ el.innerHTML='<p class="muted">Playing with friends works when you play Lexington &amp; Concord from the <b>Intermountain Launcher</b>, signed in to your account.</p>'; return; }
+  if(!Net.role){ el.innerHTML=`<p class="muted">Play Battle Road with up to 7 friends. One person hosts, and everyone else joins with the code on the host's screen.</p>
+    <div class="btns" style="justify-content:flex-start"><button class="btn hot" data-mp="host">HOST A GAME</button></div>
+    <p class="muted" style="margin-top:22px">Got a code from a friend?</p><div style="display:flex;gap:10px;align-items:center"><input class="mpin" id="mpCode" maxlength="6" placeholder="CODE" spellcheck="false"><button class="btn" data-mp="join">JOIN</button></div>
+    <p class="muted" id="mpMsg"></p><p class="muted">🛡️ Only play with people you know. There's no chat in the game.</p>`; return; }
+  const me=Net.players.find(p=>p.id===Net.myId)||{team:'colonist'};
+  el.innerHTML=`${Net.role==='host'?`<p class="muted">Tell your friends this code:</p><div class="mpcode">${esc(Net.code)}</div>`:`<p class="muted">You're in ${esc(Net.hostName||'your friend')}'s game.</p>`}
+    <p class="muted">Pick your side:</p><div class="btns" style="justify-content:flex-start;margin-top:4px"><button class="btn${me.team==='colonist'?' hot':''}" data-team="colonist">MILITIA</button><button class="btn${me.team==='regular'?' hot':''}" data-team="regular">REGULARS</button></div>
+    <div class="plist">${Net.players.map(p=>`<div><span>${esc(p.name)}${p.id==='host'?' (host)':''}</span><span class="t-${p.team}">${p.team==='regular'?'Regulars':'Militia'}</span></div>`).join('')}</div>
+    ${Net.role==='host'?`<div class="btns" style="justify-content:flex-start"><button class="btn hot" data-mp="start">START THE BATTLE</button><button class="btn" data-mp="leave">CLOSE GAME</button></div><p class="muted">${Net.peers.length?'':'Waiting for friends to join...'}</p>`:`<p class="muted">Waiting for the host to start...</p><div class="btns" style="justify-content:flex-start"><button class="btn" data-mp="leave">LEAVE</button></div>`}`;
+}
+$('mpBody').addEventListener('click',async e=>{ const b=e.target.closest('[data-mp],[data-team]'); if(!b) return; tone(900,.04,'square',.05);
+  if(b.dataset.team){ const me=Net.players.find(p=>p.id===Net.myId); if(me) me.team=b.dataset.team; Net.setTeam(b.dataset.team); renderFriends(); return; }
+  const a=b.dataset.mp, say=(t,bad)=>{ const m=$('mpMsg'); if(m){ m.textContent=t; m.className='muted'+(bad?' err':''); } };
+  if(a==='host'){ b.disabled=true; say('Making a game...'); const r=await Net.host(); if(!r.ok){ b.disabled=false; say(r.error,1); return; } renderFriends(); }
+  else if(a==='join'){ b.disabled=true; say('Connecting... this can take up to 20 seconds.'); const r=await Net.join($('mpCode').value); if(!r.ok){ b.disabled=false; say(r.error,1); return; } say('Connected!'); }
+  else if(a==='leave'){ Net.leave(); renderFriends(); }
+  else if(a==='start'){ Battle.start(Net.players[0].team); } });
+$('mpBody').addEventListener('keydown',e=>e.stopPropagation());
+
+// ---------- menu ----------
+function showMenu(page='main'){ if(document.pointerLockElement) document.exitPointerLock(); if(Net.role&&page!=='friends') Net.leave(); Net.inGame=false; resetWorld(); Story.active=false; Battle.active=false; state='title'; setTime('dawn');
+  $('hud').classList.add('hidden'); $('screen').classList.add('hidden'); $('menu').classList.remove('hidden'); openPage(page);
+  // a column marching past for the title screen
+  makeColumn([[40,0],[170,0]],1.4,20,2); for(const [x,z] of [[78,7.5],[82,8.5],[86,7.8]]) spawn('militia',x,z,{yaw:Math.PI,ai:{mode:'idle'}});
+  if(AC){ AC.resume(); startMusic(); } }
+function openPage(p){ for(const el of document.querySelectorAll('.page')) el.classList.toggle('on',el.id==='pg-'+p);
+  if(p==='story'){ const pr=prog(); $('chList').innerHTML=CHAPTERS.map((c,i)=>{ const lock=i>=pr.unlocked, done=pr.done.includes(i); return `<button class="ch" data-ch="${i}" ${lock?'disabled':''}><span class="n">${i+1}</span><span><b>${c.title}</b><span>${lock?'Finish chapter '+i+' to unlock':c.blurb}</span></span><i class="${done?'done':''}">${lock?'LOCKED':done?'✔ DONE':'PLAY ›'}</i></button>`; }).join(''); }
+  if(p==='friends') renderFriends();
+  if(p==='battle') $('bestBR').textContent=`Best as militia: ${localStorage.getItem('lc.br.colonist')||0} · Best as regulars: ${localStorage.getItem('lc.br.regular')||0}`;
+  if(p==='settings') $('setBody').innerHTML=[['vol','Sound volume',0,100],['music','Music',0,100],['sens','Mouse sensitivity',20,300]].map(([k,l,a,b])=>`<div class="row"><span>${l}</span><input type="range" min="${a}" max="${b}" value="${S[k]}" data-set="${k}"><output>${S[k]}</output></div>`).join(''); }
+$('menu').addEventListener('click',e=>{ initAudio(); startMusic(); const go=e.target.closest('[data-go]'), back=e.target.closest('[data-back]'), ch=e.target.closest('[data-ch]'), side=e.target.closest('[data-side]');
+  tone(900,.04,'square',.05);
+  if(back) openPage('main'); else if(go) openPage(go.dataset.go); else if(ch&&!ch.disabled) Story.load(+ch.dataset.ch); else if(side) Battle.start(side.dataset.side); });
+$('setBody').addEventListener('input',e=>{ const k=e.target.dataset.set; if(!k) return; S[k]=+e.target.value; e.target.nextElementSibling.textContent=S[k]; saveSet(); applyVol(); });
+addEventListener('keydown',e=>{ if(e.code==='Escape'&&state==='title') openPage('main'); });
+
+// ---------- loop ----------
+const clock=new THREE.Clock();
+function frame(){
+  requestAnimationFrame(frame);
+  const dt=Math.min(clock.getDelta(),.05), t=clock.elapsedTime;
+  if(bell.userData.ring>0){ bell.userData.ring-=dt; bell.rotation.z=Math.sin(t*6)*.5*Math.min(1,bell.userData.ring); }
+  if(state==='play'){
+    updatePlayer(dt); updateEnts(dt,t); Talk.update(dt); Story.update(dt); Battle.update(dt); Net.update(dt); renderHUD();
+    if(toastT>0){ toastT-=dt; if(toastT<=0) $('toast').style.opacity=0; }
+  } else if(state==='cutscene'){ updateEnts(dt,t); Cut.update(dt); }
+  else if((state==='paused'||state==='cutwait')&&Net.inGame){ updateEnts(dt,t); Battle.update(dt); Net.update(dt); }
+  else if(state==='title'){ updateEnts(dt,t); camera.position.set(70+Math.sin(t*.05)*5,3.4,13); camera.lookAt(100,1.8,-2); }
+  fpGun.visible=state==='play'&&player.alive; if(state==='cutscene') marker.visible=false;
+  updateFx(dt);
+  renderer.render(scene,camera);
+}
+setTime('dawn'); frame(); showMenu();
+</script>
+</body>
+</html>

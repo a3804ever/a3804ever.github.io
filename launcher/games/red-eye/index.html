@@ -1,0 +1,1393 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RED-EYE</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:"Courier New",monospace;color:#eee;user-select:none}
+  canvas{display:block}
+  .hidden{display:none!important}
+  #hud{position:fixed;inset:0;pointer-events:none}
+  #passes{position:absolute;top:18px;left:20px;font-size:22px;letter-spacing:2px;text-shadow:0 0 8px #0ff}
+  #bars{position:absolute;bottom:22px;left:20px;display:flex;flex-direction:column;gap:8px}
+  .bar{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:2px}
+  .bar span{width:48px}
+  .bar b{display:block;width:160px;height:8px;background:#222;border:1px solid #444}
+  .bar i{display:block;height:100%;width:100%}
+  #stam{background:#7fd3ff}#batt{background:#ffd34d}
+  #cross{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:rgba(255,255,255,.6)}
+  #obj{position:absolute;bottom:26px;left:0;right:0;text-align:center;font-size:18px;letter-spacing:1px;text-shadow:0 0 6px #000,0 0 12px #000;transition:opacity .6s}
+  #status{position:absolute;top:18px;right:20px;text-align:right;font-size:13px;line-height:1.7;letter-spacing:1px}
+  #danger{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(160,0,0,.85) 100%)}
+  #redflash{position:fixed;inset:0;pointer-events:none;background:#b00000;opacity:0}
+  .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(0,0,0,.82);cursor:pointer;padding:16px;box-sizing:border-box}
+  .overlay h1{font-size:clamp(48px,11vw,120px);margin:0;color:#ff2a1a;letter-spacing:10px;text-shadow:0 0 18px #f00,0 0 50px #700;animation:flick 3s infinite}
+  .overlay h2{font-size:clamp(26px,6vw,56px);margin:0 0 10px;color:#ff2a1a;text-shadow:0 0 16px #f00}
+  .overlay p{max-width:640px;line-height:1.6;color:#bbb;margin:8px 0}
+  .overlay .go{margin-top:22px;font-size:20px;color:#fff;letter-spacing:4px;animation:pulse 1.4s infinite}
+  .roster{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:18px 0 4px}
+  .roster div{border:1px solid #522;background:rgba(60,0,0,.35);padding:10px 14px;width:180px;font-size:13px;line-height:1.5;color:#ccc}
+  .roster b{color:#ff5a3a;display:block;margin-bottom:4px;letter-spacing:1px}
+  .keys{font-size:13px;color:#888}
+  /* main menu */
+  #menu{position:fixed;inset:0;display:flex;background:linear-gradient(90deg,rgba(0,0,0,.94) 0%,rgba(0,0,0,.8) 38%,rgba(0,0,0,.1) 72%,rgba(0,0,0,.3) 100%)}
+  #menu .col{width:min(560px,100%);height:100%;box-sizing:border-box;padding:6vh 24px 3vh max(24px,6vw);display:flex;flex-direction:column}
+  #menu .col.wide{width:min(760px,100%)}
+  .logo{white-space:nowrap;font-size:clamp(48px,8vw,108px);font-weight:bold;color:#ff2a1a;letter-spacing:10px;line-height:1;text-shadow:0 0 18px #f00,0 0 50px #700;animation:flick 3s infinite}
+  .tagline{color:#8f8585;letter-spacing:2px;font-size:14px;margin:12px 0 4.5vh}
+  .page{display:none;flex-direction:column;min-height:0;flex:1}
+  .page.on{display:flex}
+  .scroll{overflow:auto;min-height:0;flex:1;padding-right:8px;margin-right:-8px}
+  .mbtn{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;color:#ddd;font:inherit;padding:11px 18px;cursor:pointer;transition:background .15s,border-color .15s}
+  .mbtn b{display:block;font-size:clamp(20px,2.4vw,27px);letter-spacing:5px}
+  .mbtn small{color:#857c7c;font-size:13px;letter-spacing:1px}
+  .mbtn:hover,.mbtn:focus-visible{border-left-color:#ff2a1a;background:linear-gradient(90deg,rgba(255,42,26,.2),transparent);color:#fff;outline:0}
+  .mbtn:hover b,.mbtn:focus-visible b{color:#ff4a3a;text-shadow:0 0 12px #f00}
+  .mbtn.quiet b{font-size:17px;color:#999}
+  .new{font-size:11px;background:#ff2a1a;color:#000;padding:2px 7px;letter-spacing:2px;margin-left:12px;vertical-align:middle;text-shadow:none}
+  .ph{display:flex;align-items:baseline;gap:16px;margin-bottom:18px}
+  .ph h3{margin:0;font-size:28px;letter-spacing:6px;color:#ff3b2e;text-shadow:0 0 12px #a00}
+  .back{background:none;border:1px solid #533;color:#bbb;font:inherit;font-size:13px;letter-spacing:3px;padding:6px 12px;cursor:pointer}
+  .back:hover{border-color:#ff2a1a;color:#fff}
+  .mfoot{margin-top:auto;padding-top:14px;display:flex;justify-content:space-between;gap:12px;font-size:11px;letter-spacing:3px;color:#5d5555}
+  .cta{background:#ff2a1a;color:#000;border:0;font:inherit;font-weight:bold;letter-spacing:5px;font-size:18px;padding:14px 26px;cursor:pointer;margin-top:18px;align-self:flex-start;box-shadow:0 0 24px #f003}
+  .cta:hover{background:#ff5a3a}
+  .muted{color:#8a8282;font-size:13px;line-height:1.6}
+  .chap{display:grid;grid-template-columns:54px 1fr auto;gap:14px;align-items:center;border:1px solid #3a2222;background:rgba(40,0,0,.3);padding:14px 16px;margin-bottom:10px;cursor:pointer;color:#ddd;font:inherit;text-align:left;width:100%}
+  .chap:hover:not(:disabled){border-color:#ff2a1a;background:rgba(90,0,0,.4)}
+  .chap:disabled{opacity:.4;cursor:default}
+  .chap .num{font-size:30px;color:#ff3b2e;text-align:center}
+  .chap b{display:block;letter-spacing:4px;font-size:17px}
+  .chap span{color:#8a8282;font-size:13px}
+  .chap i{font-style:normal;font-size:12px;letter-spacing:2px;color:#8a8282}
+  .chap i.done{color:#4f8}
+  .blab{display:block;font-size:12px;letter-spacing:3px;color:#ff6a5a;margin:12px 0}
+  .blab small{color:#777;letter-spacing:1px}
+  .blab textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;background:#140c0c;border:1px solid #533;color:#eee;font:14px/1.5 "Courier New",monospace;padding:10px;resize:vertical;user-select:text}
+  .blab textarea:focus{outline:0;border-color:#ff2a1a}
+  .roster.left{justify-content:flex-start;margin:10px 0}
+  .roster.left div{width:150px}
+  .sgrid{display:grid;grid-template-columns:1fr;gap:4px}
+  .sh{color:#ff3b2e;letter-spacing:4px;font-size:13px;margin:16px 0 6px}
+  .srow{display:grid;grid-template-columns:170px 1fr 52px;gap:14px;align-items:center;padding:7px 0;border-bottom:1px solid #1d1515;font-size:14px}
+  .srow output{text-align:right;color:#aaa;font-size:13px}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:#3a2626;outline:0}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:18px;background:#ff2a1a;cursor:pointer;box-shadow:0 0 8px #f00}
+  .tog{justify-self:start;width:46px;height:22px;border:1px solid #533;background:#1a1010;position:relative;cursor:pointer;padding:0}
+  .tog::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;background:#666;transition:left .15s,background .15s}
+  .tog.on{border-color:#ff2a1a}.tog.on::after{left:27px;background:#ff2a1a}
+  .modrow{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;border:1px solid #2e2020;padding:12px 14px;margin-bottom:8px}
+  .modrow b{letter-spacing:2px}.modrow small{color:#777}.modrow p{margin:4px 0 0;color:#8a8282;font-size:13px}
+  .modrow .err{color:#f86}
+  .rowbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .sbtn{background:#1c1212;border:1px solid #533;color:#ddd;font:inherit;font-size:13px;letter-spacing:2px;padding:8px 12px;cursor:pointer}
+  .sbtn:hover{border-color:#ff2a1a;color:#fff}
+  .sbtn.hot{background:#ff2a1a;color:#000;border-color:#ff2a1a;font-weight:bold}
+  /* in-game overlays */
+  .obtns{display:flex;gap:12px;margin-top:26px;flex-wrap:wrap;justify-content:center}
+  .chapcard{max-width:640px;text-align:left}
+  .chapcard .kicker{letter-spacing:6px;color:#ff3b2e;font-size:14px;margin-bottom:6px;text-align:center}
+  .chapcard h2{text-align:center}
+  .chapcard p{color:#c9c0c0}
+  /* story HUD */
+  #goal{position:absolute;top:52px;left:20px;font-size:15px;letter-spacing:1px;text-shadow:0 0 6px #000;display:flex;align-items:center;gap:10px;color:#9f9}
+  #garrow{display:inline-block;color:#4f8;font-size:18px;text-shadow:0 0 8px #0f6}
+  #gdist{color:#8a8;font-size:12px}
+  #radio{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);width:min(560px,80vw);background:rgba(4,14,8,.82);border:1px solid #1f5a34;box-shadow:0 0 20px rgba(0,255,90,.08);padding:10px 14px;font-size:15px;line-height:1.5;color:#d8f5df;pointer-events:none;transition:opacity .4s;opacity:0}
+  #radio.on{opacity:1}
+  #radio .who{color:#4f8;font-size:11px;letter-spacing:3px;margin-bottom:2px}
+  /* cutscenes */
+  #cut{position:fixed;inset:0;pointer-events:none}
+  #cut .lb{position:absolute;left:0;right:0;height:11vh;background:#000}
+  #cut .lb.top{top:0} #cut .lb.bot{bottom:0}
+  #cutClock{position:absolute;top:calc(11vh + 18px);left:28px;font-size:15px;letter-spacing:4px;color:#ffcf8a;text-shadow:0 0 10px #000}
+  #cutCap{position:absolute;bottom:calc(11vh + 26px);left:0;right:0;text-align:center;font-size:clamp(16px,2.2vw,24px);letter-spacing:1px;color:#f2eee6;text-shadow:0 0 8px #000,0 0 18px #000;transition:opacity .5s;padding:0 24px}
+  #cutSkip{position:absolute;bottom:calc(11vh - 30px);right:24px;font-size:11px;letter-spacing:3px;color:#777}
+  @keyframes flick{0%,92%,100%{opacity:1}93%{opacity:.2}95%{opacity:1}97%{opacity:.4}}
+  @keyframes pulse{50%{opacity:.35}}
+</style>
+</head>
+<body>
+<div id="hud" class="hidden">
+  <div id="passes">🎫 0 / 5</div>
+  <div id="goal" class="hidden"><span id="garrow">▲</span><span id="gtext"></span><span id="gdist"></span></div>
+  <div id="status"></div>
+  <div id="bars">
+    <div class="bar"><span>RUN</span><b><i id="stam"></i></b></div>
+    <div class="bar"><span>LIGHT</span><b><i id="batt"></i></b></div>
+  </div>
+  <div id="cross"></div>
+  <div id="obj"></div>
+</div>
+<div id="danger"></div>
+<div id="redflash"></div>
+<div id="cut" class="hidden"><div class="lb top"></div><div class="lb bot"></div><div id="cutClock"></div><div id="cutCap"></div><div id="cutSkip">SPACE · SKIP</div></div>
+<div id="screen" class="overlay hidden"></div>
+<div id="radio"><div class="who">📻 ROSA · CONTROL TOWER</div><div id="rtext"></div></div>
+
+<div id="menu">
+  <div class="col" id="mcol">
+    <div class="logo">RED-EYE</div>
+    <div class="tagline">The airport closed at midnight. The planes didn't leave.</div>
+
+    <nav class="page on" id="pg-main">
+      <button class="mbtn" data-go="story"><b>STORY MODE<span class="new">NEW</span></b><small>It starts at 8 PM, while the planes are still just planes. 6 chapters.</small></button>
+      <button class="mbtn" data-go="classic"><b>OG RED-EYE</b><small>The original night. 5 boarding passes. Gate 13.</small></button>
+      <button class="mbtn" data-go="mods"><b>MODS</b><small id="modsSub">Change the game with mods</small></button>
+      <button class="mbtn" data-go="settings"><b>SETTINGS</b><small>Audio, controls and video</small></button>
+      <button class="mbtn quiet" data-go="bug"><b>REPORT A BUG</b></button>
+      <button class="mbtn quiet" data-go="quit" id="quitBtn"><b>QUIT</b></button>
+    </nav>
+
+    <section class="page" id="pg-story">
+      <div class="ph"><h3>STORY MODE</h3><button class="back" data-back>‹ BACK</button></div>
+      <div class="scroll">
+        <p class="muted">Your aunt Rosa is the night controller. Your red-eye flight, RE-013, leaves at midnight, so you're spending the evening at the airport with her. It's 8 PM. The sun is setting. The planes are just planes.</p>
+        <div id="chapList"></div>
+        <p class="muted" style="margin-top:14px">Your progress saves after every chapter.</p>
+      </div>
+    </section>
+
+    <section class="page" id="pg-classic">
+      <div class="ph"><h3>OG RED-EYE</h3><button class="back" data-back>‹ BACK</button></div>
+      <div class="scroll">
+        <p class="muted">Collect <b style="color:#0ff">5 glowing boarding passes</b>, then escape through <b style="color:#4f4">GATE 13</b> at the terminal.</p>
+        <div class="roster left">
+          <div><b>THE JUMBO</b>Huge and slow, and it turns like a bus. It <u>hears</u> you running close by.</div>
+          <div><b>THE REGIONAL</b>Small and fast. Lands at the airport after your 4th pass!</div>
+          <div><b>THE DOUBLE-DECKER</b>Wakes up after your 2nd pass. It only moves while you're <u>not looking</u>.</div>
+        </div>
+        <p class="muted">👀 Planes can only spot you within <b>25 feet</b>, so sneak past them!<br>🟠 amber eyes = patrolling &nbsp; 🔴 red eyes = hunting YOU</p>
+        <p class="muted keys">WASD move · MOUSE look · SHIFT run · F flashlight · ESC pause</p>
+        <div id="bestTime" class="muted"></div>
+      </div>
+      <button class="cta" id="boardBtn">BOARD ✈</button>
+    </section>
+
+    <section class="page" id="pg-mods">
+      <div class="ph"><h3>MODS</h3><button class="back" data-back>‹ BACK</button></div>
+      <div class="scroll" id="modsBody"></div>
+    </section>
+
+    <section class="page" id="pg-settings">
+      <div class="ph"><h3>SETTINGS</h3><button class="back" data-back>‹ BACK</button></div>
+      <div class="scroll"><div class="sgrid" id="setBody"></div>
+        <div class="rowbtns"><button class="sbtn" id="setReset">RESET TO DEFAULTS</button></div></div>
+    </section>
+
+    <section class="page" id="pg-bug">
+      <div class="ph"><h3>REPORT A BUG</h3><button class="back" data-back>‹ BACK</button></div>
+      <div class="scroll">
+        <p class="muted">Found something broken? Tell us! Your game version and where you are in the game are added for you.</p>
+        <label class="blab">WHAT HAPPENED?<textarea id="bugWhat" rows="4" maxlength="1200" placeholder="Example: The Jumbo got stuck inside a hangar."></textarea></label>
+        <label class="blab">HOW CAN WE MAKE IT HAPPEN AGAIN? <small>(optional)</small><textarea id="bugSteps" rows="2" maxlength="800" placeholder="Example: Story Mode chapter 3, right after the Regional landed."></textarea></label>
+        <div class="rowbtns"><button class="sbtn hot" id="bugSend">SEND REPORT</button><button class="sbtn hidden" id="bugCopy">COPY REPORT</button></div>
+        <p class="muted" id="bugMsg" style="user-select:text"></p>
+      </div>
+    </section>
+
+    <div class="mfoot"><span>INTERMOUNTAIN GAMES</span><span id="mhint">ESC · BACK</span></div>
+  </div>
+</div>
+
+<script src="three.min.js"></script>
+<script>
+// ---------- helpers ----------
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const wrap = a => { while (a > Math.PI) a -= Math.PI*2; while (a < -Math.PI) a += Math.PI*2; return a; };
+const rand = (a,b) => a + Math.random()*(b-a);
+const BOUND = 76;
+
+// ---------- renderer / scene ----------
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x05070b);
+scene.fog = new THREE.FogExp2(0x05070b, 0.038);
+const camera = new THREE.PerspectiveCamera(72, innerWidth/innerHeight, 0.1, 400);
+camera.rotation.order = 'YXZ';
+scene.add(camera);
+const hemi = new THREE.HemisphereLight(0x3a4a66, 0x0a0a0a, 0.5); scene.add(hemi);
+const moon = new THREE.DirectionalLight(0x6677aa, 0.25); moon.position.set(-30,50,20); scene.add(moon);
+const torch = new THREE.SpotLight(0xfff1d6, 2.4, 45, 0.42, 0.55, 1.2);
+torch.position.set(0.25,-0.2,0); camera.add(torch); torch.target.position.set(0,0,-1); camera.add(torch.target);
+addEventListener('resize', () => { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+// ---------- textures ----------
+function canvasTex(w, h, draw){ const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); return t; }
+const groundTex = canvasTex(256,256,(g,w,h)=>{
+  g.fillStyle='#2a2c30'; g.fillRect(0,0,w,h);
+  for(let i=0;i<4000;i++){ const v=30+Math.random()*30|0; g.fillStyle=`rgba(${v},${v},${v+4},.5)`; g.fillRect(Math.random()*w,Math.random()*h,2,2); }
+  g.strokeStyle='rgba(0,0,0,.6)'; g.lineWidth=2; g.strokeRect(0,0,w,h);
+  for(let i=0;i<6;i++){ g.strokeStyle='rgba(10,10,10,.5)'; g.beginPath(); let x=Math.random()*w,y=Math.random()*h; g.moveTo(x,y); for(let k=0;k<5;k++){x+=rand(-30,30);y+=rand(-30,30);g.lineTo(x,y);} g.stroke(); }
+});
+groundTex.wrapS = groundTex.wrapT = THREE.RepeatWrapping; groundTex.repeat.set(40,40);
+const passTex = canvasTex(256,150,(g,w,h)=>{
+  g.fillStyle='#f4f1e8'; g.fillRect(0,0,w,h);
+  g.fillStyle='#b01010'; g.fillRect(0,0,w,34);
+  g.fillStyle='#fff'; g.font='bold 22px monospace'; g.fillText('BOARDING PASS',12,25);
+  g.fillStyle='#222'; g.font='bold 18px monospace'; g.fillText('FLT RE-013',12,62); g.fillText('GATE 13',12,86); g.fillText('SEAT ??',12,110);
+  for(let x=150;x<244;x+=3){ if(Math.random()>.4) g.fillRect(x,50,2,80); }
+});
+const signTex = canvasTex(512,100,(g,w,h)=>{
+  g.fillStyle='#111'; g.fillRect(0,0,w,h);
+  g.fillStyle='#ffcc00'; g.font='bold 60px monospace'; g.textAlign='center'; g.fillText('GATE 13 ✈ EXIT',w/2,72);
+});
+
+// ---------- materials ----------
+const M = {
+  ground: new THREE.MeshStandardMaterial({map:groundTex, roughness:1}),
+  concrete: new THREE.MeshStandardMaterial({color:0x4a4d52, roughness:.95}),
+  metal: new THREE.MeshStandardMaterial({color:0x3b4048, roughness:.7, metalness:.4}),
+  dark: new THREE.MeshStandardMaterial({color:0x15171a, roughness:1}),
+  yellow: new THREE.MeshBasicMaterial({color:0x8a7a20}),
+  white: new THREE.MeshBasicMaterial({color:0x777777}),
+  edgeBlue: new THREE.MeshBasicMaterial({color:0x2a6aff, fog:false}),
+  cone: new THREE.MeshStandardMaterial({color:0xff5a10, roughness:.8}),
+  lamp: new THREE.MeshBasicMaterial({color:0xffc070}),
+};
+
+// ---------- world ----------
+const colliders = [], solid = [];
+function box(x,z,w,d,h,mat,y=0,collide=true){
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
+  m.position.set(x, y+h/2, z); scene.add(m);
+  if (collide){ colliders.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2}); solid.push(m); }
+  return m;
+}
+function flat(x,z,w,d,mat,y=0.01){ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat); m.rotation.x=-Math.PI/2; m.position.set(x,y,z); scene.add(m); return m; }
+
+const ground = flat(0,0,200,200,M.ground,0);
+// runway
+flat(0,70,170,16,new THREE.MeshStandardMaterial({color:0x141518,roughness:1}),0.02);
+for(let x=-80;x<80;x+=8) flat(x,70,4,0.4,M.white,0.03);
+for(let i=-6;i<=6;i++){ flat(-78,70+i*1.1,3,0.6,M.white,0.03); flat(78,70+i*1.1,3,0.6,M.white,0.03); }
+// taxiway lines
+flat(0,15,150,0.3,M.yellow,0.03); flat(0,12,0.3,54,M.yellow,0.03); flat(-45,-20,0.3,40,M.yellow,0.03); flat(45,-20,0.3,40,M.yellow,0.03);
+// blue edge lights (some dead)
+const blueLights=[];
+for(let x=-70;x<=70;x+=7){ for(const z of [13,17]){ if(Math.random()<.2) continue; const b=new THREE.Mesh(new THREE.SphereGeometry(0.12,6,4),M.edgeBlue); b.position.set(x,0.15,z); scene.add(b); blueLights.push(b);} }
+
+// terminal
+box(0,-50,90,14,10,M.concrete);
+box(0,-42.2,92,2,0.4,M.dark,10,false); // overhang
+const windows=[], allWindows=[];
+for(let x=-42;x<=42;x+=4){ if(Math.abs(x)<6) continue; for(const y of [3,7]){
+  const mat=new THREE.MeshStandardMaterial({color:0x0b1118,emissive:0x6688aa,emissiveIntensity:Math.random()<.6?rand(0,.15):rand(.3,.8)});
+  const w=new THREE.Mesh(new THREE.PlaneGeometry(3,2.2),mat); w.position.set(x,y,-42.95); scene.add(w);
+  allWindows.push({mat,base:mat.emissiveIntensity});
+  if(Math.random()<.25) windows.push(mat);
+}}
+const doorMat = new THREE.MeshBasicMaterial({color:0x550000});
+const door = new THREE.Mesh(new THREE.BoxGeometry(4,3.5,0.3), doorMat); door.position.set(0,1.75,-42.85); scene.add(door);
+const sign = new THREE.Mesh(new THREE.PlaneGeometry(8,1.6), new THREE.MeshBasicMaterial({map:signTex})); sign.position.set(0,4.9,-42.9); scene.add(sign);
+const beaconMat = new THREE.MeshBasicMaterial({color:0x440000, fog:false});
+const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.6,12,8), beaconMat); beacon.position.set(0,11.2,-43.5); scene.add(beacon);
+// jet bridges
+for(const bx of [-25,22]){
+  box(bx,-36,3.2,13,2.6,M.metal,3.2,false);
+  box(bx,-30.5,0.8,0.8,3.2,M.dark);
+}
+// hangars
+box(-45,10,24,20,12,M.metal); box(-45,10,25,21,0.6,M.dark,12,false);
+box(48,22,20,24,12,M.metal); box(48,22,21,25,0.6,M.dark,12,false);
+// control tower
+box(30,-25,5,5,20,M.concrete);
+box(30,-25,8,8,4,new THREE.MeshStandardMaterial({color:0x0a1410,emissive:0x1d5a3a,emissiveIntensity:.5}),20,false);
+// cargo containers
+const contCols=[0x6b2a1e,0x2a4a6b,0x4a5a2a,0x7a5a1a,0x5a2a5a];
+[[-15,22,0],[-15,25,0],[-12,38,1],[20,32,0],[23,36,1],[-30,46,0],[35,-6,1],[-5,-26,0],[12,-32,1],[-58,34,0],[62,0,1],[-70,8,0],[68,58,0],[-42,62,1],[8,44,0],[-22,-12,1]]
+ .forEach(([x,z,r])=>{ const c=contCols[Math.random()*contCols.length|0]; box(x,z,r?2.5:6,r?6:2.5,2.6,new THREE.MeshStandardMaterial({color:c,roughness:.9,metalness:.2})); });
+// baggage carts
+[[-8,8],[-8,10.8],[-8,13.6],[28,48],[30.5,48],[-60,-30],[-60,-27.2]].forEach(([x,z])=>box(x,z,1.4,2.2,1.1,M.metal));
+// cones
+for(let i=0;i<24;i++){ const c=new THREE.Mesh(new THREE.ConeGeometry(0.22,0.7,8),M.cone); c.position.set(rand(-70,70),0.35,rand(-38,60)); if(Math.random()<.3){c.rotation.z=Math.PI/2;c.position.y=0.22;} scene.add(c); }
+// lamp posts
+const lamps=[];
+[[-20,-30],[25,12],[-35,42],[45,55]].forEach(([x,z])=>{
+  box(x,z,0.4,0.4,8,M.dark);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.3,0.6),M.lamp); head.position.set(x,8,z); scene.add(head);
+  const pl=new THREE.PointLight(0xffaa55,1.2,20,1.5); pl.position.set(x,7.5,z); scene.add(pl);
+  lamps.push({pl,head,base:1.2});
+});
+// fence
+for(let i=-78;i<=78;i+=6){ for(const [x,z] of [[i,-78],[i,78],[-78,i],[78,i]]){ const p=new THREE.Mesh(new THREE.BoxGeometry(0.15,2.6,0.15),M.dark); p.position.set(x,1.3,z); scene.add(p);} }
+for(const y of [1,2.3]){ for(const [x,z,w,d] of [[0,-78,156,.08],[0,78,156,.08],[-78,0,.08,156],[78,0,.08,156]]){ const r=new THREE.Mesh(new THREE.BoxGeometry(w,.08,d),M.dark); r.position.set(x,y,z); scene.add(r);} }
+
+// ---------- collision ----------
+function pushOut(o, r){
+  for(const b of colliders){
+    const cx=clamp(o.x,b.x0,b.x1), cz=clamp(o.z,b.z0,b.z1);
+    const dx=o.x-cx, dz=o.z-cz, d2=dx*dx+dz*dz;
+    if(d2<r*r){
+      if(d2>1e-6){ const d=Math.sqrt(d2); o.x=cx+dx/d*r; o.z=cz+dz/d*r; }
+      else { const l=o.x-b.x0, rr=b.x1-o.x, t=o.z-b.z0, bb=b.z1-o.z, m=Math.min(l,rr,t,bb);
+        if(m===l)o.x=b.x0-r; else if(m===rr)o.x=b.x1+r; else if(m===t)o.z=b.z0-r; else o.z=b.z1+r; }
+    }
+  }
+  o.x=clamp(o.x,-BOUND,BOUND); o.z=clamp(o.z,-BOUND,BOUND);
+}
+function blocked(x,z,r){
+  if(Math.abs(x)>BOUND||Math.abs(z)>BOUND) return true;
+  for(const b of colliders){ const cx=clamp(x,b.x0,b.x1), cz=clamp(z,b.z0,b.z1); if((x-cx)**2+(z-cz)**2<r*r) return true; }
+  return false;
+}
+function randomOpenPoint(margin=5){ for(let i=0;i<200;i++){ const x=rand(-70,70), z=rand(-38,72); if(!blocked(x,z,margin)) return {x,z}; } return {x:0,z:30}; }
+const ray = new THREE.Raycaster();
+function clearLine(ax,ay,az,bx,by,bz){
+  const o=new THREE.Vector3(ax,ay,az), d=new THREE.Vector3(bx-ax,by-ay,bz-az); const len=d.length(); d.normalize();
+  ray.set(o,d); ray.far=len; return ray.intersectObjects(solid,false).length===0;
+}
+
+// ---------- pickups ----------
+const pickups=[];
+function beam(color,h=30){ const m=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,h,8,1,true),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.25,depthWrite:false,blending:THREE.AdditiveBlending,fog:false})); m.position.y=h/2-1.2; return m; }
+function addPass(x,z){
+  const g=new THREE.Group();
+  const card=new THREE.Mesh(new THREE.PlaneGeometry(0.8,0.47),new THREE.MeshBasicMaterial({map:passTex,side:THREE.DoubleSide}));
+  g.add(card); g.add(beam(0x00ffff)); g.position.set(x,1.2,z); scene.add(g);
+  pickups.push({g,card,x,z,kind:'pass'});
+}
+// story items: lost suitcases (chapter 1) and road flares (chapter 5)
+function addItem(kind,x,z){
+  if(blocked(x,z,1)){ let best=null,bd=1e9; for(let i=0;i<300;i++){ const q={x:x+rand(-8,8),z:z+rand(-8,8)}; if(!blocked(q.x,q.z,1.2)){ const d=Math.hypot(q.x-x,q.z-z); if(d<bd){bd=d;best=q;} } } if(best){x=best.x;z=best.z;} }
+  const g=new THREE.Group(); let m;
+  if(kind==='bag'){ m=new THREE.Mesh(new THREE.BoxGeometry(.7,.5,.28),new THREE.MeshStandardMaterial({color:[0x2d5fa8,0x7a2a8a,0x2a8a4a][Math.random()*3|0],roughness:.6,emissive:0x111111}));
+    const h=new THREE.Mesh(new THREE.BoxGeometry(.3,.08,.08),M.dark); h.position.y=.29; m.add(h); g.add(m); g.add(beam(0xff9a2a,14)); }
+  else { m=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.5,8),new THREE.MeshBasicMaterial({color:0xff2a1a})); m.rotation.z=.4; g.add(m); g.add(beam(0xff3322,14)); }
+  g.position.set(x,1,z); scene.add(g);
+  const p={g,card:m,x,z,kind,story:true}; pickups.push(p); return p;
+}
+function addBattery(x,z){
+  const g=new THREE.Group();
+  const b=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,0.5,12),new THREE.MeshBasicMaterial({color:0xffcc22}));
+  g.add(b); g.add(beam(0xffaa00,12)); g.position.set(x,1,z); scene.add(g);
+  pickups.push({g,card:b,x,z,kind:'battery'});
+}
+[[-45,-3],[55,42],[-62,55],[10,62],[66,-38]].forEach(p=>addPass(...p));
+[[-20,30],[32,4],[-66,-34],[40,-30]].forEach(p=>addBattery(...p));
+
+// ---------- airliner monsters ----------
+const TYPES = {
+  jumbo:   {name:'THE JUMBO', r:2.2, len:22, span:26, chord:5, engines:4, sweep:.6, hump:true, tall:1, hull:0xcfcabc, stripe:0x8b1a1a, gear:1.6,
+            col:4, patrol:2.4, chase:5.2, turn:.9, sight:7.6, hearRun:7.6, hearWalk:3, lose:6, rumble:90, whine:110, vol:.9,
+            death:'THE JUMBO FLATTENED YOU.'},
+  regional:{name:'THE REGIONAL', r:1.1, len:11, span:11.5, chord:2.4, engines:2, sweep:.4, tall:1, hull:0xb9c2ca, stripe:0x1d5fa8, gear:.9,
+            col:2.2, patrol:4, chase:7.2, turn:2.2, sight:7.6, hearRun:5, hearWalk:2, lose:3.5, rumble:300, whine:520, vol:.6,
+            death:'THE REGIONAL CAUGHT YOU.'},
+  dd:      {name:'THE DOUBLE-DECKER', r:2.5, len:25, span:30, chord:6, engines:4, sweep:.55, tall:1.4, hull:0xe6e6ea, stripe:0x4a2470, gear:1.8,
+            col:4.6, chase:6.2, turn:3, rumble:55, whine:70, vol:1,
+            death:'YOU LOOKED AWAY.'},
+  redeye:  {name:'THE RED-EYE', r:1.6, len:16, span:18, chord:3.6, engines:2, sweep:.55, tall:1, hull:0x1d2436, stripe:0xb01010, gear:1.2,
+            col:3, patrol:3.4, chase:6.6, turn:1.7, sight:7.6, lightSight:24, darkSight:4.5, hearRun:6, hearWalk:2.2, lose:5, rumble:140, whine:240, vol:.8,
+            death:'THE RED-EYE FOUND YOUR LIGHT.'},
+};
+const EYE = {patrol:0xffaa00, chase:0xff1500, sleep:0x200000};
+
+function makeAirliner(t){
+  const g=new THREE.Group(), body=new THREE.Group(), fg=new THREE.Group();
+  g.add(body); body.add(fg);
+  const R=t.r, L=t.len, T=t.tall;
+  body.position.y = R*T + t.gear;
+  fg.scale.y = T;
+  const hull=new THREE.MeshStandardMaterial({color:t.hull,roughness:.75,metalness:.25});
+  const stripe=new THREE.MeshStandardMaterial({color:t.stripe,roughness:.6});
+  const dark=new THREE.MeshStandardMaterial({color:0x0a0a0a,roughness:1});
+  const eyeMat=new THREE.MeshBasicMaterial({color:EYE.patrol,fog:false});
+  const tooth=new THREE.MeshStandardMaterial({color:0xe8e4d0,roughness:.5});
+  const add=(parent,geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{ const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); m.rotation.set(rx,ry,rz); parent.add(m); return m; };
+  // fuselage
+  add(fg,new THREE.CylinderGeometry(R,R,L,20),hull,0,0,0,Math.PI/2);
+  const nose=add(fg,new THREE.SphereGeometry(R,20,14),hull,0,0,L/2); nose.scale.z=1.7;
+  add(fg,new THREE.ConeGeometry(R,R*3.2,20),hull,0,0,-L/2-R*1.6,-Math.PI/2);
+  for(const s of [-1,1]){
+    add(fg,new THREE.BoxGeometry(0.06,R*0.22,L),stripe,s*R*0.995,-R*0.05,0);
+    add(fg,new THREE.BoxGeometry(0.06,R*0.12,L*0.8),dark,s*R*0.96,R*0.3,-L*0.05);
+  }
+  if(t.hump){ const h=add(fg,new THREE.SphereGeometry(R*0.8,16,10),hull,0,R*0.55,L/2-R*1.6); h.scale.set(1,0.8,2.6); }
+  // face
+  const face=[], nface=[];   // the monster face, and the plain cockpit windows a normal plane has instead
+  for(const s of [-1,1]){
+    face.push(add(fg,new THREE.BoxGeometry(R*0.38,R*0.2,R*0.2),eyeMat,s*R*0.35,R*0.35,L/2+R*1.45,-0.5));
+    face.push(add(fg,new THREE.BoxGeometry(R*0.5,R*0.08,R*0.2),dark,s*R*0.35,R*0.56,L/2+R*1.33,-0.6,0,s*0.35));
+    nface.push(add(fg,new THREE.BoxGeometry(R*0.42,R*0.16,R*0.2),dark,s*R*0.3,R*0.42,L/2+R*1.38,-0.6,0,s*0.25));
+  }
+  face.push(add(fg,new THREE.BoxGeometry(R*0.9,R*0.22,R*0.4),dark,0,-R*0.3,L/2+R*1.5));
+  for(let i=0;i<5;i++){
+    const x=(i-2)*R*0.17;
+    face.push(add(fg,new THREE.ConeGeometry(R*0.07,R*0.16,4),tooth,x,-R*0.26,L/2+R*1.66,Math.PI));
+    face.push(add(fg,new THREE.ConeGeometry(R*0.06,R*0.12,4),tooth,x+R*0.08,-R*0.35,L/2+R*1.64));
+  }
+  for(const n of nface) n.visible=false;
+  // wings + engines
+  const wy=-R*T*0.45, wz=-L*0.02, Lw=t.span/2-R*0.5;
+  for(const s of [-1,1]){
+    const cx=s*(R*0.5+Lw/2);
+    add(body,new THREE.BoxGeometry(Lw,0.28,t.chord),hull,cx,wy,wz,0,s*t.sweep);
+    const n=t.engines/2;
+    for(let i=0;i<n;i++){
+      const a=-Lw/2+Lw*(0.25+0.32*i);
+      const ex=cx+s*a*Math.cos(t.sweep), ez=wz-a*Math.sin(t.sweep)+t.chord*0.4, ey=wy-R*0.42;
+      add(body,new THREE.CylinderGeometry(R*0.34,R*0.3,R*1.5,14),hull,ex,ey,ez,Math.PI/2);
+      add(body,new THREE.CircleGeometry(R*0.3,14),eyeMat,ex,ey,ez+R*0.76);
+    }
+    const hs=add(body,new THREE.BoxGeometry(R*2.4,0.15,R*1.1),hull,s*R*1.6,R*0.2,-L/2-R*1.3,0,s*0.5);
+  }
+  add(body,new THREE.BoxGeometry(0.25,R*2.3,R*2.4),stripe,0,R*T+R*0.9,-L/2-R*1.0,-0.45);
+  // landing gear
+  const gearMat=dark;
+  const gearAt=(x,z)=>{ add(body,new THREE.CylinderGeometry(0.1,0.1,t.gear,6),gearMat,x,-R*T-t.gear/2,z);
+    add(body,new THREE.CylinderGeometry(t.gear*0.35,t.gear*0.35,0.4,12),gearMat,x,-R*T-t.gear+t.gear*0.35,z,0,0,Math.PI/2); };
+  gearAt(0,L/2+R*0.4); gearAt(-R*0.7,wz-t.chord*0.3); gearAt(R*0.7,wz-t.chord*0.3);
+  // landing light
+  const spot=new THREE.SpotLight(0xffeecc,1.6,38,0.5,0.6,1.2);
+  spot.position.set(0,-R*T*0.5,L/2+R); body.add(spot);
+  spot.target.position.set(0,-R*T-t.gear,L/2+16); body.add(spot.target);
+  g.userData={eyeMat,spot,R,L,face,nface};
+  return g;
+}
+
+// makes a plane look like a normal, harmless plane (no face, dark engines)
+function plainLook(g,lights=false){
+  const u=g.userData; for(const f of u.face) f.visible=false; for(const f of u.nface) f.visible=true;
+  u.eyeMat.color.setHex(0x22252b); u.spot.color.setHex(0xffffff); u.spot.intensity=lights?1.6:0;
+}
+function monsterLook(g){ const u=g.userData; for(const f of u.face) f.visible=true; for(const f of u.nface) f.visible=false; }
+const monsters=[];
+function spawn(key,x,z,yaw){
+  const t=TYPES[key], g=makeAirliner(t);
+  const m={t,key,g,x,z,yaw:yaw??rand(0,6.28),state:key==='dd'?'sleep':'patrol',wp:randomOpenPoint(),lastX:x,lastZ:z,lostT:0,sees:false,losT:rand(0,.2),watched:false,moving:false};
+  g.position.set(x,0,z); g.rotation.y=m.yaw; scene.add(g); monsters.push(m);
+  m.sx=x; m.sz=z; m.syaw=m.yaw;
+  setLook(m); try{ if(AC) monsterVoice(m); }catch(e){ /* audio not set up yet */ }
+  return m;
+}
+function setLook(m){
+  const u=m.g.userData;
+  if(m.state==='parked'){ plainLook(m.g); return; }
+  monsterLook(m.g);
+  if(m.state==='sleep'){ u.eyeMat.color.setHex(EYE.sleep); u.spot.intensity=0; }
+  else if(m.state==='chase'||m.key==='dd'||m.key==='redeye'){ u.eyeMat.color.setHex(EYE.chase); u.spot.color.setHex(0xff3322); u.spot.intensity=2; }
+  else { u.eyeMat.color.setHex(EYE.patrol); u.spot.color.setHex(0xffeecc); u.spot.intensity=1.6; }
+}
+spawn('jumbo',-30,-20);
+spawn('regional',45,48);
+spawn('dd',-62,-28,Math.PI*0.6);
+spawn('redeye',62,-14,-Math.PI/2);
+for(const m of monsters){ m.sx=m.x; m.sz=m.z; m.syaw=m.yaw; }
+function sendAway(m){ m.state='away'; m.x=0; m.z=-400; m.g.position.set(0,-300,0); }
+sendAway(monsters.find(m=>m.key==='regional'));
+sendAway(monsters.find(m=>m.key==='redeye'));
+
+function steer(m,tx,tz,speed,dt){
+  let desired=Math.atan2(tx-m.x,tz-m.z);
+  const probe=m.t.col+3, pr=m.t.col*0.8;
+  if(blocked(m.x+Math.sin(desired)*probe,m.z+Math.cos(desired)*probe,pr)){
+    for(const off of [.6,-.6,1.2,-1.2,1.8,-1.8,2.6,-2.6]){ const a=desired+off; if(!blocked(m.x+Math.sin(a)*probe,m.z+Math.cos(a)*probe,pr)){ desired=a; break; } }
+  }
+  const diff=wrap(desired-m.yaw), maxT=m.t.turn*dt;
+  m.yaw=wrap(m.yaw+clamp(diff,-maxT,maxT));
+  const sp=speed*Math.max(.25,Math.cos(Math.min(Math.abs(diff),1.4)));
+  m.x+=Math.sin(m.yaw)*sp*dt; m.z+=Math.cos(m.yaw)*sp*dt;
+  pushOut(m,m.t.col);
+}
+
+// ---------- player ----------
+const player={x:0,z:68,yaw:0,pitch:0,stamina:100,battery:100,light:true,moving:false,sprinting:false,passes:0,bob:0,exhausted:false};
+const keys={};
+addEventListener('keydown',e=>{ keys[e.code]=true;
+  if(e.code==='KeyF'&&state==='play'){ if(player.battery>0){ player.light=!player.light; click(); } }
+});
+addEventListener('keyup',e=>keys[e.code]=false);
+addEventListener('mousemove',e=>{
+  if(state!=='play'||document.pointerLockElement!==renderer.domElement) return;
+  const k=0.0022*S.sens/100;
+  player.yaw-=e.movementX*k; player.pitch=clamp(player.pitch-e.movementY*k*(S.invert?-1:1),-1.3,1.3);
+});
+
+// ---------- audio ----------
+// ---------- settings (saved on this computer) ----------
+const SET_KEY='redeye.settings';
+const SET_DEF={master:80,music:80,amb:80,sfx:80,mon:80,sens:100,invert:false,fov:72,bright:100,bob:true};
+const S=Object.assign({},SET_DEF); try{ Object.assign(S,JSON.parse(localStorage.getItem(SET_KEY)||'{}')); }catch(e){}
+function saveSettings(){ try{ localStorage.setItem(SET_KEY,JSON.stringify(S)); }catch(e){} }
+function applySettings(){
+  if(AC){ master.gain.value=S.master/100; bus.music.gain.value=S.music/80; bus.amb.gain.value=S.amb/80; bus.sfx.gain.value=S.sfx/80; bus.mon.gain.value=S.mon/80; }
+  camera.fov=S.fov; camera.updateProjectionMatrix();
+  renderer.domElement.style.filter=S.bright===100?'':`brightness(${S.bright/100})`;
+}
+
+let AC=null, master, noiseBuf; const bus={};
+function initAudio(){
+  if(AC) return;
+  AC=new (window.AudioContext||window.webkitAudioContext)();
+  master=AC.createGain(); master.gain.value=0.8; master.connect(AC.destination);
+  for(const k of ['music','amb','sfx','mon']){ bus[k]=AC.createGain(); bus[k].connect(master); }
+  applySettings();
+  noiseBuf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);
+  const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+  // wind
+  const w=AC.createBufferSource(); w.buffer=noiseBuf; w.loop=true;
+  const lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=320;
+  const wg=AC.createGain(); wg.gain.value=0.07; w.connect(lp).connect(wg).connect(bus.amb); w.start();
+  for(const m of monsters) monsterVoice(m);
+}
+function monsterVoice(m){
+  const src=AC.createBufferSource(); src.buffer=noiseBuf; src.loop=true;
+  const bp=AC.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=m.t.rumble; bp.Q.value=0.7;
+  const osc=AC.createOscillator(); osc.type='sawtooth'; osc.frequency.value=m.t.whine;
+  const og=AC.createGain(); og.gain.value=0.12;
+  const lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=900;
+  const g=AC.createGain(); g.gain.value=0;
+  const pan=AC.createStereoPanner?AC.createStereoPanner():null;
+  src.connect(bp).connect(g); osc.connect(og).connect(lp).connect(g);
+  if(pan){ g.connect(pan).connect(bus.mon); } else g.connect(bus.mon);
+  src.start(); osc.start();
+  m.audio={g,pan,osc};
+}
+function tone(freq,dur,type='sine',vol=.3,slide=null,delay=0){
+  if(!AC) return; const t0=AC.currentTime+delay;
+  const o=AC.createOscillator(), g=AC.createGain(); o.type=type; o.frequency.setValueAtTime(freq,t0);
+  if(slide) o.frequency.exponentialRampToValueAtTime(slide,t0+dur);
+  g.gain.setValueAtTime(vol,t0); g.gain.exponentialRampToValueAtTime(0.001,t0+dur);
+  o.connect(g).connect(bus.sfx); o.start(t0); o.stop(t0+dur+.05);
+}
+function noiseBurst(dur,vol=.5,freq=800){
+  if(!AC) return; const s=AC.createBufferSource(); s.buffer=noiseBuf;
+  const f=AC.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq; f.Q.value=.5;
+  const g=AC.createGain(); g.gain.setValueAtTime(vol,AC.currentTime); g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+dur);
+  s.connect(f).connect(g).connect(bus.sfx); s.start(); s.stop(AC.currentTime+dur);
+}
+const click=()=>tone(1800,.04,'square',.08);
+const chime=()=>{ tone(880,.25,'sine',.25); tone(1320,.4,'sine',.2,null,.12); };
+const sting=()=>{ tone(110,1.2,'sawtooth',.18,98); tone(117,1.2,'sawtooth',.15,104); tone(233,1,'sawtooth',.08,207); };
+const scream=()=>{ tone(180,1.4,'sawtooth',.5,1400); tone(190,1.4,'square',.25,1500); noiseBurst(1.2,.8,1500); };
+// menu music: a low, uneasy drone with a far-off airport chime
+let music=null;
+function startMusic(){
+  if(!AC||music) return;
+  const g=AC.createGain(); g.gain.value=0; g.connect(bus.music);
+  const lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=380; lp.connect(g);
+  const lfo=AC.createOscillator(), lg=AC.createGain(); lfo.frequency.value=0.07; lg.gain.value=160; lfo.connect(lg).connect(lp.frequency);
+  const nodes=[lfo];
+  for(const [f,d] of [[55,0],[55,-7],[82.4,4],[65.4,-3]]){ const o=AC.createOscillator(); o.type='sawtooth'; o.frequency.value=f; o.detune.value=d; const og=AC.createGain(); og.gain.value=.05; o.connect(og).connect(lp); nodes.push(o); }
+  nodes.forEach(n=>n.start());
+  g.gain.setTargetAtTime(.9,AC.currentTime,2);
+  music={g,nodes,next:AC.currentTime+4};
+}
+function stopMusic(){ if(!music) return; const m=music; music=null; m.g.gain.setTargetAtTime(0,AC.currentTime,.5); setTimeout(()=>m.nodes.forEach(n=>{try{n.stop();}catch(e){}}),3000); }
+function musicTick(){
+  if(!music||AC.currentTime<music.next) return;
+  music.next=AC.currentTime+rand(9,15);
+  const bell=(f,d)=>{ const t0=AC.currentTime+d, o=AC.createOscillator(), g=AC.createGain(); o.frequency.value=f; g.gain.setValueAtTime(.0001,t0); g.gain.exponentialRampToValueAtTime(.07,t0+.02); g.gain.exponentialRampToValueAtTime(.0001,t0+2.4); o.connect(g).connect(bus.music); o.start(t0); o.stop(t0+2.5); };
+  if(Math.random()<.6){ bell(659,0); bell(523,.55); bell(392,1.1); } else bell(rand(180,240),0);
+}
+let beatT=0;
+function heartbeat(){ tone(60,.15,'sine',.5,40); tone(55,.15,'sine',.4,38,.18); }
+
+// ---------- UI ----------
+const screen=$('screen'), hud=$('hud'), obj=$('obj'), menu=$('menu');
+let state='title', mode='classic', objTimer=0, startTime=0, deathCam=null;
+function say(text,secs=5){ obj.textContent=text; obj.style.opacity=1; objTimer=secs; }
+const fmtTime=secs=>`${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}`;
+
+// start playing (hides every overlay and grabs the mouse)
+function goPlay(){
+  state='play'; menu.classList.add('hidden'); screen.classList.add('hidden'); hud.classList.remove('hidden');
+  if(AC) AC.resume(); stopMusic();
+  renderer.domElement.requestPointerLock();
+}
+// puts the airport back the way it starts
+function resetWorld(){
+  Object.assign(player,{x:0,z:68,yaw:0,pitch:0,stamina:100,battery:100,light:true,moving:false,sprinting:false,passes:0,bob:0,exhausted:false});
+  for(const p of pickups.filter(p=>p.story)) scene.remove(p.g);
+  for(let i=pickups.length-1;i>=0;i--) if(pickups[i].story) pickups.splice(i,1);
+  for(const p of pickups) if(p.taken){ p.taken=false; scene.add(p.g); }
+  $('passes').textContent='🎫 0 / 5'; doorMat.color.setHex(0x550000); beaconMat.color.setHex(0x440000); beacon.scale.setScalar(1);
+  for(const m of monsters){ Object.assign(m,{x:m.sx,z:m.sz,yaw:m.syaw,state:m.key==='dd'?'sleep':'patrol',wp:randomOpenPoint(),lostT:0,sees:false,watched:false,moving:false});
+    m.g.position.set(m.x,0,m.z); m.g.rotation.y=m.yaw; setLook(m); if(m.audio&&AC) m.audio.g.gain.setTargetAtTime(0,AC.currentTime,.05); }
+  sendAway(monsters.find(m=>m.key==='regional')); sendAway(monsters.find(m=>m.key==='redeye'));
+  Cut.stop(); clearExtras(); setSky(1); setPower('night');
+  deathCam=null; $('redflash').style.opacity=0; $('danger').style.opacity=0;
+  Story.clear();
+}
+function startClassic(){
+  initAudio(); mode='classic'; resetWorld();
+  startTime=performance.now(); startEpoch=Date.now();
+  goPlay(); say('Find the 5 glowing boarding passes 🎫',7); emit('start','classic');
+}
+function newRun(){
+  mode='classic'; resetWorld();
+  startTime=performance.now(); startEpoch=Date.now();
+  goPlay(); say('Find the 5 glowing boarding passes 🎫',5);
+  emit('restart');
+}
+function showMenu(page='main'){
+  if(document.pointerLockElement) document.exitPointerLock();
+  state='title'; mode='classic'; resetWorld();
+  hud.classList.add('hidden'); screen.classList.add('hidden'); menu.classList.remove('hidden');
+  if(AC){ AC.resume(); startMusic(); }
+  menuFrom=null; openPage(page);
+}
+const overlayBtns=btns=>`<div class="obtns">${btns.map(([act,label,hot])=>`<button class="${hot?'sbtn hot':'sbtn'}" data-ui="${act}">${label}</button>`).join('')}</div>`;
+function showPause(){
+  state='paused'; if(AC) AC.suspend();
+  screen.innerHTML='<h2>PAUSED</h2><p>The planes are waiting.</p>'+overlayBtns([['resume','RESUME',1],['settings','SETTINGS'],['bug','REPORT A BUG'],['menu','MAIN MENU']])+'<div class="go" style="font-size:14px">[ OR CLICK ANYWHERE TO CONTINUE ]</div>';
+  screen.classList.remove('hidden');
+}
+screen.addEventListener('click',e=>{
+  const b=e.target.closest('[data-ui]');
+  if(b){ uiAction(b.dataset.ui); return; }
+  if(state==='paused'||state==='cutwait') goPlay();
+  else if(state==='intro') Story.begin();
+  else if(state==='dead') mode==='story'?Story.load(Story.ch):newRun();
+  else if(state==='won') mode==='story'?Story.next():newRun();
+});
+function uiAction(a){
+  click();
+  if(a==='resume') goPlay();
+  else if(a==='menu') showMenu();
+  else if(a==='retry') mode==='story'?Story.load(Story.ch):newRun();
+  else if(a==='next') Story.next();
+  else if(a==='settings'||a==='bug'){ menuFrom='pause'; screen.classList.add('hidden'); hud.classList.add('hidden'); $('radio').classList.remove('on'); menu.classList.remove('hidden'); openPage(a); }
+}
+document.addEventListener('pointerlockchange',()=>{
+  if(!document.pointerLockElement&&state==='play') showPause();
+  else if(!document.pointerLockElement&&state==='cutscene') Cut.skip();   // Esc skips a cutscene
+});
+
+// ---------- main menu ----------
+let menuFrom=null, menuPage='main';
+function openPage(p){
+  menuPage=p;
+  for(const el of menu.querySelectorAll('.page')) el.classList.toggle('on',el.id==='pg-'+p);
+  $('mcol').classList.toggle('wide',p!=='main');
+  $('mhint').textContent=p==='main'?'':'ESC · BACK';
+  if(p==='story') renderChapters();
+  if(p==='settings') renderSettings();
+  if(p==='mods') renderMods();
+  if(p==='bug'){ $('bugMsg').textContent=''; $('bugCopy').classList.add('hidden'); setTimeout(()=>$('bugWhat').focus(),30); }
+  if(p==='classic'){ const b=best(); $('bestTime').textContent=b?`🏆 Your best escape: ${fmtTime(b)}`:''; }
+  const first=menu.querySelector('.page.on button'); if(first&&p==='main') first.focus({preventScroll:true});
+}
+function menuBack(){
+  if(menuFrom==='pause'){ menu.classList.add('hidden'); menuFrom=null; showPause(); return; }
+  openPage('main');
+}
+menu.addEventListener('pointerdown',()=>{ initAudio(); if(AC&&AC.state==='suspended') AC.resume(); if(state==='title') startMusic(); });
+menu.addEventListener('mouseover',e=>{ const b=e.target.closest('.mbtn,.chap:not(:disabled)'); if(b&&b!==menu._hov){ menu._hov=b; if(AC&&state==='title') tone(1400,.03,'square',.03); } });
+menu.addEventListener('click',e=>{
+  const go=e.target.closest('[data-go]'), back=e.target.closest('[data-back]');
+  if(back){ click(); menuBack(); return; }
+  if(!go) return; initAudio(); click();
+  const g=go.dataset.go;
+  if(g==='quit'){ window.close(); return; }
+  openPage(g);
+});
+addEventListener('keydown',e=>{ if(e.code==='Escape'&&!menu.classList.contains('hidden')&&menuPage!=='main') menuBack(); });
+$('boardBtn').addEventListener('click',()=>{ click(); startClassic(); });
+const best=()=>{ try{ return +localStorage.getItem('redeye.best')||0; }catch(e){ return 0; } };
+
+// settings page
+const SET_UI=[['AUDIO'],['master','Master volume',0,100,1,'%'],['music','Menu music',0,100,1,'%'],['amb','Wind & ambience',0,100,1,'%'],['sfx','Sound effects',0,100,1,'%'],['mon','Monster sounds',0,100,1,'%'],
+  ['CONTROLS'],['sens','Mouse sensitivity',20,300,5,'%'],['invert','Invert mouse up/down'],
+  ['VIDEO'],['fov','Field of view',60,100,1,'°'],['bright','Brightness',60,160,5,'%'],['bob','Head bob when walking']];
+function renderSettings(){
+  $('setBody').innerHTML=SET_UI.map(([k,label,min,max,step,unit])=>!label?`<div class="sh">${k}</div>`:
+    min===undefined?`<div class="srow"><span>${label}</span><button class="tog${S[k]?' on':''}" data-set="${k}" aria-pressed="${!!S[k]}"></button><output></output></div>`
+    :`<div class="srow"><span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${S[k]}" data-set="${k}"><output>${S[k]}${unit}</output></div>`).join('');
+}
+$('setBody').addEventListener('input',e=>{ const k=e.target.dataset.set; if(!k) return; S[k]=+e.target.value; const u=SET_UI.find(x=>x[0]===k)[5]; e.target.nextElementSibling.textContent=S[k]+u; applySettings(); saveSettings(); });
+$('setBody').addEventListener('change',e=>{ const k=e.target.dataset.set; if(k==='sfx'||k==='master') chime(); });
+$('setBody').addEventListener('click',e=>{ const t=e.target.closest('.tog'); if(!t) return; const k=t.dataset.set; S[k]=!S[k]; t.classList.toggle('on',S[k]); t.setAttribute('aria-pressed',S[k]); click(); applySettings(); saveSettings(); });
+$('setReset').addEventListener('click',()=>{ Object.assign(S,SET_DEF); saveSettings(); applySettings(); renderSettings(); click(); });
+
+// mods page (the Launcher gives the game window.redeyeMods)
+let modsSeen=[];
+async function renderMods(){
+  const el=$('modsBody'), bridge=window.redeyeMods;
+  if(!bridge){ el.innerHTML=`<p class="muted">Mods work when you play RED-EYE from the <b>Intermountain Launcher</b>.</p>`+(modsSeen.length?`<p class="muted">Running now: ${modsSeen.map(esc).join(', ')}</p>`:''); return; }
+  const r=await bridge.list(); if(!r){ el.innerHTML='<p class="muted">Mods are not available right now.</p>'; return; }
+  const loaded=new Set(r.loaded), changed=r.mods.some(m=>(m.enabled&&!m.error)!==loaded.has(m.name));
+  el.innerHTML=(r.mods.length?r.mods.map(m=>`<div class="modrow"><div><b>${esc(m.name)}</b> <small>${m.version?'v'+esc(m.version):''}${m.author?' · by '+esc(m.author):''}</small>
+      ${m.error?`<p class="err">⚠ ${esc(m.error)}</p>`:m.description?`<p>${esc(m.description)}</p>`:''}</div>
+      <button class="tog${m.enabled?' on':''}" data-mod="${esc(m.id)}" ${m.error?'disabled':''} aria-label="Turn ${esc(m.name)} on or off"></button></div>`).join('')
+    :`<p class="muted">No mods yet. Press <b>ADD EXAMPLE MOD</b> to try one, or read <b>HOW TO MAKE MODS</b>.</p>`)
+    +(changed?`<div class="modrow" style="border-color:#ff2a1a"><div><b>Restart to apply</b><p>Mod changes start working after RED-EYE restarts.</p></div><button class="sbtn hot" data-m="restart">RESTART NOW</button></div>`:'')
+    +`<div class="rowbtns"><button class="sbtn" data-m="open">OPEN MODS FOLDER</button><button class="sbtn" data-m="example">ADD EXAMPLE MOD</button><button class="sbtn" data-m="guide">HOW TO MAKE MODS</button></div>
+     <p class="muted" style="margin-top:14px">⚠ Mods are code. Only add mods from people you trust.</p>`;
+}
+$('modsBody').addEventListener('click',async e=>{
+  const bridge=window.redeyeMods; if(!bridge) return;
+  const t=e.target.closest('[data-mod]'), b=e.target.closest('[data-m]');
+  if(t){ click(); await bridge.toggle(t.dataset.mod,!t.classList.contains('on')); renderMods(); }
+  if(b){ click(); const a=b.dataset.m; await bridge[a](); if(a==='example') renderMods(); }
+});
+const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// bug reports: the Launcher emails them (window.redeyeBugs); in a browser we open a mailto link
+const BUG_EMAIL='henry+RED-EYE-bugs@vandagriff.org';
+let bugText='';
+function bugWhere(){
+  const st=menuFrom==='pause'?'paused':state;
+  if(mode==='story') return `Story Mode chapter ${Story.ch+1} (${CHAPTERS[Story.ch].title}), ${st}, at x ${player.x.toFixed(0)} z ${player.z.toFixed(0)}`;
+  return menuFrom==='pause'?`OG RED-EYE, paused, ${player.passes}/5 passes, at x ${player.x.toFixed(0)} z ${player.z.toFixed(0)}`:'Main menu';
+}
+$('bugSend').addEventListener('click',async()=>{
+  const what=$('bugWhat').value.trim(); if(!what){ $('bugWhat').focus(); return; } click();
+  const steps=$('bugSteps').value.trim(), where=bugWhere();
+  const extra=`Settings: fov ${S.fov}, sens ${S.sens}%, bright ${S.bright}% · Screen ${innerWidth}x${innerHeight} · Mods running: ${modsSeen.join(', ')||'none'}`;
+  if(window.redeyeBugs){
+    $('bugSend').disabled=true; $('bugMsg').textContent='Sending…';
+    const r=await window.redeyeBugs.report({what,steps,where,extra}); $('bugSend').disabled=false;
+    if(r) bugText=`To: ${r.to}\nSubject: ${r.subject}\n\n${r.body}`;
+    if(r&&r.sent){ $('bugMsg').textContent='SENT! Thanks for helping make RED-EYE better. 🙏'; $('bugWhat').value=''; $('bugSteps').value=''; $('bugCopy').classList.add('hidden'); return; }
+    if(r&&!r.mailto){ $('bugMsg').textContent=`Couldn't send it (${r.error}). Check your internet and try again, or press COPY REPORT and email it to ${BUG_EMAIL}.`; $('bugCopy').classList.remove('hidden'); return; }
+  }
+  else { const body=`${what}\n\n${steps?'How to make it happen:\n'+steps+'\n\n':''}---- details ----\nWhere: ${where}\n${extra}\nBrowser: ${navigator.userAgent}`;
+    bugText=`To: ${BUG_EMAIL}\nSubject: [Bug] RED-EYE\n\n${body}`;
+    location.href=`mailto:${BUG_EMAIL}?subject=${encodeURIComponent('[Bug] RED-EYE: '+what.slice(0,60))}&body=${encodeURIComponent(body.slice(0,1800))}`; }
+  $('bugMsg').textContent=`Your email app should open now. Press Send! If it didn't, press COPY REPORT and email it to ${BUG_EMAIL}. Thank you! 🙏`;
+  $('bugCopy').classList.remove('hidden');
+});
+$('bugCopy').addEventListener('click',async()=>{ try{ await navigator.clipboard.writeText(bugText); $('bugCopy').textContent='COPIED!'; setTimeout(()=>$('bugCopy').textContent='COPY REPORT',1500); }catch(e){ $('bugMsg').textContent='Copy failed. Email '+BUG_EMAIL+' instead.'; } });
+// typing in the bug form must not move the player or trigger hotkeys
+for(const t of document.querySelectorAll('.blab textarea')) t.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.code==='Escape') t.blur(); });
+function modsLine(){ $('modsSub').textContent=modsSeen.length?`${modsSeen.length} mod${modsSeen.length>1?'s':''} running: ${modsSeen.join(', ')}`:'Change the game with mods'; }
+if(!window.close||!(window.redeyeDiscord||window.redeyeMods)) $('quitBtn').classList.add('hidden'); // the browser can't close its own tab
+
+function endScreen(html){ document.exitPointerLock(); hud.classList.add('hidden'); $('radio').classList.remove('on'); screen.innerHTML=html; screen.classList.remove('hidden'); }
+
+// ---------- game logic ----------
+const tmpV=new THREE.Vector3();
+function segDist(px,pz,ax,az,bx,bz){ const vx=bx-ax,vz=bz-az,t=clamp(((px-ax)*vx+(pz-az)*vz)/(vx*vx+vz*vz),0,1); return Math.hypot(px-(ax+vx*t),pz-(az+vz*t)); }
+
+function updatePlayer(dt){
+  let fx=0,fz=0;
+  if(keys.KeyW||keys.ArrowUp) fz-=1; if(keys.KeyS||keys.ArrowDown) fz+=1;
+  if(keys.KeyA||keys.ArrowLeft) fx-=1; if(keys.KeyD||keys.ArrowRight) fx+=1;
+  const len=Math.hypot(fx,fz); player.moving=len>0;
+  const wantSprint=(keys.ShiftLeft||keys.ShiftRight)&&player.moving;
+  if(player.stamina<=0) player.exhausted=true; if(player.stamina>35) player.exhausted=false;
+  player.sprinting=wantSprint&&!player.exhausted;
+  player.stamina=clamp(player.stamina+(player.sprinting?-22:14)*dt,0,100);
+  if(player.moving){
+    const sp=(player.sprinting?8:4.4)/len, s=Math.sin(player.yaw), c=Math.cos(player.yaw);
+    player.x+=( fx*c + fz*s)*sp*dt; player.z+=(-fx*s + fz*c)*sp*dt;
+    pushOut(player,0.45);
+    player.bob+=dt*(player.sprinting?14:9);
+  }
+  camera.position.set(player.x,1.7+Math.sin(player.bob)*(player.moving&&S.bob?(player.sprinting?.08:.045):0),player.z);
+  camera.rotation.set(player.pitch,player.yaw,0);
+  // flashlight
+  if(player.light){ player.battery=Math.max(0,player.battery-1.1*dt); if(player.battery<=0){ player.light=false; click(); say('Your flashlight died...',4);} }
+  let ti=player.light?2.4:0; if(player.light&&player.battery<20&&Math.random()<.08) ti*=Math.random()*.3;
+  torch.intensity=ti;
+  $('stam').style.width=player.stamina+'%'; $('batt').style.width=player.battery+'%';
+  $('stam').style.background=player.exhausted?'#a44':'#7fd3ff';
+}
+
+function updatePickups(dt,t){
+  for(const p of pickups){
+    if(p.taken) continue;
+    p.card.rotation.y+=dt*1.8; p.g.position.y=(p.kind==='pass'?1.2:p.kind==='bag'?.7:1)+Math.sin(t*2+p.x)*0.15;
+    if(Math.hypot(player.x-p.x,player.z-p.z)<1.6){
+      p.taken=true; scene.remove(p.g); chime(); emit('pickup',p.kind,p);
+      if(p.kind==='battery'){ player.battery=Math.min(100,player.battery+55); say('🔋 Battery found',2.5); }
+      else if(p.kind==='bag'||p.kind==='flare'){ if(mode==='story') Story.onItem(p.kind); }
+      else if(mode==='story'){ player.passes++; Story.onPass(player.passes); }
+      else {
+        player.passes++; $('passes').textContent=`🎫 ${player.passes} / 5`;
+        if(player.passes===2){ wakeDD(); }
+        else if(player.passes===4){ landRegional(); }
+        else if(player.passes===5){ say('ALL PASSES! Get to GATE 13 at the terminal ✈ (follow the green light)',8); doorMat.color.setHex(0x00ff55); beaconMat.color.setHex(0x00ff55); }
+        else say(`🎫 Boarding pass ${player.passes}/5`,3);
+      }
+    }
+  }
+}
+function landRegional(){
+  const r=monsters.find(m=>m.key==='regional'); let p;
+  for(let i=0;i<40;i++){ p=randomOpenPoint(); if(Math.hypot(p.x-player.x,p.z-player.z)>45) break; }
+  r.x=p.x; r.z=p.z; r.yaw=rand(0,6.28); r.state='patrol'; r.wp=randomOpenPoint(); setLook(r);
+  say('✈️ THE REGIONAL just landed. It\'s fast... stay out of its sight.',6);
+  tone(520,1.5,'sawtooth',.12,900);
+}
+function wakeDD(){
+  const dd=monsters.find(m=>m.key==='dd'); dd.state='stalk'; setLook(dd);
+  say('Something BIG just woke up... don\'t look away from it.',7);
+  tone(45,3,'sawtooth',.35,30); noiseBurst(2.5,.4,120);
+}
+
+function canSee(m,dist){
+  // planes only spot you within 25 ft; THE RED-EYE spots your flashlight from far away
+  const sight=m.t.lightSight?(player.light?m.t.lightSight:m.t.darkSight):m.t.sight;
+  if(dist>sight) return false;
+  const fx=Math.sin(m.yaw), fz=Math.cos(m.yaw);
+  const dot=((player.x-m.x)*fx+(player.z-m.z)*fz)/(dist||1);
+  if(dot<0.26&&dist>7) return false;
+  return clearLine(m.x,3,m.z,player.x,1.6,player.z);
+}
+function isWatched(m){
+  camera.getWorldDirection(tmpV);
+  const cx=m.x+Math.sin(m.yaw)*m.t.len*0.3, cz=m.z+Math.cos(m.yaw)*m.t.len*0.3;
+  const dx=cx-player.x, dy=4-1.7, dz=cz-player.z, d=Math.hypot(dx,dy,dz);
+  if(d>80) return false;
+  if((tmpV.x*dx+tmpV.y*dy+tmpV.z*dz)/d<0.55) return false;
+  return clearLine(player.x,1.7,player.z,cx,4,cz) || d<10;
+}
+
+function updateMonsters(dt){
+  let nearest=999;
+  for(const m of monsters){
+    if(m.state==='away'||m.state==='parked'){ if(m.audio) m.audio.g.gain.setTargetAtTime(0,AC.currentTime,.1); continue; }
+    const dx=player.x-m.x, dz=player.z-m.z, dist=Math.hypot(dx,dz);
+    const t=m.t, prev=m.state;
+    if(m.key==='dd'){
+      if(m.state==='stalk'){
+        m.losT-=dt; if(m.losT<=0){ m.losT=.08; m.watched=isWatched(m); }
+        m.moving=!m.watched;
+        if(m.moving){ if(dist<7.6) steer(m,player.x,player.z,t.chase+(player.passes-1)*0.4,dt);
+          else { steer(m,m.wp.x,m.wp.z,2.2,dt); if(Math.hypot(m.wp.x-m.x,m.wp.z-m.z)<6) m.wp=randomOpenPoint(); } }
+      }
+    } else {
+      m.losT-=dt; if(m.losT<=0){ m.losT=.2; m.sees=canSee(m,dist); }
+      const noise=player.moving?(player.sprinting?t.hearRun:t.hearWalk):0;
+      const detect=m.sees||dist<noise;
+      if(detect){ if(m.state!=='chase'){ m.state='chase'; sting(); } m.lostT=0; m.lastX=player.x; m.lastZ=player.z; }
+      if(m.state==='chase'){
+        if(!detect){ m.lostT+=dt; if(m.lostT>t.lose||Math.hypot(m.lastX-m.x,m.lastZ-m.z)<4) m.state='search'; }
+        steer(m,m.lastX,m.lastZ,t.chase,dt);
+      } else if(m.state==='search'){
+        steer(m,m.lastX,m.lastZ,t.patrol*1.4,dt);
+        if(Math.hypot(m.lastX-m.x,m.lastZ-m.z)<5){ m.state='patrol'; m.wp=randomOpenPoint(); }
+      } else {
+        steer(m,m.wp.x,m.wp.z,t.patrol,dt);
+        if(Math.hypot(m.wp.x-m.x,m.wp.z-m.z)<6) m.wp=randomOpenPoint();
+      }
+      m.moving=true;
+    }
+    if(m.state!==prev) setLook(m);
+    m.g.position.set(m.x,0,m.z); m.g.rotation.y=m.yaw;
+    // slight menacing sway
+    m.g.children[0].rotation.z=Math.sin(performance.now()/700+m.x)*0.02*(m.moving?1:0);
+
+    // catch?
+    if(m.state!=='sleep'){
+      const R=t.r, fx=Math.sin(m.yaw), fz=Math.cos(m.yaw);
+      const d=segDist(player.x,player.z,m.x-fx*(t.len/2+R*3.2),m.z-fz*(t.len/2+R*3.2),m.x+fx*(t.len/2+R*1.7),m.z+fz*(t.len/2+R*1.7));
+      if(d<R+0.6){ caught(m); return; }
+      const threat=(m.state==='chase'||m.key==='dd')?d:d*1.6;
+      nearest=Math.min(nearest,threat);
+    }
+
+    // audio
+    if(m.audio){
+      let vol=m.state==='sleep'?0:t.vol*Math.pow(clamp(1-dist/60,0,1),2);
+      if(m.state==='chase') vol*=1.7;
+      if(m.key==='dd'&&!m.moving) vol=0;
+      m.audio.g.gain.setTargetAtTime(vol,AC.currentTime,.15);
+      m.audio.osc.frequency.setTargetAtTime(t.whine*(m.state==='chase'?1.5:1),AC.currentTime,.4);
+      if(m.audio.pan){ const s=Math.sin(player.yaw),c=Math.cos(player.yaw); const rx=c,rz=-s; m.audio.pan.pan.setTargetAtTime(clamp(((m.x-player.x)*rx+(m.z-player.z)*rz)/(dist||1),-1,1),AC.currentTime,.1); }
+    }
+  }
+  // danger feedback
+  $('danger').style.opacity=clamp(1-nearest/22,0,0.9);
+  if(nearest<24){ beatT-=dt; if(beatT<=0){ heartbeat(); beatT=0.35+(nearest/24)*0.9; } }
+  const hunting=monsters.filter(m=>m.state==='chase').map(m=>m.t.name);
+  const dd=monsters.find(m=>m.key==='dd');
+  $('status').innerHTML=(hunting.length?`<span style="color:#ff3b2a">🔴 HUNTED BY ${hunting.join(' + ')}</span><br>`:'')+
+    (dd.state==='stalk'?(dd.moving?'<span style="color:#c9f">👁 THE DOUBLE-DECKER IS MOVING</span>':'<span style="color:#8a8">👁 it\'s frozen... keep watching</span>'):'');
+}
+
+function caught(m){
+  state='dead'; deathCam={m,t:0,from:camera.position.clone()}; emit('caught',m.key,m);
+  scream(); for(const x of monsters) if(x.audio) x.audio.g.gain.setTargetAtTime(0,AC.currentTime,.05);
+  setLook(Object.assign(m,{state:'chase'}));
+  $('danger').style.opacity=0;
+}
+function updateDeath(dt){
+  const d=deathCam; d.t+=dt; const m=d.m, R=m.t.r, fx=Math.sin(m.yaw), fz=Math.cos(m.yaw);
+  const noseZ=m.t.len/2+R*1.7, noseY=m.t.r*m.t.tall+m.t.gear;
+  const target=new THREE.Vector3(m.x+fx*noseZ,noseY,m.z+fz*noseZ);
+  const camTo=new THREE.Vector3(m.x+fx*(noseZ+R*2.2),noseY-R*0.1,m.z+fz*(noseZ+R*2.2));
+  const k=clamp(d.t/0.35,0,1);
+  camera.position.lerpVectors(d.from,camTo,k);
+  camera.position.x+=rand(-.08,.08)*(1-k*0.5); camera.position.y+=rand(-.08,.08);
+  camera.lookAt(target);
+  torch.intensity=2.5;
+  $('redflash').style.opacity=d.t<1.4?(Math.sin(d.t*30)>0?.35:0):0;
+  if(d.t>1.6&&!d.done){ d.done=true; $('redflash').style.opacity=0;
+    if(mode==='story') endScreen(`<h2>${m.t.death}</h2><p>Rosa's voice crackles in your ear: "No... no, no. Come in! Can you hear me?"</p>`+overlayBtns([['retry','TRY CHAPTER AGAIN',1],['menu','MAIN MENU']]));
+    else endScreen(`<h2>${m.t.death}</h2><p>You collected ${player.passes} of 5 boarding passes.</p><p>Your flight has departed without you. ✈</p>`+overlayBtns([['retry','TRY AGAIN',1],['menu','MAIN MENU']])); }
+}
+function checkWin(){
+  if(mode!=='classic'||player.passes<5) return;
+  if(Math.hypot(player.x-0,player.z+42.2)<2.6){
+    state='won'; const secs=((performance.now()-startTime)/1000)|0; emit('win',secs);
+    for(const x of monsters) if(x.audio) x.audio.g.gain.setTargetAtTime(0,AC.currentTime,.3);
+    chime(); tone(523,.6,'triangle',.25,null,.3); tone(659,.6,'triangle',.25,null,.5); tone(784,1,'triangle',.25,null,.7);
+    const old=best(), rec=!old||secs<old; if(rec){ try{ localStorage.setItem('redeye.best',secs); }catch(e){} }
+    endScreen(`<h2 style="color:#4f8;text-shadow:0 0 16px #0f6">YOU MADE YOUR FLIGHT ✈</h2><p>Escaped in <b>${fmtTime(secs)}</b>${rec&&old?' · 🏆 NEW BEST!':''}</p><p>Behind you, three sets of eyes watch the gate close...</p>`+overlayBtns([['retry','PLAY AGAIN',1],['menu','MAIN MENU']]));
+  }
+}
+
+// ---------- STORY MODE ----------
+const TOWER={x:30,z:-19.5};
+// ---------- time of day (k: 0 = 8 PM golden hour, .45 = sunset, .7 = blue hour, 1 = night) ----------
+const SKY=[
+  {k:0,   bg:0xf2b07a, fog:.004, hemi:1.25, hsky:0xffe2c4, sun:1.7, scol:0xffc27a},
+  {k:.45, bg:0xa8607e, fog:.009, hemi:.95,  hsky:0xd8a0b0, sun:.9,  scol:0xff8a66},
+  {k:.7,  bg:0x262c52, fog:.02,  hemi:.62,  hsky:0x5262a2, sun:.32, scol:0x7080c0},
+  {k:1,   bg:0x05070b, fog:.038, hemi:.5,   hsky:0x3a4a66, sun:.25, scol:0x6677aa},
+];
+const mountMat=new THREE.MeshBasicMaterial({color:0x3a3046});
+for(let i=0;i<26;i++){ const a=i/26*Math.PI*2+rand(-.08,.08), d=rand(185,215), west=Math.cos(a)<-.5;
+  const h=west?rand(16,24):rand(22,46), m=new THREE.Mesh(new THREE.ConeGeometry(rand(28,44),h,5),mountMat);
+  m.position.set(Math.cos(a)*d,h/2-1,Math.sin(a)*d); m.rotation.y=rand(0,6); scene.add(m); }
+const sunMesh=new THREE.Mesh(new THREE.SphereGeometry(9,24,16),new THREE.MeshBasicMaterial({color:0xffd9a0,fog:false}));
+sunMesh.position.set(-230,30,-60); sunMesh.visible=false; scene.add(sunMesh);
+let skyK=1;
+function setSky(k,sunAt){
+  skyK=k=clamp(k,0,1);
+  let i=0; while(i<SKY.length-2&&k>SKY[i+1].k) i++;
+  const A=SKY[i], B=SKY[i+1], f=clamp((k-A.k)/(B.k-A.k),0,1), L=(x,y)=>x+(y-x)*f;
+  const col=(x,y)=>new THREE.Color(x).lerp(new THREE.Color(y),f);
+  scene.background.copy(col(A.bg,B.bg)); scene.fog.color.copy(scene.background); scene.fog.density=L(A.fog,B.fog);
+  hemi.intensity=L(A.hemi,B.hemi); hemi.color.copy(col(A.hsky,B.hsky));
+  moon.intensity=L(A.sun,B.sun); moon.color.copy(col(A.scol,B.scol));
+  // the sun hangs low in the west in the evening (or rises in the east at dawn)
+  const pos=sunAt||{x:-230,z:-60}; sunMesh.visible=k<.62; sunMesh.position.set(pos.x,30-k*62,pos.z);
+  moon.position.set(k<.62?pos.x*.2:-30,k<.62?14:50,k<.62?pos.z*.2:20);
+}
+// airport power: 'on' (everything lit), 'off' (dead dark), 'night' (the OG flickering night)
+let power='night';
+function setPower(mode){
+  power=mode;
+  for(const w of allWindows) w.mat.emissiveIntensity=mode==='on'?rand(.45,.85):mode==='off'?0:w.base;
+  for(const l of lamps){ l.off=mode==='off'; l.steady=mode==='on'; }
+  for(const b of blueLights) b.material=mode==='on'?M.edgeOn:M.edgeBlue;
+  for(const b of blueLights) b.visible=mode!=='off';
+}
+
+// ---------- cutscenes ----------
+// A cutscene is a list of shots: {dur, clock, text, start(), update(k,dt), cam(k) -> {x,y,z,lx,ly,lz}, end()}
+const Cut={
+  active:null,
+  play(shots,onDone){
+    state='cutscene'; hud.classList.add('hidden'); $('radio').classList.remove('on'); $('danger').style.opacity=0;
+    for(const m of monsters) if(m.audio&&AC) m.audio.g.gain.setTargetAtTime(0,AC.currentTime,.2);
+    for(const m of markers) m.visible=false;
+    $('cut').classList.remove('hidden'); this.active={shots,i:-1,t:0,onDone}; this.next(); emit('cutscene',shots.name||'');
+  },
+  show(s){ if(s.clock!==undefined) $('cutClock').textContent=s.clock; const c=$('cutCap'); c.style.opacity=s.text?1:0; if(s.text) c.textContent=s.text; },
+  next(){
+    const a=this.active; if(a.i>=0){ const s=a.shots[a.i]; if(s.end) s.end(); }
+    a.i++; a.t=0; if(a.i>=a.shots.length){ this.finish(); return; }
+    const s=a.shots[a.i]; if(s.start) s.start(); this.show(s); this.apply(s,0,0);
+  },
+  apply(s,k,dt){ if(s.update) s.update(k,dt); if(s.cam){ const c=s.cam(k); camera.position.set(c.x,c.y,c.z); camera.lookAt(c.lx,c.ly,c.lz); } },
+  update(dt){ const a=this.active; if(!a) return; a.t+=dt; const s=a.shots[a.i]; this.apply(s,clamp(a.t/s.dur,0,1),dt); if(a.t>=s.dur) this.next(); },
+  skip(){
+    const a=this.active; if(!a) return;
+    for(let i=a.i;i<a.shots.length;i++){ const s=a.shots[i]; if(i>a.i&&s.start) s.start(); if(s.update) s.update(1,0); if(s.end) s.end(); }
+    a.i=a.shots.length; this.finish();
+  },
+  finish(){ $('cut').classList.add('hidden'); const done=this.active&&this.active.onDone; this.active=null; if(done) done(); },
+  stop(){ this.active=null; $('cut').classList.add('hidden'); },
+};
+addEventListener('keydown',e=>{ if(state==='cutscene'&&(e.code==='Space'||e.code==='Enter')){ e.preventDefault(); Cut.skip(); } });
+// after a cutscene: keep playing (or ask for a click if the mouse got let go)
+function afterCut(){
+  if(document.pointerLockElement===renderer.domElement){ state='play'; hud.classList.remove('hidden'); return; }
+  state='cutwait'; screen.innerHTML='<div class="go">[ CLICK TO CONTINUE ]</div>'; screen.classList.remove('hidden');
+}
+
+// extra planes that only appear in cutscenes (normal planes taking off)
+const extras=[];
+function extraPlane(base,hull,stripe){ const g=makeAirliner({...TYPES[base],hull,stripe}); plainLook(g,true); scene.add(g); extras.push(g); return g; }
+function clearExtras(){ for(const g of extras.splice(0)) scene.remove(g); for(const f of flareLights.splice(0)) scene.remove(f); }
+// a takeoff roll along the runway (x from -72 to past the far end), lifting off halfway
+function takeoffPose(g,k){
+  const x=-72+200*k*k, lift=Math.max(0,x-8);
+  g.position.set(x,lift*.16,70); g.rotation.order='YXZ'; g.rotation.y=Math.PI/2; g.rotation.x=-Math.min(.22,lift*.012);
+}
+function roar(dur,vol=.35){
+  if(!AC) return; const s=AC.createBufferSource(); s.buffer=noiseBuf; s.loop=true;
+  const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=380;
+  const g=AC.createGain(), t0=AC.currentTime; g.gain.setValueAtTime(.001,t0); g.gain.exponentialRampToValueAtTime(vol,t0+dur*.45); g.gain.exponentialRampToValueAtTime(.001,t0+dur);
+  s.connect(f).connect(g).connect(bus.sfx); s.start(); s.stop(t0+dur+.1);
+}
+const look=(x,y,z,lx,ly,lz)=>({x,y,z,lx,ly,lz});
+const mix=(a,b,k)=>a+(b-a)*k, ease=k=>k*k*(3-2*k);
+const flareLights=[];
+const CUTS={
+  depart1(){ let p; return [
+    {dur:4, clock:'8:41 PM', text:'Flight 22 to Denver is cleared for takeoff.', start(){ p=extraPlane('regional',0xe8ecf0,0x2a7a3a); takeoffPose(p,0); setSky(.05); },
+      cam:k=>look(-52,2.6,58+k*2,-72,2,70)},
+    {dur:6.5, text:'Its engines roar. The wheels leave the ground.', start(){ roar(6.5,.4); }, update:k=>{ takeoffPose(p,ease(k)*.85); setSky(.05+k*.15); },
+      cam:k=>{ const q=p.position; return look(-28,1.5,76,q.x,q.y+2.5,q.z); }},
+    {dur:5, clock:'9:30 PM', text:'The sun slips behind the mountains.', update:k=>{ takeoffPose(p,.85+k*.15); setSky(.2+ease(k)*.32); },
+      cam:k=>look(-30,16,74,-230,mix(14,6,k),-60), end(){ setSky(.52); scene.remove(p); }},
+  ]; },
+  lastflight(){ let p; const N=blueLights.length; return [
+    {dur:4.5, clock:'10:56 PM', text:'Flight 404 to Boise. The last flight of the night.', start(){ setSky(.6); setPower('on'); p=extraPlane('jumbo',0xffffff,0x1d4fa0); takeoffPose(p,0); p.userData.spot.intensity=3; },
+      cam:k=>look(mix(-50,-47,k),2.6,76.5,-72,4.5,70)},
+    {dur:7, text:'Everybody else at the airport is already home.', start(){ roar(7,.5); }, update:k=>{ takeoffPose(p,ease(k)*.9); setSky(.6+k*.12); },
+      cam:k=>{ const q=p.position; return look(-28,1.5,76,q.x,q.y+3,q.z); }},
+    {dur:3.5, text:'Then it was gone.', update:k=>{ takeoffPose(p,.9+k*.1); }, cam:k=>look(-6,1.2,62,120,30+k*8,70), end(){ scene.remove(p); }},
+    {dur:7, clock:'11:00 PM', text:'At eleven o\'clock, the airport shuts down for the night.', update:k=>{
+        setSky(.82+k*.18);
+        blueLights.forEach((b,i)=>{ const off=i<k*1.6*N; if(off&&b.visible){ b.visible=false; } });
+        lamps.forEach((l,i)=>{ if(k>.45+i*.08&&!l.off){ l.off=true; tone(70,.3,'square',.15,40); } });
+        if(k>.75&&power!=='off'){ setPower('off'); noiseBurst(.6,.4,200); tone(55,.8,'square',.2,30); } },
+      cam:k=>look(0,7-k*2,26,0,4,-45), end(){ setPower('off'); setSky(1); }},
+    {dur:3.5, text:'Everything goes dark.', cam:k=>look(0,5,26,0,4,-45)},
+    {dur:7, clock:'11:07 PM', text:'Then the planes woke up.', update:k=>{
+        const j=monsters.find(m=>m.key==='jumbo'), dd=monsters.find(m=>m.key==='dd');
+        if(k>.3&&j.state==='parked'){ j.state='patrol'; setLook(j); tone(40,3,'sawtooth',.35,30); noiseBurst(2.5,.4,120); }
+        if(k>.62&&dd.state==='parked'){ dd.state='sleep'; setLook(dd); dd.g.userData.eyeMat.color.setHex(EYE.chase); sting(); } },
+      cam:k=>{ const j=monsters.find(m=>m.key==='jumbo'), fx=Math.sin(j.yaw), fz=Math.cos(j.yaw), d=mix(34,20,ease(k));
+        return look(j.x+fx*d,3+k,j.z+fz*d,j.x+fx*12,4,j.z+fz*12); }},
+  ]; },
+  flares(){ return [
+    {dur:5, clock:'3:12 AM', text:'You strike the flares. They hiss to life, burning bright red.', start(){
+        for(const [x,z] of [[-3,69],[0,71.5],[3,69]]){ const l=new THREE.PointLight(0xff2a10,0,30,1.4); l.position.set(x,.6,z); scene.add(l); flareLights.push(l);
+          const f=new THREE.Mesh(new THREE.SphereGeometry(.18,8,6),new THREE.MeshBasicMaterial({color:0xff6a40,fog:false})); f.position.set(x,.2,z); scene.add(f); flareLights.push(f); }
+        noiseBurst(1.2,.5,3000); },
+      update:k=>{ for(const l of flareLights) if(l.isPointLight) l.intensity=2.4*Math.min(1,k*3)*(.85+Math.random()*.3); },
+      cam:k=>look(8,2.2,60,0,.5,70)},
+    {dur:5, text:'The planes shriek and back away from the light.', start(){ scream(); },
+      update:k=>{ for(const l of flareLights) if(l.isPointLight) l.intensity=2.4*(.85+Math.random()*.3);
+        for(const m of monsters){ if(m.state==='away') continue; const dx=m.x, dz=m.z-70, d=Math.hypot(dx,dz)||1; m.x+=dx/d*6*(1/60); m.z+=dz/d*6*(1/60); m.g.position.set(m.x,0,m.z); m.g.userData.eyeMat.color.setHex(Math.random()<.3?0x220000:EYE.chase); } },
+      cam:k=>look(0,9+k*4,58,0,2,20), end(){ for(const m of monsters) if(m.state!=='away') setLook(m); }},
+  ]; },
+  sunrise(){ return [
+    {dur:6.5, clock:'6:00 AM', text:'The sky over the mountains turns pink.', update:k=>{ setSky(.78-ease(k)*.5,{x:200,z:60}); },
+      cam:k=>look(30,24,-19.5,mix(120,200,k),mix(4,14,k),60)},
+    {dur:6.5, text:'One by one, the planes close their eyes.', update:k=>{
+        setSky(.28-k*.2,{x:200,z:60});
+        monsters.filter(m=>m.state!=='away').forEach((m,i,all)=>{ if(k>.2+i*(.6/all.length)&&m.state!=='parked'){ m.state='parked'; setLook(m); tone(90,.6,'sine',.2,45); if(m.audio&&AC) m.audio.g.gain.setTargetAtTime(0,AC.currentTime,.3); } }); },
+      cam:k=>{ const j=monsters.find(m=>m.key==='jumbo'&&m.state!=='away')||monsters.find(m=>m.z>-300); if(!j) return look(0,8,40,0,3,-45); return look(j.x+18,6,j.z+20,j.x,4,j.z); }, end(){ setSky(.08,{x:200,z:60}); setPower('on'); }},
+  ]; },
+};
+
+const CHAPTERS=[
+  { title:'8:00 PM', blurb:'The sun is setting. The planes are just planes. For now.', sky:0, power:'on', light:false,
+    intro:['Your aunt Rosa is the night controller at the airport. She works up in the control tower.',
+           'Your flight to Grandma\'s, RE-013, leaves at midnight. Until then, Rosa said you can help the ground crew.',
+           'The sun is going down. The planes are just planes. Nothing weird is going to happen tonight.'],
+    outro:['Rosa\'s voice crackles on your phone: "Kiddo? The power just went out all over the airport. Stay where you are, I\'m coming to..."','The radio goes quiet.',
+           'Out in the dark, something huge rolls forward all by itself. Its eyes are glowing.','You run to the shuttle bus on the runway, hide under a seat, and hold your breath until you fall asleep.'],
+    start:{x:4,z:-34,yaw:Math.PI}, battery:100, monsters:{jumbo:'parked',dd:'parked',regional:'away',redeye:'away'}, passes:[],
+    steps:[
+      {radio:['Hey kiddo! It\'s Aunt Rosa, up in the tower. Can you hear me on the radio app?','The ground crew dropped three suitcases off a baggage cart. Can you find them? Look for the orange lights.'],
+       goal:{type:'items',kind:'bag',n:3,spots:[[-28,38],[25,29],[-62,24]],label:'Find the 3 lost suitcases'}},
+      {radio:['You found all three! Bring them to the baggage carts by the big hangar.'],
+       goal:{type:'goto',x:-5.4,z:11,r:2.4,label:'Bring the suitcases to the baggage carts'}},
+      {cut:'depart1'},
+      {radio:['That was the Denver flight. Only one more plane leaves tonight before yours.','Can you check that the door at Gate 13 is shut? It\'s under the yellow sign on the terminal.'],
+       goal:{type:'goto',x:0,z:-41.6,r:2.6,label:'Check the door at Gate 13'}},
+      {radio:['Shut tight. Good job! The last flight is about to leave. Go watch it from the runway, it\'s the best view.'],
+       goal:{type:'goto',x:-8,z:58,r:3,label:'Watch the last flight from the runway'}},
+      {cut:'lastflight'},
+    ]},
+  { title:'LAYOVER', blurb:'Wake up on the runway. Find a way to the tower.',
+    intro:['You wake up on the shuttle bus. It\'s parked out on the runway, and it\'s almost midnight.',
+           'The planes are still awake. You can hear their engines breathing in the dark.',
+           'Then your phone buzzes. It\'s Rosa.'],
+    outro:['Rosa buzzes the tower door open and hugs you so hard you can\'t breathe.','"Okay," she says, looking at her radar. "Those planes are hunting. We need to get you on RE-013 and far away from here."'],
+    start:{x:0,z:68,yaw:0}, battery:35, monsters:{jumbo:'patrol',dd:'sleep',regional:'away',redeye:'away'}, passes:[[10,62],[-62,55]],
+    steps:[
+      {radio:['Kiddo! You\'re okay! I can see you from the tower!','Listen. Don\'t shout. Your flashlight is almost dead. There\'s a battery by the cargo containers. Go get it.'],
+       goal:{type:'goto',x:-20,z:30,r:1.8,label:'Grab the battery by the cargo containers'}},
+      {radio:['Good. Now stay calm. See that huge shape near the terminal? That is NOT a parked plane anymore.','I\'m calling it THE JUMBO. It can only see you within 25 feet, and it can hear you running. Keep your distance.','The gate agents dropped boarding passes all over the airport when the power went out. Find two. You\'ll need them.'],
+       goal:{type:'passes',n:2,label:'Find 2 boarding passes'}},
+      {radio:['You got them! Come to the control tower, the tall one with the green windows. I\'ll unlock the door.','And whatever you do... stay away from the purple one by the fence. It\'s sleeping. Let\'s keep it that way.'],
+       goal:{type:'goto',...TOWER,r:2.6,label:'Reach the control tower door'}},
+    ]},
+  { title:'NIGHT SHIFT', blurb:'Get the runway lights back on.', breakers:true,
+    intro:['The power is still out. With no runway lights, nothing can take off. Not even RE-013.','Rosa marks three breaker boxes on your phone.','"Flip all three," she says. "And stay where I can see you."'],
+    outro:['The runway lights blaze on, one row at a time.','Rosa smiles for the first time tonight. Then her radar beeps.','"There\'s a plane on approach," she whispers. "It isn\'t on my schedule."'],
+    start:{...TOWER,yaw:Math.PI}, battery:100, monsters:{jumbo:'patrol',dd:'sleep',regional:'away',redeye:'away'}, passes:[],
+    steps:[
+      {radio:['Three breaker boxes. I put a green light on each one. Walk up to a box and it will flip.','The Jumbo is still out there. Walk, don\'t run.'],
+       goal:{type:'breakers',points:[[-45,-3],[55,42],[-66,-34]],label:'Flip the breaker boxes'}},
+      {radio:['That\'s all three! The runway is lighting up. Get back to the tower, fast!'],
+       goal:{type:'goto',...TOWER,r:2.6,label:'Get back to the control tower'}},
+    ]},
+  { title:'FINAL BOARDING', blurb:'Three passes. One gate. No more waiting.', runway:true, regionalAt:2,
+    intro:['Flight RE-013 is waiting at Gate 13, engines humming. The pilot is ready.','But the gate needs three scanned boarding passes to open, and the wind blew the last ones across the field.','"I\'ll guide you," Rosa says. "Every step. I promise."'],
+    outro:['The gate slams shut behind you. You find seat 13A and buckle in.','RE-013 rolls toward the runway. The engines roar. You\'re going to make it.','Then the cabin lights turn red.','The plane stops. And from somewhere under your feet... something growls.'],
+    start:{...TOWER,yaw:Math.PI}, battery:100, monsters:{jumbo:'patrol',dd:'stalk',regional:'away',redeye:'away'}, passes:[[-62,55],[10,62],[66,-38]],
+    steps:[
+      {radio:['Three passes, three green lights. The Double-Decker is awake, so remember: look at it and it can\'t move.','Go. I\'m watching.'],
+       goal:{type:'passes',n:3,label:'Find 3 boarding passes'}},
+      {radio:['That\'s three! Gate 13 is open, under the green light at the terminal. RUN!'],
+       goal:{type:'gate',x:0,z:-42.2,r:2.6,label:'Board RE-013 through GATE 13'}},
+    ]},
+  { title:'WRONG PLANE', blurb:'RE-013 was never a normal plane.', runway:true,
+    intro:['RE-013 isn\'t taking you to Grandma\'s. RE-013 is one of THEM.','You pull the emergency handle and slide down onto the cold runway.','Behind you, the plane\'s windows glow red, one by one.'],
+    outro:['The flares hiss and burn bright red. The planes shriek and roll back into the dark.','"That bought us time," Rosa says. "But flares don\'t last forever."','"The sun comes up at six. If you can hold on until sunrise... I think they\'ll go back to sleep."'],
+    start:{x:-36,z:64,yaw:-Math.PI/2}, battery:80, monsters:{jumbo:'patrol',dd:'sleep',regional:'away',redeye:'patrol'}, place:{redeye:[-74,70,Math.PI/2]}, passes:[],
+    steps:[
+      {radio:['Kiddo, listen to me! That\'s THE RED-EYE. It hunts LIGHT.','Turn your flashlight OFF with F. In the dark it can barely see you. Now get to the big hangar on the left. GO!'],
+       goal:{type:'goto',x:-45,z:21.8,r:3,label:'Hide by the big hangar'}},
+      {radio:['You made it. Okay. I have an idea. Planes HATE bright light.','The ground crew left road flares out on the field. Find three of them. Keep your light off when the Red-Eye is close.'],
+       goal:{type:'items',kind:'flare',n:3,spots:[[-20,52],[40,58],[63,20]],label:'Find 3 road flares'}},
+      {radio:['Got them! Now light them in the middle of the runway. When they burn, the planes won\'t be able to see a thing.'],
+       goal:{type:'goto',x:0,z:70,r:3,label:'Light the flares on the runway'}},
+      {cut:'flares'},
+    ]},
+  { title:'SUNRISE', blurb:'Survive until 6:00 AM.', runway:true,
+    intro:['5:58 AM. The flares are almost out.','Every plane at the airport is awake now, and all of them are looking for you.','"Two minutes," Rosa says. "Just two more minutes. Keep moving and stay out of sight."'],
+    outro:[],
+    start:{x:0,z:66,yaw:0}, battery:100, monsters:{jumbo:'patrol',dd:'stalk',regional:'patrol',redeye:'patrol'}, passes:[],
+    steps:[
+      {radio:['Two minutes until the sun comes up. Don\'t stop moving!','The Red-Eye can see your flashlight. The Double-Decker freezes when you look at it. And the Regional is FAST.'],
+       goal:{type:'survive',secs:120,from:'5:58',label:'Survive until sunrise'}},
+      {cut:'sunrise'},
+    ]},
+];
+const EPILOGUE=['The sun climbs over the mountains. The engines go quiet.','In the daylight, they look like plain old airplanes again.','Rosa runs across the runway and hugs you. "Next time," she says, "you\'re taking the bus to Grandma\'s."','At 6:30, the first flight of the morning lands right on time. Its pilot waves at you.','Its eyes are closed.','For now.'];
+const PROG_KEY='redeye.story';
+const loadProg=()=>{
+  let p; try{ p=Object.assign({unlocked:1,done:[]},JSON.parse(localStorage.getItem(PROG_KEY)||'{}')); }catch(e){ p={unlocked:1,done:[]}; }
+  if(p.v!==2){ const old=p.unlocked>1||p.done.length; p={v:2,unlocked:old?Math.min(CHAPTERS.length,p.unlocked+1):1,done:p.done.map(i=>i+1)}; saveProg(p); }   // 8:00 PM was added before LAYOVER
+  return p;
+};
+function saveProg(p){ try{ localStorage.setItem(PROG_KEY,JSON.stringify(p)); }catch(e){} }
+
+// green "go here" beams
+const markers=[];
+function markerAt(i){
+  if(!markers[i]){ const g=new THREE.Group(); g.add(beam(0x33ff77,40));
+    const ring=new THREE.Mesh(new THREE.RingGeometry(1.1,1.4,32),new THREE.MeshBasicMaterial({color:0x33ff77,transparent:true,opacity:.6,side:THREE.DoubleSide,fog:false}));
+    ring.rotation.x=-Math.PI/2; ring.position.y=-1.15; g.add(ring); scene.add(g); markers[i]=g; }
+  return markers[i];
+}
+// breaker boxes (chapter 2)
+const breakers=[];
+function makeBreaker(x,z){
+  const g=new THREE.Group();
+  const post=new THREE.Mesh(new THREE.BoxGeometry(.15,1,.15),M.dark); post.position.y=.5; g.add(post);
+  const boxM=new THREE.Mesh(new THREE.BoxGeometry(.8,1,.35),M.metal); boxM.position.y=1.4; g.add(boxM);
+  const lightMat=new THREE.MeshBasicMaterial({color:0xff2200,fog:false});
+  const led=new THREE.Mesh(new THREE.SphereGeometry(.09,8,6),lightMat); led.position.set(0,1.75,.2); g.add(led);
+  g.position.set(x,0,z); scene.add(g);
+  return {g,x,z,lightMat,on:false};
+}
+
+const RADIO_WARN=['It sees you! Break its line of sight!','Get behind something, NOW!','Don\'t let it corner you! Keep moving!','It\'s hunting you. Hide!'];
+const Story={
+  ch:0, step:0, active:false, queue:[], cur:null, warnT:0, t0:0,
+  clear(){ this.active=false; this.queue=[]; this.cur=null; $('radio').classList.remove('on'); $('goal').classList.add('hidden');
+    for(const m of markers) m.visible=false; for(const b of breakers) b.g.visible=false; this.setRunway(false); this.items={}; this.surv=null; },
+  // set up a chapter and show its title card
+  load(ch){
+    initAudio(); stopMusic(); mode='story'; resetWorld(); this.ch=ch; this.step=0; this.active=true;
+    const c=CHAPTERS[ch];
+    for(const p of pickups) if(p.kind==='pass'&&!p.story&&!p.taken){ p.taken=true; scene.remove(p.g); }
+    for(const [x,z] of c.passes){ addPass(x,z); pickups[pickups.length-1].story=true; }
+    Object.assign(player,{x:c.start.x,z:c.start.z,yaw:c.start.yaw,battery:c.battery});
+    setSky(c.sky??1); setPower(c.power||'night'); if(c.light===false) player.light=false;
+    for(const m of monsters){ const want=c.monsters[m.key]; if(want==='away'){ sendAway(m); continue; } if(want){ m.state=want; setLook(m); }
+      const at=c.place&&c.place[m.key];
+      if(at){ m.x=at[0]; m.z=at[1]; m.yaw=at[2]; }
+      else if(m.state!=='away'&&m.z<-300){ let q; for(let i=0;i<60;i++){ q=randomOpenPoint(); if(Math.hypot(q.x-player.x,q.z-player.z)>45) break; } m.x=q.x; m.z=q.z; }   // was off the map
+      m.g.position.set(m.x,0,m.z); m.g.rotation.y=m.yaw; m.wp=randomOpenPoint();
+      if(m.state==='parked') continue;
+      // never start a chapter with a plane right next to you (mods can add planes anywhere)
+      if(m.state!=='away'&&!at&&Math.hypot(m.x-player.x,m.z-player.z)<35){ let q; for(let i=0;i<60;i++){ q=randomOpenPoint(); if(Math.hypot(q.x-player.x,q.z-player.z)>45) break; } m.x=q.x; m.z=q.z; m.g.position.set(m.x,0,m.z); } }
+    obj.style.opacity=0; objTimer=0;
+    if(c.runway) this.setRunway(true,1);
+    if(c.breakers){ if(!breakers.length) for(const [x,z] of c.steps[0].goal.points) breakers.push(makeBreaker(x,z));
+      for(const b of breakers){ b.on=false; b.lightMat.color.setHex(0xff2200); b.g.visible=true; } }
+    camera.position.set(player.x,1.7,player.z); camera.rotation.set(0,player.yaw,0);
+    $('passes').textContent=`CH ${ch+1} · ${c.title}`;
+    menu.classList.add('hidden'); hud.classList.add('hidden'); state='intro';
+    screen.innerHTML=`<div class="chapcard"><div class="kicker">STORY MODE · CHAPTER ${ch+1} OF ${CHAPTERS.length}</div><h2>${c.title}</h2>${c.intro.map(t=>`<p>${t}</p>`).join('')}</div><div class="go">[ CLICK TO BEGIN ]</div>`;
+    screen.classList.remove('hidden');
+    tone(70,2.5,'sawtooth',.12,55);
+  },
+  begin(){
+    startTime=performance.now(); startEpoch=Date.now(); this.t0=performance.now();
+    goPlay(); this.startStep(0); emit('start','story',this.ch+1);
+  },
+  startStep(i){
+    this.step=i; const st=CHAPTERS[this.ch].steps[i], g=st.goal||{};
+    if(st.cut){ $('goal').classList.add('hidden'); this.queue=[]; this.cur=null; const shots=CUTS[st.cut](); shots.name=st.cut;
+      Cut.play(shots,()=>{ this.done(); if(state==='cutscene') afterCut(); }); return; }
+    this.radio(st.radio);
+    if(g.type==='items'){ this.items[g.kind]=0; for(const [x,z] of g.spots) addItem(g.kind,x,z); }
+    if(g.type==='survive') this.surv={t:0};
+    if(g.type==='gate'){ doorMat.color.setHex(0x00ff55); beaconMat.color.setHex(0x00ff55); }
+    this.goalText();
+  },
+  goalText(){
+    const g=CHAPTERS[this.ch].steps[this.step].goal; if(!g) return; let txt=g.label;
+    if(g.type==='passes') txt+=` (${player.passes}/${g.n})`;
+    if(g.type==='breakers') txt+=` (${breakers.filter(b=>b.on).length}/${breakers.length})`;
+    if(g.type==='items') txt+=` (${this.items[g.kind]||0}/${g.n})`;
+    if(g.type==='survive'){ const left=Math.max(0,g.secs-(this.surv?this.surv.t:0)); txt+=` · ${Math.floor(left/60)}:${String(Math.ceil(left%60)%60).padStart(2,'0')} left`; }
+    $('gtext').textContent=txt; $('goal').classList.remove('hidden');
+  },
+  targets(){
+    const g=CHAPTERS[this.ch].steps[this.step].goal||{};
+    if(g.type==='goto'||g.type==='gate') return [{x:g.x,z:g.z}];
+    if(g.type==='passes') return pickups.filter(p=>p.story&&!p.taken).map(p=>({x:p.x,z:p.z}));
+    if(g.type==='breakers') return breakers.filter(b=>!b.on);
+    if(g.type==='items') return pickups.filter(p=>p.story&&!p.taken&&p.kind===g.kind).map(p=>({x:p.x,z:p.z}));
+    return [];
+  },
+  radio(lines){ for(const l of lines) this.queue.push(l); },
+  onPass(n){
+    const g=CHAPTERS[this.ch].steps[this.step].goal||{};
+    if(CHAPTERS[this.ch].regionalAt===n){ landRegional(); this.radio(['Wait... I\'ve got something on approach. It\'s THE REGIONAL. Small and fast. Do NOT let it see you.']); }
+    else say(`🎫 Boarding pass ${n}`,2.5);
+    if(g.type==='passes'&&n>=g.n) this.done(); else this.goalText();
+  },
+  onItem(kind){
+    const g=CHAPTERS[this.ch].steps[this.step].goal||{};
+    this.items[kind]=(this.items[kind]||0)+1;
+    say(kind==='bag'?`🧳 Suitcase ${this.items[kind]}`:`🔥 Road flare ${this.items[kind]}`,2.5);
+    if(g.type==='items'&&g.kind===kind&&this.items[kind]>=g.n) this.done(); else this.goalText();
+  },
+  done(){
+    const steps=CHAPTERS[this.ch].steps;
+    if(this.step+1<steps.length){ chime(); this.startStep(this.step+1); return; }
+    // chapter complete
+    state='won'; const secs=((performance.now()-this.t0)/1000)|0; emit('chapter',this.ch+1,secs);
+    const prog=loadProg(); prog.unlocked=Math.max(prog.unlocked,Math.min(CHAPTERS.length,this.ch+2)); if(!prog.done.includes(this.ch)) prog.done.push(this.ch); saveProg(prog);
+    for(const x of monsters) if(x.audio) x.audio.g.gain.setTargetAtTime(0,AC.currentTime,.3);
+    chime(); tone(523,.6,'triangle',.22,null,.3); tone(659,.6,'triangle',.22,null,.5); tone(784,1,'triangle',.22,null,.7);
+    const last=this.ch===CHAPTERS.length-1;
+    if(last) endScreen(`<div class="chapcard"><div class="kicker">STORY MODE · THE END</div><h2 style="color:#ffcf8a;text-shadow:0 0 16px #f80">GOOD MORNING ☀</h2>${EPILOGUE.map(t=>`<p>${t}</p>`).join('')}<p style="text-align:center;color:#888">Chapter time ${fmtTime(secs)} · Thanks for playing!</p></div>`+overlayBtns([['menu','MAIN MENU',1]]));
+    else endScreen(`<div class="chapcard"><div class="kicker">CHAPTER ${this.ch+1} COMPLETE · ${fmtTime(secs)}</div><h2 style="color:#4f8;text-shadow:0 0 16px #0f6">${CHAPTERS[this.ch].title}</h2>${CHAPTERS[this.ch].outro.map(t=>`<p>${t}</p>`).join('')}</div>`+overlayBtns([['next',`CHAPTER ${this.ch+2} ›`,1],['menu','MAIN MENU']]));
+  },
+  next(){ if(this.ch+1<CHAPTERS.length) this.load(this.ch+1); else showMenu('story'); },
+  items:{}, surv:null,
+  setRunway(on,level=1){
+    for(const b of blueLights) b.material=on?M.edgeOn:M.edgeBlue;
+    for(const l of lamps) l.steady=on&&level>0;
+  },
+  update(dt){
+    if(!this.active) return;
+    const g=CHAPTERS[this.ch].steps[this.step].goal||{};
+    // survive until sunrise: the sky slowly brightens
+    if(g.type==='survive'&&this.surv){ const s=this.surv, half=s.t<g.secs/2; s.t+=dt; setSky(1-.22*(s.t/g.secs),{x:200,z:60});
+      if(half&&s.t>=g.secs/2) this.radio(['One minute! The sky is getting lighter. Keep going!']);
+      if(s.t>=g.secs-10&&!s.warned){ s.warned=true; this.radio(['Ten seconds! I can see the sun!']); }
+      s.tick=(s.tick||0)-dt; if(s.tick<=0){ s.tick=1; this.goalText(); }
+      if(s.t>=g.secs){ this.surv=null; this.done(); return; } }
+    // radio
+    if(!this.cur&&this.queue.length){ this.cur={text:this.queue.shift(),t:0}; $('radio').classList.add('on'); noiseBurst(.18,.12,2600); tone(1250,.05,'square',.04); }
+    if(this.cur){ const c=this.cur; c.t+=dt; const n=Math.min(c.text.length,Math.floor(c.t*45)); $('rtext').textContent=c.text.slice(0,n);
+      if(c.t>c.text.length/45+2.4+c.text.length*.025){ this.cur=null; if(!this.queue.length) $('radio').classList.remove('on'); } }
+    // warnings when something hunts you
+    this.warnT-=dt;
+    if(this.warnT<=0&&!this.cur&&!this.queue.length){
+      if(monsters.some(m=>m.state==='chase')){ this.radio([RADIO_WARN[Math.random()*RADIO_WARN.length|0]]); this.warnT=22; }
+      else { const dd=monsters.find(m=>m.key==='dd'); if(dd&&dd.state==='stalk'&&dd.moving&&Math.hypot(dd.x-player.x,dd.z-player.z)<22){ this.radio(['The Double-Decker is moving! Turn around and LOOK at it!']); this.warnT=22; } }
+    }
+    // markers + arrow to the nearest target
+    const ts=this.targets(); let best=null, bd=1e9;
+    for(let i=0;i<Math.max(ts.length,markers.length);i++){ if(i<ts.length){ const m=markerAt(i); m.visible=true; m.position.set(ts[i].x,1.2,ts[i].z); } else if(markers[i]) markers[i].visible=false; }
+    for(const t of ts){ const d=Math.hypot(t.x-player.x,t.z-player.z); if(d<bd){ bd=d; best=t; } }
+    if(best){ const dx=best.x-player.x, dz=best.z-player.z, s=Math.sin(player.yaw), c=Math.cos(player.yaw);
+      const rel=Math.atan2(dx*c-dz*s, -dx*s-dz*c); $('garrow').style.transform=`rotate(${rel}rad)`; $('gdist').textContent=`${Math.round(bd/0.3048)} ft`; }
+    // goals
+    if((g.type==='goto'||g.type==='gate')&&Math.hypot(player.x-g.x,player.z-g.z)<g.r) this.done();
+    if(g.type==='breakers'){
+      for(const b of breakers) if(!b.on&&Math.hypot(player.x-b.x,player.z-b.z)<1.9){
+        b.on=true; b.lightMat.color.setHex(0x22ff55); tone(140,.25,'square',.25,70); noiseBurst(.25,.3,400); say('⚡ Breaker flipped',2.5);
+        const n=breakers.filter(x=>x.on).length;
+        if(n===1){ wakeDD(); this.radio(['...did you hear that? The radar just lit up by the fence.','The Double-Decker woke up. It only moves when you are NOT looking at it. Keep your eyes on it and back away.']); }
+        if(n===breakers.length){ this.setRunway(true,1); this.done(); } else this.goalText();
+      }
+    }
+  },
+};
+M.edgeOn=new THREE.MeshBasicMaterial({color:0x6aa8ff,fog:false});
+function renderChapters(){
+  const prog=loadProg();
+  $('chapList').innerHTML=CHAPTERS.map((c,i)=>{ const locked=i>=prog.unlocked, done=prog.done.includes(i);
+    return `<button class="chap" data-ch="${i}" ${locked?'disabled':''}><span class="num">${i+1}</span><span><b>${c.title}</b><span>${locked?'Finish chapter '+i+' to unlock':c.blurb}</span></span><i class="${done?'done':''}">${locked?'🔒 LOCKED':done?'✔ DONE':'▶ PLAY'}</i></button>`; }).join('');
+}
+$('chapList').addEventListener('click',e=>{ const b=e.target.closest('[data-ch]'); if(!b||b.disabled) return; click(); Story.load(+b.dataset.ch); });
+
+// ---------- mod API (see MODDING.md) ----------
+const MOD_EVENTS={};
+function emit(name,...args){ for(const fn of (MOD_EVENTS[name]||[])){ try{ fn(...args); }catch(err){ console.error('[RED-EYE mod]',err); } } }
+window.REDEYE={
+  version:1, THREE, scene, camera, renderer, torch, moon, player, keys, monsters, pickups, TYPES, EYE, colliders, M,
+  spawn, setLook, sendAway, wakeDD, landRegional, addPass, addBattery, randomOpenPoint, say, tone, box, flat,
+  get state(){ return state; }, set state(v){ state=v; },
+  get mode(){ return mode; }, get chapter(){ return mode==='story'?Story.ch+1:0; }, settings:S,
+  play(m='classic',ch=1){ if(m==='story') Story.load(clamp((ch|0)-1,0,CHAPTERS.length-1)); else startClassic(); },
+  menu:()=>showMenu(), radio:text=>Story.radio([String(text)]), storyTargets:()=>Story.active?Story.targets():[],
+  on(name,fn){ (MOD_EVENTS[name]=MOD_EVENTS[name]||[]).push(fn); },
+  emit,
+};
+REDEYE.on('modsloaded',names=>{ modsSeen=names||[]; modsLine(); if(menuPage==='mods') renderMods(); });
+
+// ---------- loop ----------
+// ---------- Discord profile card (only when started with start.command) ----------
+let startEpoch=0, lastPres='', lastSent=0;
+function presence(){
+  const bridge=window.redeyeDiscord; // set by the desktop app
+  if(!bridge&&location.protocol==='file:') return;
+  let p;
+  if(state==='title') p={details:'In the main menu',state:'Working up the courage to board 😱',small:'flashlight',smallText:'Not scared. Probably.'};
+  else if(mode==='story'&&(state==='play'||state==='paused'||state==='intro')){
+    const hunter=monsters.find(m=>m.state==='chase');
+    p={details:`📖 Story · Ch ${Story.ch+1}: ${CHAPTERS[Story.ch].title}`, state: state==='paused'?'⏸ Hiding (paused)':hunter?`🔴 Hunted by ${hunter.t.name}`:'🎯 '+$('gtext').textContent,
+       small: hunter?hunter.key:'flashlight', smallText: hunter?hunter.t.name:'Rosa is on the radio', start:startEpoch};
+  }
+  else if(mode==='story'&&state==='won') p={details:`📖 Story · Ch ${Story.ch+1} complete!`,state:CHAPTERS[Story.ch].title,small:'gate',smallText:'Story Mode'};
+  else if(state==='play'||state==='paused'){
+    const hunter=monsters.find(m=>m.state==='chase'), dd=monsters.find(m=>m.key==='dd'), ddOn=dd.state==='stalk';
+    p={details:`🎫 ${player.passes}/5 boarding passes`+(player.passes>=5?' · RUN to Gate 13!':''),
+       state: state==='paused'?'⏸ Hiding (paused)':hunter?`🔴 Hunted by ${hunter.t.name}`:(ddOn&&dd.moving)?'👁 Something BIG is moving...':'🔦 Sneaking around the airport',
+       small: hunter?hunter.key:ddOn?'dd':'flashlight', smallText: hunter?hunter.t.name:ddOn?'THE DOUBLE-DECKER is awake':`Flashlight ${Math.round(player.battery)}%`, start:startEpoch};
+  }
+  else if(state==='dead'&&deathCam) p={details:'💀 Got caught at the airport',state:deathCam.m.t.death,small:deathCam.m.key,smallText:deathCam.m.t.name};
+  else if(state==='won') p={details:'✈️ ESCAPED through Gate 13!',state:'Made the flight with all 5 passes',small:'gate',smallText:'Survived the night'};
+  if(!p) return;
+  const body=JSON.stringify(p);
+  if(body===lastPres&&Date.now()-lastSent<15000) return;
+  lastPres=body; lastSent=Date.now();
+  if(bridge) bridge.set(p); else fetch('/presence',{method:'POST',headers:{'Content-Type':'application/json'},body}).catch(()=>{});
+}
+setInterval(presence,4000); setTimeout(presence,500);
+
+const clock=new THREE.Clock();
+camera.position.set(0,1.7,68);
+function frame(){
+  requestAnimationFrame(frame);
+  const dt=Math.min(clock.getDelta(),0.05), t=clock.elapsedTime;
+  // ambient flicker
+  if(power==='night') for(const w of windows) if(Math.random()<.02) w.emissiveIntensity=Math.random()<.5?0:rand(.3,.9);
+  if(markers.length) for(const m of markers) if(m.visible) m.children[0].material.opacity=.22+Math.sin(t*4)*.1;
+  if(AC&&music) musicTick();
+  for(const l of lamps){ if(l.off){ l.pl.intensity=0; l.head.visible=false; continue; } if(l.steady){ l.pl.intensity=l.base; l.head.visible=true; continue; } if(Math.random()<.03){ const on=Math.random()<.75; l.pl.intensity=on?l.base:0; l.head.visible=on; } }
+  if(player.passes>=5) beacon.scale.setScalar(1+Math.sin(t*5)*0.25);
+  if(state==='play'){
+    updatePlayer(dt); updatePickups(dt,t); updateMonsters(dt); checkWin(); Story.update(dt); emit('frame',dt,t);
+    if(objTimer>0){ objTimer-=dt; if(objTimer<=0) obj.style.opacity=0; }
+  } else if(state==='cutscene'){ Cut.update(dt); }
+  else if(state==='dead'&&deathCam){ updateDeath(dt); }
+  else if(state==='title'){ camera.position.set(Math.sin(t*.05)*30,6,40+Math.cos(t*.05)*10); camera.lookAt(-30,3,-15); }
+  renderer.render(scene,camera);
+}
+frame();
+// boot into the main menu
+applySettings();
+try{ initAudio(); }catch(e){}
+showMenu();
+</script>
+</body>
+</html>
