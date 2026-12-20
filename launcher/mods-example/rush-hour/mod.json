@@ -1,8 +1,8 @@
 {
   "name": "Rush Hour",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "author": "Intermountain Games",
-  "description": "Example mod: an extra Jumbo is on the apron and every plane is a little faster.",
+  "description": "Example mod: every plane is a little faster and a second Jumbo joins each night.",
   "game": "red-eye",
   "main": "mod.js"
 }

@@ -1,4 +1,4 @@
-// Rush Hour: an example RED-EYE mod. Open MODDING.md (in the mods folder) to learn what you can change.
+// Rush Hour: an example RED-EYE mod. Read "How to make mods" in RED-EYE's Mods menu to learn what you can change.
 
 // 1) Make every plane 20% faster
 for (const key in REDEYE.TYPES) {
@@ -7,16 +7,14 @@ for (const key in REDEYE.TYPES) {
   if (t.chase) t.chase *= 1.2;
 }
 
-// 2) Add a second Jumbo when the run starts (only once; "Try again" puts it back at its start spot)
-let added = false;
+// 2) Add a second Jumbo every night (only works when you're solo or the host)
 REDEYE.on('start', () => {
-  if (added) return;
-  added = true;
-  REDEYE.spawn('jumbo', 40, -10);
+  const p = REDEYE.randomOpenPoint();
+  REDEYE.spawn('jumbo', p.x, p.z);
   REDEYE.say('🚦 RUSH HOUR: a second Jumbo is taxiing around!', 6);
 });
 
-// 3) Cheer when you grab a boarding pass
-REDEYE.on('pickup', kind => {
-  if (kind === 'pass') REDEYE.tone(1200, 0.15, 'square', 0.1);
+// 3) Cheer when someone flips a breaker
+REDEYE.on('event', ev => {
+  if (ev.e === 'breaker') REDEYE.tone(1200, 0.15, 'square', 0.1);
 });

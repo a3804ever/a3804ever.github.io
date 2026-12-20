@@ -1,13 +1,6 @@
-# Making RED-EYE mods
+# Making RED-EYE mods (RED-EYE 2)
 
-A mod is a folder with two files inside the RED-EYE mods folder. In the Intermountain Launcher, open RED-EYE → **Mods** → **Open mods folder**.
-
-```
-mods/red-eye/
-  my-cool-mod/
-    mod.json     ← name and info
-    mod.js       ← the code
-```
+A mod is a `mod.json` file and a `mod.js` file. In the Intermountain app, open RED-EYE → **Mods** → **Add mod files** and pick both files together (hold Shift or Ctrl/Cmd).
 
 ## mod.json
 
@@ -24,62 +17,59 @@ mods/red-eye/
 
 ## mod.js
 
-Your code runs when the game opens, before you click to board. Everything is on the `REDEYE` object.
+Your code runs when the game opens. Everything is on the `REDEYE` object (`REDEYE.version` is `2`).
+
+**Playing online:** the host's computer runs the monsters, so the host's mods change the monsters for everyone. Your own mods can still show messages and sounds on your screen.
 
 ### Change the planes
-`REDEYE.TYPES` has `jumbo`, `regional` and `dd`. Useful numbers:
+`REDEYE.TYPES` has `jumbo`, `regional`, `dd` (the Double-Decker) and `redeye` (THE RED-EYE). Useful numbers:
 
 | Field | What it is |
 |---|---|
 | `patrol` | walking speed (meters per second) |
-| `chase` | speed while hunting you |
+| `chase` | speed while hunting someone |
 | `turn` | how fast it turns |
-| `sight` | how far it can see you, in meters (7.6 m = 25 ft) |
-| `hearRun` / `hearWalk` | how close it hears you running / walking |
+| `sight` | how far it can see you, in meters |
+| `lightSight` | THE RED-EYE only: how far it sees a flashlight |
+| `hearRun` / `hearWalk` | how close it hears you running / walking (crouching is silent) |
 | `lose` | seconds before it gives up looking |
-| `hull`, `stripe` | colors, like `0xff0000` |
-| `name`, `death` | the name and the "you got caught" message |
+| `hull`, `stripe` | colors, like `0xff0000` (planes spawned after the change) |
+| `name`, `death` | its name and the "you got caught" message |
 
 ```js
 REDEYE.TYPES.jumbo.chase = 9;          // a much faster Jumbo
-REDEYE.TYPES.regional.sight = 15;      // the Regional sees twice as far
-REDEYE.TYPES.jumbo.death = 'BONK.';    // new game-over message
+REDEYE.TYPES.regional.sight = 30;      // the Regional sees twice as far
+REDEYE.TYPES.jumbo.death = 'BONK';     // new message when it catches you
 ```
-Change colors and names before the planes are drawn, so put those at the top of `mod.js`. Colors only affect planes you spawn yourself.
 
-### Spawn things
+### Spawn things (solo, or when you're the host)
 ```js
-REDEYE.spawn('jumbo', x, z);           // add a plane (x/z go from about -70 to 70)
-REDEYE.addPass(x, z);                  // add a boarding pass
-REDEYE.addBattery(x, z);               // add a battery
+REDEYE.spawn('jumbo', x, z);           // add a plane (x from -110 to 110, z from -84 to 84)
+REDEYE.addBattery(x, z);               // add a flashlight battery
 REDEYE.randomOpenPoint();              // a random empty spot: {x, z}
 ```
 
 ### React to the game
 ```js
-REDEYE.on('start',   (mode, chapter) => {});  // a run began: mode is 'classic' or 'story'
-REDEYE.on('restart', ()        => {});  // "try again" in OG RED-EYE
+REDEYE.on('start',   (mode, players) => {});  // a night began (host or solo only): mode is 'coop', players is how many
+REDEYE.on('restart', ()        => {});  // any new night (everyone)
 REDEYE.on('frame',   (dt, t)   => {});  // every frame while playing
-REDEYE.on('pickup',  (kind)    => {});  // 'pass', 'battery', 'bag' (suitcase) or 'flare'
-REDEYE.on('caught',  (planeKey)=> {});  // a plane got you
-REDEYE.on('win',     (seconds) => {});  // you escaped in OG RED-EYE
-REDEYE.on('chapter', (num, seconds) => {});  // you finished a Story Mode chapter
+REDEYE.on('pickup',  (kind)    => {});  // 'breaker', 'fuel', 'fueldone', 'card' or 'battery' (host or solo)
+REDEYE.on('caught',  (planeKey, wasMe) => {});  // a plane caught someone
+REDEYE.on('event',   (ev)      => {});  // anything that happened: ev.e is 'power', 'redeye', 'ready', 'down', 'revive', 'board', 'landed'…
+REDEYE.on('win',     (seconds) => {});  // the plane took off
+REDEYE.on('lose',    (seconds) => {});  // everyone was caught, or the sun came up
 REDEYE.on('modsloaded', (names) => {});  // every mod finished loading
-REDEYE.on('cutscene', (name)    => {});  // a Story Mode cutscene started: 'depart1', 'lastflight', 'flares' or 'sunrise'
 ```
 
 ### Other handy things
 - `REDEYE.say('text', seconds)` shows a message at the bottom of the screen.
-- `REDEYE.radio('text')` makes Rosa say something over the radio.
-- `REDEYE.mode` is `'classic'` or `'story'`, and `REDEYE.chapter` is the Story Mode chapter (1 to 6: 8:00 PM, Layover, Night Shift, Final Boarding, Wrong Plane, Sunrise). The planes are `jumbo`, `regional`, `dd` and `redeye` (THE RED-EYE, which spots your flashlight from far away).
-- `REDEYE.play('classic')` or `REDEYE.play('story', 2)` starts a game. `REDEYE.menu()` goes back to the main menu.
-- `REDEYE.settings` holds the player's settings (volume, mouse sensitivity, field of view...). Read them, but don't change them.
 - `REDEYE.tone(freq, seconds, 'sine', volume)` plays a beep.
-- `REDEYE.player` holds `x`, `z`, `stamina`, `battery`, `passes` and `light`.
-- `REDEYE.monsters` is the list of planes. Each one has `x`, `z`, `state` and `key`.
+- `REDEYE.player` holds your `x`, `z`, `stamina`, `battery`, `light`, `down` and `carrying`.
+- `REDEYE.players` is everyone in the night. `REDEYE.monsters` is the list of planes (`x`, `z`, `state`, `key`).
+- `REDEYE.isHost` is true when your computer runs the monsters. `REDEYE.online` is true in an online game.
+- `REDEYE.play()` starts a solo night. `REDEYE.menu()` goes back to the main menu.
+- `REDEYE.settings` holds the player's settings. Read them, but don't change them.
 - `REDEYE.scene`, `REDEYE.camera` and `REDEYE.THREE` give full Three.js access, for building new things.
 
-## Tips
-- Turn mods on and off in the launcher, or from **MODS** in RED-EYE's main menu. Changes start working after RED-EYE restarts (the Mods menu has a **Restart now** button).
-- If a mod breaks, the game keeps running. Your mod just stops.
-- Only use mods from people you trust. A mod is code.
+Mods from RED-EYE 1 that used boarding passes (`addPass`, `'pass'`) still load, but those parts don't do anything anymore.
