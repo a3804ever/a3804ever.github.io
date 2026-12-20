@@ -167,6 +167,28 @@ kbd{font:500 .82em var(--mono);background:#ffffff12;border:1px solid #ffffff30;b
 .os.soon{display:flex;flex-direction:column;justify-content:center;gap:.6rem;background:var(--panel-2)}
 .os.soon p{margin:0;color:var(--muted)}
 .dl{margin-top:auto;padding-top:1.2rem}
+.facts{list-style:none;margin:1rem 0 0;padding:0;display:grid;gap:.8rem}
+.facts li{position:relative;padding-left:1.5rem;color:#d1d6e8}
+.facts li::before{content:"";position:absolute;left:.2rem;top:.62em;width:.45rem;height:.45rem;border-radius:2px;background:var(--accent);transform:rotate(45deg)}
+.navcta{padding:.42rem .9rem;font-size:.85rem;white-space:nowrap}
+@media (max-width:640px){.navcta{display:none}}
+.getapp .os:first-child{border-color:#ffb34766;background:linear-gradient(160deg,#ffb34714,transparent 55%),var(--panel)}
+.footlinks{display:flex;flex-wrap:wrap;gap:1.2rem}
+.footlinks a{text-decoration:none}.footlinks a:hover{color:var(--fg)}
+.auth .tabs{display:flex;gap:.3rem;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.25rem;margin:0 0 1rem}
+.auth .tabs button{flex:1;border:0;background:none;color:var(--muted);font:600 .88rem var(--body);padding:.5rem;border-radius:7px;cursor:pointer}
+.auth .tabs button.on{background:var(--panel-2);color:var(--fg)}
+.auth .ok{color:#7fe3a2;font-size:.88rem;margin:.7rem 0 0}
+.auth .hint{font-size:.75rem;color:var(--muted);margin:.25rem 0 0}
+.auth .check{display:flex;gap:.55rem;align-items:flex-start;font-size:.85rem;color:#c9cfe3;margin:.9rem 0 0}
+.auth .check input{width:auto;margin-top:.2rem;accent-color:var(--accent)}
+.auth input.code{font:600 1.5rem var(--mono);letter-spacing:.4em;text-align:center}
+.auth .links2{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem;margin-top:.9rem;font-size:.82rem}
+.auth .links2 button{border:0;background:none;padding:0;color:var(--accent);font:inherit;cursor:pointer}
+.auth .links2 button:hover{text-decoration:underline}
+.auth .row .btn:disabled{opacity:.55;cursor:default}
+.auth .btn.ghost{background:none;color:var(--fg)}
+@media (max-width:500px){.brand{font-size:.88rem;gap:.45rem}.brand svg{width:24px;height:24px}.nav-right{gap:.6rem;min-width:0}.signin{padding:.35rem .7rem;font-size:.8rem;max-width:44vw;overflow:hidden;text-overflow:ellipsis}}
 .dlbtns{display:flex;flex-wrap:wrap;gap:.6rem}
 [hidden]{display:none!important}
 .trust{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem;margin-top:1.25rem}
@@ -220,7 +242,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
       <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#ffb347"/><path d="M4 25 L12 13 L16 18 L21 9 L28 25Z" fill="#2a1600"/><path d="M21 9 L23.6 13.4 L21.6 12.6 L19.6 13.8Z" fill="#ffb347"/></svg>
       Intermountain Games
     </a>
-    <div class="nav-right"><div class="links"><a href="#games">Games</a><a href="#studio">Studio</a><a href="#launcher">Launcher</a><a class="hide-sm" href="#about">About</a></div><button class="signin" id="signinBtn" type="button">Sign in</button></div>
+    <div class="nav-right"><div class="links"><a href="#games">Games</a><a href="#studio">Studio</a><a href="#launcher">The app</a><a class="hide-sm" href="#about">About</a></div><button class="signin" id="signinBtn" type="button">Sign in</button><a class="btn primary navcta" href="#launcher">Get the app</a></div>
   </div>
 </nav>
 
@@ -229,7 +251,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
   <div class="wrap">
     <div class="eyebrow">Independent studio · Salt Lake City, Utah</div>
     <h1>Games made under the <em>Wasatch</em>.</h1>
-    <p class="lede">Intermountain Games makes original 3D games. Our first, RED-EYE, is a first-person horror game set in a dark airport. Get it on the Intermountain Launcher.</p>
+    <p class="lede">Intermountain Games makes original 3D games. Our first, RED-EYE, is a first-person horror game set in a dark airport. Play it in the free Intermountain app.</p>
     <a class="release" href="#red-eye"><span class="rl-game">RED-EYE</span><span class="rl-text">Releasing on Mac, Windows &amp; Chromebook</span><span class="rl-date">Jan 5, 2027</span></a>
     <div class="ctas">
       <a class="btn primary" href="#launcher">Get the app</a>
@@ -249,7 +271,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
     <div class="wrap">
       <div class="head">
         <div><div class="eyebrow">Our games</div><h2>The library</h2></div>
-        <p>Our games install and launch from the Intermountain Launcher.</p>
+        <p>Get and play our games in the Intermountain app.</p>
       </div>
       <div class="grid">
         <article class="card wide">
@@ -272,7 +294,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
           <div class="body">
             <div class="eyebrow">In development</div>
             <h3>More games are on the way</h3>
-            <p>New Intermountain games will show up in your Launcher library as soon as they're ready.</p>
+            <p>New Intermountain games will show up in the app's Store as soon as they're ready.</p>
           </div>
         </article>
       </div>
@@ -292,9 +314,9 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
           <div><dt>Genre</dt><dd>First-person horror</dd></div>
           <div><dt>Release date</dt><dd>January 5, 2027</dd></div>
           <div><dt>Platforms</dt><dd>Mac, Windows &amp; Chromebook</dd></div>
-          <div><dt>Get it on</dt><dd>Intermountain Launcher</dd></div>
+          <div><dt>Play it in</dt><dd>The Intermountain app</dd></div>
           <div><dt>Session length</dt><dd>10 to 20 minutes</dd></div>
-          <div><dt>Extras</dt><dd>Mod support · Discord status</dd></div>
+          <div><dt>Extras</dt><dd>Mod support · Cloud saves</dd></div>
         </dl>
       </div>
     </div>
@@ -315,7 +337,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
           <div><dt>Story</dt><dd>5 chapters, based on real events</dd></div>
           <div><dt>Online</dt><dd>Battle Road with up to 8 friends</dd></div>
           <div><dt>Combat</dt><dd>Blocky and bloodless: hearts, knockback, ragdolls</dd></div>
-          <div><dt>Get it on</dt><dd>Intermountain Launcher</dd></div>
+          <div><dt>Play it in</dt><dd>The Intermountain app</dd></div>
         </dl>
       </div>
     </div>
@@ -326,7 +348,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
       <div>
         <span class="devtag">⭐ Developer profile</span>
         <h2>INTERMOUNTAIN STUDIO</h2>
-        <p>Make your own games. Studio is a game maker inside the Intermountain Launcher: paint a world with tiles, add some code, press Play, and share what you made.</p>
+        <p>Make your own games. Studio is a game maker inside the Intermountain app: paint a world with tiles, add some code, press Play, and share what you made.</p>
         <ul class="flist">
           <li><span>🧱</span><span><b>Level editor.</b> 20 tiles: ground, ice, jump-through clouds, spikes, lava, coins, gems, springs, checkpoints, walking and flying enemies, and a goal flag.</span></li>
           <li><span>&lt;/&gt;</span><span><b>Code in 3 languages.</b> <b>INTERCODE</b> is our own easy, English-like language for beginners. Real <b>JavaScript</b> is there for pros, and <b>HTML</b> lets you design your own on-screen display. Add double jumps, timers, secret doors or coin rain. Comes with examples and a help guide for each.</span></li>
@@ -338,7 +360,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
   <span class="k">if</span> <span class="g">coins left</span> <span class="k">is</span> <span class="n">0</span>
     say <span class="s">"The goal is open! 🏁"</span>
     place goal <span class="k">at</span> <span class="n">80</span>, <span class="n">15</span></div>
-        <p style="margin-top:1.2rem;color:var(--muted);font-size:.92rem">Studio comes with a Developer profile. Buying one is coming soon. Have a Dev code? Redeem it in the Launcher.</p>
+        <p style="margin-top:1.2rem;color:var(--muted);font-size:.92rem">Studio comes with a Developer profile. Buying one is coming soon. Have a Dev code? Redeem it in the app.</p>
       </div>
       <div class="feat-art"><img src="art/studio.png" alt="A level being built in INTERMOUNTAIN STUDIO" width="1024" height="1024" loading="lazy"></div>
     </div>
@@ -358,8 +380,8 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
         <p>Install the Intermountain app once, right from your browser. Then get, update and play Intermountain games from your library. Free, with no downloads and no security warnings.</p>
       </div>
 
-      <div class="mock" aria-label="Preview of the Intermountain Launcher" role="img">
-        <div class="mock-bar"><i></i><i></i><i></i><span>Intermountain Launcher</span></div>
+      <div class="mock" aria-label="Preview of the Intermountain app" role="img">
+        <div class="mock-bar"><i></i><i></i><i></i><span>Intermountain</span></div>
         <div class="mock-body">
           <div class="mock-side">
             <b>Library</b>
@@ -373,10 +395,10 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
       </div>
 
       <ul class="perks">
-        <li><b>Your library</b><span>See your games in one place. Pick a game, press Install, and the Launcher does the rest.</span></li>
+        <li><b>Your library</b><span>See your games in one place. Pick a game, press Install, and the app does the rest.</span></li>
         <li><b>Cloud saves</b><span>Sign in with your free Intermountain account and your progress, settings and unlocks follow you to any computer.</span></li>
-        <li><b>Friends &amp; chat</b><span>Add friends you know by username and chat with them right in the Launcher. Built-in safety filters, Block and Report.</span></li>
-        <li><b>Automatic updates</b><span>The Launcher and your games update themselves, so you always play the newest version.</span></li>
+        <li><b>Friends &amp; chat</b><span>Add friends you know by username and chat with them right in the app. Built-in safety filters, Block and Report.</span></li>
+        <li><b>Automatic updates</b><span>The app and your games update themselves, so you always play the newest version.</span></li>
         <li><b>Mods</b><span>Turn RED-EYE mods on and off with one switch, or make your own.</span></li>
         <li><b>Notifications</b><span>Get a heads-up when a friend messages you or sends a friend request while the app is open.</span></li>
       </ul>
@@ -395,11 +417,12 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
         </div>
         <div class="os">
           <h3>Good to know</h3>
-          <ul class="steps">
-            <li><span>Games play inside the app, not in a browser tab.</span></li>
-            <li><span>Installed games work offline. Signing in, the Store and chat need the internet.</span></li>
-            <li><span>Use a keyboard and mouse. Firefox can't install apps, so use Chrome, Edge or Safari.</span></li>
-            <li><span>RED-EYE comes out <b>January 5, 2027</b>. Install the app now to see the countdown.</span></li>
+          <ul class="facts">
+            <li>Games play inside the app, not in a browser tab.</li>
+            <li>Installed games work offline. Signing in, the Store and chat need the internet.</li>
+            <li>Use a keyboard and mouse. Firefox can't install apps, so use Chrome, Edge or Safari.</li>
+            <li>School Chromebooks may block installing apps. If yours does, use a computer at home.</li>
+            <li>RED-EYE comes out <b>January 5, 2027</b>. Install the app now to see the countdown.</li>
           </ul>
         </div>
       </div>
@@ -438,11 +461,11 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
       <div class="trust">
         <div id="privacy">
           <h3>Your privacy</h3>
-          <p>You need a free Intermountain account to play. We only keep your email, your username and your game saves (like Story Mode progress, play time and unlocks), so your progress follows you to any computer. Your email is only used to sign in and reset your password. We never sell or share it, and there's no tracking or ads. Players under 13 need a parent's OK to make an account. Mods stay on your computer.</p>
+          <p>You need a free Intermountain account to play. We only keep your email, your username and your game saves (like Story Mode progress, play time and unlocks), so your progress follows you to any computer. Your email is only used to sign in and reset your password. We never sell or share it, and there's no tracking or ads. Players under 13 need a parent's OK to make an account. Mods stay on your device.</p>
         </div>
         <div id="bugs">
           <h3>Found a bug?</h3>
-          <p>Press <b>Report a bug</b> in the Launcher, or <b>Report a bug</b> in RED-EYE's menu. You can also <a href="#" data-mail>email us</a>. Tell us what happened and how to make it happen again.</p>
+          <p>Press <b>Report a bug</b> in the app, or <b>Report a bug</b> in RED-EYE's menu. You can also <a href="#" data-mail>email us</a>. Tell us what happened and how to make it happen again.</p>
         </div>
       </div>
     </div>
@@ -453,7 +476,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
       <div><div class="eyebrow">About</div><h2>Small studio, big ideas</h2></div>
       <div>
         <p>Intermountain Games is an independent studio based in Salt Lake City. Our games are built from scratch, with hand-made 3D worlds and original sound.</p>
-        <p>New games and updates ship often through the Launcher. RED-EYE launches January 5, 2027 on Mac, Windows and Chromebook.</p>
+        <p>New games and updates ship often through the app. RED-EYE launches January 5, 2027 on Mac, Windows and Chromebook.</p>
       </div>
     </div>
   </section>
@@ -461,25 +484,72 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
 
 <footer>
   <div class="wrap">
-    <span>© 2026 Intermountain Games. All rights reserved.</span>
-    <span>Salt Lake City, Utah</span>
+    <span>© 2026 Intermountain Games · Salt Lake City, Utah</span>
+    <span class="footlinks"><a href="#launcher">Get the app</a><a href="#privacy">Privacy</a><a href="#bugs">Report a bug</a><a href="#" id="footSign">Create an account</a></span>
   </div>
 </footer>
 
 <dialog class="auth" id="authDlg" aria-labelledby="authTitle">
-  <form id="authForm" method="dialog">
+  <div class="tabs" id="aTabs" role="tablist"><button type="button" data-v="in" class="on">Sign in</button><button type="button" data-v="up">Create account</button></div>
+
+  <form class="aview" id="vIn">
     <h3 id="authTitle">Sign in</h3>
-    <p>Optional. Use your Intermountain account from the Launcher.</p>
-    <label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="username" required>
-    <label for="aPw">Password</label><input id="aPw" type="password" autocomplete="current-password" required>
-    <div class="err" id="aErr" role="alert"></div>
-    <div class="row"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn primary" id="aGo" type="submit">Sign in</button></div>
+    <p>Use the same account as the Intermountain app.</p>
+    <label for="inEmail">Email</label><input id="inEmail" name="email" type="email" autocomplete="username" required>
+    <label for="inPw">Password</label><input id="inPw" name="pw" type="password" autocomplete="current-password" required>
+    <div class="err" role="alert"></div>
+    <div class="links2"><button type="button" data-v="forgot">Forgot password?</button></div>
+    <div class="row"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn primary" type="submit">Sign in</button></div>
   </form>
-  <div id="authMe" hidden>
+
+  <form class="aview" id="vUp" hidden>
+    <h3>Create your account</h3>
+    <p>It's free. You'll use it to sign in to the Intermountain app.</p>
+    <label for="upUser">Username</label><input id="upUser" name="username" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" autocomplete="username" required>
+    <p class="hint">3 to 16 letters, numbers or _. Other players see this, so don't use your real name.</p>
+    <label for="upEmail">Email</label><input id="upEmail" name="email" type="email" autocomplete="email" required>
+    <p class="hint">Only used to sign in and reset your password.</p>
+    <label for="upPw">Password</label><input id="upPw" name="pw" type="password" minlength="8" autocomplete="new-password" required>
+    <label for="upPw2">Type the password again</label><input id="upPw2" name="pw2" type="password" minlength="8" autocomplete="new-password" required>
+    <label class="check" for="upAge"><input id="upAge" name="age" type="checkbox" required><span>I'm 13 or older, or my parent or guardian said it's OK.</span></label>
+    <div class="err" role="alert"></div>
+    <div class="row"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn primary" type="submit">Create account</button></div>
+  </form>
+
+  <form class="aview" id="vCode" hidden>
+    <h3>Check your email</h3>
+    <p>We sent a 6-digit code to <b class="em"></b>. Type it here.</p>
+    <label for="codeIn">Code</label><input id="codeIn" class="code" name="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="000000" autocomplete="one-time-code" required>
+    <div class="err" role="alert"></div>
+    <div class="links2"><button type="button" id="resendBtn">Send a new code</button><button type="button" data-v="in">Back to sign in</button></div>
+    <div class="row"><button class="btn primary" type="submit">Confirm</button></div>
+  </form>
+
+  <form class="aview" id="vForgot" hidden>
+    <h3>Forgot your password?</h3>
+    <p>Type your email and we'll send you a code to make a new password.</p>
+    <label for="fgEmail">Email</label><input id="fgEmail" name="email" type="email" autocomplete="email" required>
+    <div class="err" role="alert"></div>
+    <div class="links2"><button type="button" data-v="in">Back to sign in</button></div>
+    <div class="row"><button class="btn primary" type="submit">Send code</button></div>
+  </form>
+
+  <form class="aview" id="vReset" hidden>
+    <h3>Make a new password</h3>
+    <p>If <b class="em"></b> has an account, we emailed it a code.</p>
+    <label for="rsCode">Code</label><input id="rsCode" class="code" name="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="000000" autocomplete="one-time-code" required>
+    <label for="rsPw">New password</label><input id="rsPw" name="pw" type="password" minlength="8" autocomplete="new-password" required>
+    <div class="err" role="alert"></div>
+    <div class="links2"><button type="button" data-v="in">Back to sign in</button></div>
+    <div class="row"><button class="btn primary" type="submit">Save new password</button></div>
+  </form>
+
+  <div class="aview" id="vMe" hidden>
     <h3>Your account</h3>
     <div class="who"><b id="meName"></b><span id="meEmail" style="color:var(--muted);font-size:.85rem"></span></div>
+    <p class="ok" id="meWelcome" hidden>Your account is ready! 🎉</p>
     <p id="meNote"></p>
-    <div class="row"><button class="btn ghost" type="button" id="aOut">Sign out</button><button class="btn primary" type="button" data-close>Done</button></div>
+    <div class="row"><button class="btn ghost" type="button" id="aOut">Sign out</button><a class="btn primary" id="meGet" href="https://a3804ever.github.io/launcher/">Get the app</a></div>
   </div>
 </dialog>
 
@@ -489,45 +559,93 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
   function showDownloads(on){ document.getElementById('desktopDl').hidden=!on; }
   showDownloads(false);
 
-  // ---------- optional sign-in: admin accounts see the desktop Launcher downloads ----------
+  // ---------- accounts on the website: sign in, create an account, reset a password ----------
+  // Same server and password scramble as the app (it talks to the server as the app does).
   const SERVER='https://script.google.com/macros/s/AKfycbyxmtEHqZ1hwNfqWhAMn5NWFoy2gj5Tagm6AFBGTtxK3dYtEtYBoN3RlFsOUd4ROnw/exec';
   const $=id=>document.getElementById(id), dlg=$('authDlg');
   const store={get(){try{return JSON.parse(localStorage.getItem('imAccount')||'null')}catch{return null}},set(v){try{v?localStorage.setItem('imAccount',JSON.stringify(v)):localStorage.removeItem('imAccount')}catch{}}};
-  let acct=store.get();
+  let acct=store.get(), pending='', justMade=false;
   async function call(action,body){
-    const r=await fetch(SERVER,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({app:'intermountain-web',action,...body})});
+    const r=await fetch(SERVER,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({app:'intermountain-launcher',action,...body})});
     return r.json();
   }
-  // same password scramble as the Launcher, so the real password never leaves this page
+  // the real password never leaves this page
   async function pwHash(email,pw){
     const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
     const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode('intermountain-v1:'+email),iterations:200000},key,256);
     return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,'0')).join('');
   }
+  const VIEWS=['vIn','vUp','vCode','vForgot','vReset','vMe'];
+  function show(v,msg,good){
+    for(const id of VIEWS) $(id).hidden=id!==v;
+    $('aTabs').hidden=!(v==='vIn'||v==='vUp');
+    for(const b of $('aTabs').querySelectorAll('button')) b.classList.toggle('on',('v'+b.dataset.v.replace(/^./,c=>c.toUpperCase()))===v);
+    for(const e of dlg.querySelectorAll('.em')) e.textContent=pending;
+    const err=$(v).querySelector('.err'); if(err){ err.textContent=msg||''; err.style.color=good?'#7fe3a2':''; }
+    const first=$(v).querySelector('input'); if(first&&dlg.open) setTimeout(()=>first.focus(),30);
+  }
+  const VIEW_OF={in:'vIn',up:'vUp',forgot:'vForgot'};
+  dlg.addEventListener('click',e=>{ const b=e.target.closest('[data-v]'); if(b){ e.preventDefault(); show(VIEW_OF[b.dataset.v]); } });
+  function signedIn(r){ acct={token:r.token,email:r.email,username:r.username,admin:!!r.admin}; store.set(acct); for(const f of dlg.querySelectorAll('form')) f.reset(); render(); show('vMe'); }
   function render(){
     const b=$('signinBtn');
     b.innerHTML=''; b.textContent=acct?acct.username:'Sign in';
     if(acct&&acct.admin){ const p=document.createElement('span'); p.className='pill'; p.textContent='ADMIN'; b.append(p); }
     showDownloads(!!(acct&&acct.admin));
-    $('authForm').hidden=!!acct; $('authMe').hidden=!acct;
-    if(acct){ $('meName').textContent=acct.username; $('meEmail').textContent=acct.email;
-      $('meNote').textContent=acct.admin?'Admin account: the desktop Launcher downloads are shown for you.':'Play with the Intermountain app. Get it from the Launcher section.'; }
+    $('footSign').hidden=!!acct;
+    if(acct){ $('meName').textContent=acct.username; $('meEmail').textContent=acct.email; $('meWelcome').hidden=!justMade;
+      $('meNote').textContent=acct.admin?'Admin account: the desktop Launcher downloads are shown in the app section.':'Now get the Intermountain app and sign in there with the same email and password.'; }
   }
-  $('signinBtn').onclick=()=>{ $('aErr').textContent=''; render(); dlg.showModal(); };
+  function open(v){ render(); show(acct?'vMe':v); dlg.showModal(); const f=$(acct?'vMe':v).querySelector('input'); if(f) setTimeout(()=>f.focus(),30); }
+  $('signinBtn').onclick=()=>open('vIn');
+  $('footSign').onclick=e=>{ e.preventDefault(); open('vUp'); };
   for(const c of dlg.querySelectorAll('[data-close]')) c.onclick=()=>dlg.close();
-  $('authForm').onsubmit=async e=>{
-    e.preventDefault();
-    const email=$('aEmail').value.trim().toLowerCase(), pw=$('aPw').value, go=$('aGo');
-    if(!email||!pw) return;
-    go.disabled=true; go.textContent='Signing in…'; $('aErr').textContent='';
-    try{
-      const r=await call('login',{email,pw:await pwHash(email,pw)});
-      if(r.ok&&r.token){ acct={token:r.token,email:r.email,username:r.username,admin:!!r.admin}; store.set(acct); $('aPw').value=''; render(); }
-      else $('aErr').textContent=r.error||'Could not sign in.';
-    }catch(err){ $('aErr').textContent="Can't reach the Intermountain server. Try again in a minute."; }
-    go.disabled=false; go.textContent='Sign in';
-  };
-  $('aOut').onclick=async()=>{ const t=acct&&acct.token; acct=null; store.set(null); render(); dlg.close(); if(t) call('logout',{token:t}).catch(()=>{}); };
+  // run a form's request with a busy button and a friendly error
+  function handle(id,fn){
+    $(id).addEventListener('submit',async e=>{
+      e.preventDefault();
+      const f=e.target, go=f.querySelector('button[type=submit]'), err=f.querySelector('.err'), label=go.textContent;
+      go.disabled=true; go.textContent='One moment…'; err.textContent=''; err.style.color='';
+      try{ await fn(f); }
+      catch(x){ err.textContent=location.hostname.endsWith('github.io')?"Can't reach the Intermountain server. Check your internet and try again.":'Accounts only work on a3804ever.github.io.'; }
+      go.disabled=false; go.textContent=label;
+    });
+  }
+  const say=(f,t)=>{ f.querySelector('.err').textContent=t; };
+  handle('vIn',async f=>{
+    const email=f.email.value.trim().toLowerCase();
+    const r=await call('login',{email,pw:await pwHash(email,f.pw.value)});
+    if(r.ok&&r.token){ justMade=false; return signedIn(r); }
+    if(r.ok&&r.needVerify){ pending=email; return show('vCode',"Your email isn't confirmed yet. We sent you a new code.",true); }
+    say(f,r.error||'Could not sign in.');
+  });
+  handle('vUp',async f=>{
+    if(f.pw.value!==f.pw2.value) return say(f,"The passwords don't match.");
+    if(f.pw.value.length<8) return say(f,'Passwords need at least 8 characters.');
+    const email=f.email.value.trim().toLowerCase();
+    const r=await call('signup',{email,username:f.username.value.trim(),pw:await pwHash(email,f.pw.value),ageOk:f.age.checked});
+    if(r.ok){ pending=email; return show('vCode'); }
+    say(f,r.error||'Could not make the account.');
+  });
+  handle('vCode',async f=>{
+    const r=await call('verify',{email:pending,code:f.code.value.trim()});
+    if(r.ok&&r.token){ justMade=true; return signedIn(r); }
+    say(f,r.error||"That code didn't work.");
+  });
+  $('resendBtn').onclick=async()=>{ const err=$('vCode').querySelector('.err'); try{ const r=await call('resend',{email:pending}); err.textContent=r.ok?'We sent a new code.':(r.error||'Could not send a code.'); err.style.color=r.ok?'#7fe3a2':''; }catch{ err.textContent="Can't reach the Intermountain server."; } };
+  handle('vForgot',async f=>{
+    const email=f.email.value.trim().toLowerCase();
+    const r=await call('forgot',{email});
+    if(r.ok){ pending=email; return show('vReset'); }
+    say(f,r.error||'Could not send a code.');
+  });
+  handle('vReset',async f=>{
+    if(f.pw.value.length<8) return say(f,'Passwords need at least 8 characters.');
+    const r=await call('reset',{email:pending,code:f.code.value.trim(),pw:await pwHash(pending,f.pw.value)});
+    if(r.ok&&r.token){ justMade=false; return signedIn(r); }
+    say(f,r.error||'Could not change the password.');
+  });
+  $('aOut').onclick=async()=>{ const t=acct&&acct.token; acct=null; justMade=false; store.set(null); render(); dlg.close(); if(t) call('logout',{token:t}).catch(()=>{}); };
   render();
   // check the saved sign-in is still good (and still admin)
   if(acct) call('me',{token:acct.token}).then(r=>{ if(r.ok){ acct={...acct,username:r.username,admin:!!r.admin}; store.set(acct); } else if(r.signedOut){ acct=null; store.set(null); } render(); }).catch(()=>{});
