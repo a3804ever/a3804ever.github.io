@@ -142,7 +142,8 @@ dialog.auth::backdrop{background:#05081299;backdrop-filter:blur(3px)}
 .studio-sec h2{color:var(--accent)}
 .devtag{display:inline-flex;align-items:center;gap:.4rem;font:700 .72rem var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);background:#ffb3471a;border:1px solid #ffb34755;border-radius:999px;padding:.3rem .7rem}
 .flist{list-style:none;margin:1.2rem 0 0;padding:0;display:grid;gap:.65rem}
-.flist li{display:grid;grid-template-columns:1.6rem minmax(0,1fr);gap:.6rem;color:#d1d6e8}
+.flist li{display:grid;grid-template-columns:3.6rem minmax(0,1fr);gap:.8rem;color:#d1d6e8;align-items:baseline}
+.flist .tag{font:600 .66rem var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);border:1px solid #ffb34755;border-radius:4px;padding:.15rem 0;text-align:center}
 .flist li b{color:var(--fg)}
 .codecard{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;margin-top:1.4rem;border-radius:12px;border:1px solid var(--line);background:#0b1020;padding:1rem 1.1rem;font:.84rem/1.6 var(--mono);color:#d6deff;overflow-x:auto;white-space:pre}
 .codecard .k{color:#c792ea}.codecard .g{color:#ffb347;font-weight:700}.codecard .s{color:#9be28f}.codecard .c{color:#5f6b8f;font-style:italic}.codecard .n{color:#ffb86b}
@@ -226,13 +227,63 @@ kbd{font:500 .82em var(--mono);background:#ffffff12;border:1px solid #ffffff30;b
 @media (max-width:860px){.perks{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:480px){.perks{grid-template-columns:1fr}}
 
+/* HERO RELEASE CARD */
+.herogrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.9fr);gap:3rem;align-items:center}
+@media (max-width:900px){.herogrid{grid-template-columns:minmax(0,1fr)}}
+.platforms{margin:1.1rem 0 0;font:500 .78rem var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#b9bfd8}
+.relcard{display:block;text-decoration:none;background:#0b0d18e6;border:1px solid #ff3b2e55;border-radius:16px;overflow:hidden;box-shadow:0 30px 70px #05060fa0;transition:border-color .2s,transform .2s;max-width:440px;justify-self:end;width:100%}
+.relcard:hover{border-color:#ff3b2e;transform:translateY(-3px)}
+@media (max-width:900px){.relcard{justify-self:start}}
+.relart{aspect-ratio:16/8;overflow:hidden;background:#090303;max-width:100%}
+.relart img{width:100%;height:100%;object-fit:cover;object-position:50% 40%;display:block}
+.relbody{padding:1.1rem 1.3rem 1.3rem;display:grid;gap:.35rem}
+.relk{font:500 .7rem var(--mono);letter-spacing:.16em;text-transform:uppercase;color:#ff6a5e}
+.reltitle{font:900 2rem/1 var(--display);font-stretch:118%;color:#ff3b2e;letter-spacing:.02em}
+.relline{color:#c9cfe3;font-size:.92rem}
+.count{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;margin-top:.6rem}
+.count div{background:#ffffff08;border:1px solid #ffffff14;border-radius:10px;padding:.55rem .2rem .45rem;text-align:center}
+.count b{display:block;font:600 1.45rem/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--fg)}
+.count span{font:500 .62rem var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.reldate{font:500 .8rem var(--mono);color:var(--muted);margin-top:.3rem}
+/* games strip, Lexington colors, trailer */
+.card.next.strip{grid-column:1/-1}
+.card.next.strip .body{flex-direction:row;flex-wrap:wrap;align-items:center;gap:.4rem 1.5rem;padding:1.3rem 1.6rem}
+.card.next.strip h3{font-size:1.1rem}
+.card.next.strip p{flex:1 1 20rem}
+.lex{background:#141209;border-color:#3a3220}
+.lex h2{color:#d9a441}
+.lex .date-big{background:#d9a44114;border-color:#d9a44155}
+.lex .date-big b{color:#e2b45a}
+.lex .eyebrow{color:#d9a441}
+#trailer{margin-top:3.5rem}
+.trhead{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:.8rem}
+.trlen{font:500 .8rem var(--mono);color:var(--muted)}
+/* help */
+.faq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem 1.25rem;align-items:start}
+@media (max-width:760px){.faq{grid-template-columns:1fr}}
+.faq details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0 1.2rem}
+.faq details[open]{border-color:#3d4a72}
+.faq summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:1rem;align-items:center;padding:1rem 0;font-weight:600}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font:500 1.3rem/1 var(--mono);color:var(--accent);flex:none;transition:transform .2s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{margin:0 0 1.1rem;color:#c9cfe3;font-size:.95rem}
+.ilink{color:var(--accent)}
+
 /* ABOUT + FOOTER */
 .about{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:3rem;align-items:start}
 .about h2{font-weight:800;font-size:clamp(1.7rem,4vw,2.4rem);margin-top:.6rem}
 .about p{margin:0 0 1rem;color:#c9cfe3}
 @media (max-width:760px){.about{grid-template-columns:1fr;gap:1rem}}
-footer{border-top:1px solid var(--line);padding-block:2rem;color:var(--muted);font-size:.85rem}
-footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
+footer{border-top:1px solid var(--line);padding-block:3rem 2rem;color:var(--muted);font-size:.88rem;background:#0c1122}
+.fgrid{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:2rem}
+@media (max-width:760px){.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.fbrand{grid-column:1/-1}}
+.fgrid h4{margin:0 0 .7rem;font:500 .7rem var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--fg)}
+.fgrid div>a:not(.brand){display:block;text-decoration:none;padding:.2rem 0}
+.fgrid div>a:not(.brand):hover{color:var(--fg)}
+.fbrand p{margin:.7rem 0 0;max-width:22rem}
+.fbrand .brand{color:var(--fg)}
+.fbase{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 1rem;margin-top:2.5rem;padding-top:1.3rem;border-top:1px solid var(--line);font-size:.8rem}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.card,.btn{transition:none}.card:hover{transform:none}}
 </style>
 
@@ -242,7 +293,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
       <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#ffb347"/><path d="M4 25 L12 13 L16 18 L21 9 L28 25Z" fill="#2a1600"/><path d="M21 9 L23.6 13.4 L21.6 12.6 L19.6 13.8Z" fill="#ffb347"/></svg>
       Intermountain Games
     </a>
-    <div class="nav-right"><div class="links"><a href="#games">Games</a><a href="#studio">Studio</a><a href="#launcher">The app</a><a class="hide-sm" href="#about">About</a></div><button class="signin" id="signinBtn" type="button">Sign in</button><a class="btn primary navcta" href="#launcher">Get the app</a></div>
+    <div class="nav-right"><div class="links"><a href="#games">Games</a><a href="#studio">Studio</a><a href="#launcher">The app</a><a class="hide-sm" href="#help">Help</a></div><button class="signin" id="signinBtn" type="button">Sign in</button><a class="btn primary navcta" href="#launcher">Get the app</a></div>
   </div>
 </nav>
 
@@ -250,12 +301,25 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
   <canvas class="stars" id="stars" aria-hidden="true"></canvas>
   <div class="wrap">
     <div class="eyebrow">Independent studio · Salt Lake City, Utah</div>
+    <div class="herogrid"><div>
     <h1>Games made under the <em>Wasatch</em>.</h1>
     <p class="lede">Intermountain Games makes original 3D games. Our first, RED-EYE, is a first-person horror game set in a dark airport. Play it in the free Intermountain app.</p>
-    <a class="release" href="#red-eye"><span class="rl-game">RED-EYE</span><span class="rl-text">Releasing on Mac, Windows &amp; Chromebook</span><span class="rl-date">Jan 5, 2027</span></a>
     <div class="ctas">
       <a class="btn primary" href="#launcher">Get the app</a>
       <a class="btn ghost" href="#games">Browse games</a>
+    </div>
+    <p class="platforms">Free · Mac · Windows · Chromebook</p>
+    </div>
+    <a class="relcard" href="#red-eye" aria-label="RED-EYE, out January 5, 2027">
+      <div class="relart"><img src="art/redeye.png" alt=""></div>
+      <div class="relbody">
+        <div class="relk">First release</div>
+        <div class="reltitle">RED-EYE</div>
+        <div class="relline">The last flight left hours ago. The planes didn't.</div>
+        <div class="count" id="count" data-at="2027-01-05T00:00:00"><div><b>--</b><span>days</span></div><div><b>--</b><span>hrs</span></div><div><b>--</b><span>min</span></div><div><b>--</b><span>sec</span></div></div>
+        <div class="reldate">Out January 5, 2027</div>
+      </div>
+    </a>
     </div>
   </div>
   <svg class="ridges" viewBox="0 0 1200 240" preserveAspectRatio="none" aria-hidden="true">
@@ -290,7 +354,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
             <div class="actions"><a class="btn ghost" href="#lexington">Learn more</a></div>
           </div>
         </article>
-        <article class="card next">
+        <article class="card next strip">
           <div class="body">
             <div class="eyebrow">In development</div>
             <h3>More games are on the way</h3>
@@ -320,9 +384,13 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
         </dl>
       </div>
     </div>
+    <div class="wrap" id="trailer" hidden>
+      <div class="trhead"><span class="eyebrow">Release trailer</span><span class="trlen">0:58</span></div>
+      <video class="trailer" controls preload="metadata" playsinline poster="art/redeye.png"><source src="trailer.mp4" type="video/mp4"></video>
+    </div>
   </section>
 
-  <section class="feature" id="lexington">
+  <section class="feature lex" id="lexington">
     <div class="wrap feat">
       <div class="feat-art"><img src="art/lexington.png" alt="Militia and British regulars facing each other on Lexington Green" width="1280" height="720" loading="lazy" style="aspect-ratio:16/9;object-fit:cover"></div>
       <div>
@@ -350,10 +418,10 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
         <h2>INTERMOUNTAIN STUDIO</h2>
         <p>Make your own games. Studio is a game maker inside the Intermountain app: paint a world with tiles, add some code, press Play, and share what you made.</p>
         <ul class="flist">
-          <li><span>🧱</span><span><b>Level editor.</b> 20 tiles: ground, ice, jump-through clouds, spikes, lava, coins, gems, springs, checkpoints, walking and flying enemies, and a goal flag.</span></li>
-          <li><span>&lt;/&gt;</span><span><b>Code in 3 languages.</b> <b>INTERCODE</b> is our own easy, English-like language for beginners. Real <b>JavaScript</b> is there for pros, and <b>HTML</b> lets you design your own on-screen display. Add double jumps, timers, secret doors or coin rain. Comes with examples and a help guide for each.</span></li>
-          <li><span>🏔️</span><span><b>Your rules.</b> Five themes, up to 30 levels, and your own speed, jump height, gravity and lives.</span></li>
-          <li><span>📤</span><span><b>Share it.</b> Export your game as one file anyone can play in a web browser.</span></li>
+          <li><span class="tag">Build</span><span><b>Level editor.</b> 20 tiles: ground, ice, jump-through clouds, spikes, lava, coins, gems, springs, checkpoints, walking and flying enemies, and a goal flag.</span></li>
+          <li><span class="tag">Code</span><span><b>Code in 3 languages.</b> <b>INTERCODE</b> is our own easy, English-like language for beginners. Real <b>JavaScript</b> is there for pros, and <b>HTML</b> lets you design your own on-screen display. Add double jumps, timers, secret doors or coin rain. Comes with examples and a help guide for each.</span></li>
+          <li><span class="tag">Tune</span><span><b>Your rules.</b> Five themes, up to 30 levels, and your own speed, jump height, gravity and lives.</span></li>
+          <li><span class="tag">Share</span><span><b>Share it.</b> Export your game as one file anyone can play in a web browser.</span></li>
         </ul>
         <div class="codecard"><span class="c"># INTERCODE: open the goal when every coin is collected</span>
 <span class="k">when</span> coin
@@ -366,12 +434,6 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
     </div>
   </section>
 
-  <section id="trailer" hidden>
-    <div class="wrap">
-      <div class="head"><div><div class="eyebrow">Watch</div><h2>RED-EYE release trailer</h2></div></div>
-      <video class="trailer" controls preload="metadata" playsinline poster="art/redeye.png"><source src="trailer.mp4" type="video/mp4"></video>
-    </div>
-  </section>
 
   <section id="launcher">
     <div class="wrap">
@@ -455,9 +517,16 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
           <div class="help"><b>Uninstalling?</b> Go to <b>Settings → Apps</b> and remove <b>Intermountain Launcher</b>. Your play time and mods stay unless you delete them.</div>
           <div class="dl"><span class="dlbtns"><a class="btn primary" href="https://github.com/a3804ever/intermountain-updates/releases/latest/download/Intermountain-Launcher-Setup.exe">Download for Windows</a></span>
           </div>
+        </div>
+        </div>
       </div>
-      </div>
+    </div>
+  </section>
 
+  <section id="help">
+    <div class="wrap">
+      <div class="head"><div><div class="eyebrow">Help</div><h2>Questions, answered</h2></div><p>Something else? Press <b>Report a bug</b> in the app, or <a href="#" data-mail class="ilink">email us</a>.</p></div>
+      <div class="faq"><details><summary>Is it free?</summary><p>Yes. The Intermountain app, an account and our games are free. A Developer profile for publishing your own games to the Store is coming later.</p></details><details><summary>What do I need to play?</summary><p>A Mac, Windows PC or Chromebook with Chrome, Edge or Safari, plus a keyboard and mouse. Firefox can't install apps. School Chromebooks may block installing apps, so you might need a computer at home.</p></details><details><summary>Why do I install it from the browser?</summary><p>Because there's no file to download, macOS and Windows don't show any security warnings. The app still gets its own icon and window, works offline once a game is installed, and updates itself.</p></details><details><summary>Is it safe for kids?</summary><p>Chat is friends-only: you can only message people who accepted your friend request. Swear words get starred out, and links, phone numbers, addresses and requests to move to other apps are blocked. Every chat has Block and Report, and reports go to a real person. Players under 13 need a parent's OK to make an account.</p></details><details><summary>Do I need an account?</summary><p>Yes. A free account keeps your saves, play time and unlocks, so they follow you to any computer. You can make one in the app or right here.</p></details><details><summary>Can I make my own games?</summary><p>Yes, with INTERMOUNTAIN STUDIO. Games made by players are tested by an Intermountain admin before they go on the Store, and they run walled off, with no internet and no access to your account.</p></details></div>
       <div class="trust">
         <div id="privacy">
           <h3>Your privacy</h3>
@@ -471,7 +540,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
     </div>
   </section>
 
-  <section id="about" style="padding-top:0">
+  <section id="about">
     <div class="wrap about">
       <div><div class="eyebrow">About</div><h2>Small studio, big ideas</h2></div>
       <div>
@@ -483,10 +552,13 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
 </main>
 
 <footer>
-  <div class="wrap">
-    <span>© 2026 Intermountain Games · Salt Lake City, Utah</span>
-    <span class="footlinks"><a href="#launcher">Get the app</a><a href="#privacy">Privacy</a><a href="#bugs">Report a bug</a><a href="#" id="footSign">Create an account</a></span>
+  <div class="wrap fgrid">
+    <div class="fbrand"><a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#ffb347"/><path d="M4 25 L12 13 L16 18 L21 9 L28 25Z" fill="#2a1600"/><path d="M21 9 L23.6 13.4 L21.6 12.6 L19.6 13.8Z" fill="#ffb347"/></svg>Intermountain Games</a><p>An independent game studio in Salt Lake City, Utah.</p></div>
+    <div><h4>Games</h4><a href="#red-eye">RED-EYE</a><a href="#lexington">Lexington &amp; Concord</a><a href="#studio">INTERMOUNTAIN STUDIO</a></div>
+    <div><h4>The app</h4><a href="https://a3804ever.github.io/launcher/">Get the app</a><a href="#" id="footSign">Create an account</a><a href="#help">Help</a></div>
+    <div><h4>Support</h4><a href="#privacy">Privacy</a><a href="#bugs">Report a bug</a><a href="#" data-mail>Contact us</a></div>
   </div>
+  <div class="wrap fbase"><span>© 2026 Intermountain Games. All rights reserved.</span><span>RED-EYE and INTERMOUNTAIN STUDIO are made by Intermountain Games.</span></div>
 </footer>
 
 <dialog class="auth" id="authDlg" aria-labelledby="authTitle">
@@ -654,6 +726,19 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
   // bug email is put together here so simple spam bots can't read it from the page
   const m=['henry+RED-EYE-bugs','vandagriff.org'].join('@');
   for(const a of document.querySelectorAll('[data-mail]')) a.href='mailto:'+m+'?subject='+encodeURIComponent('[Bug] RED-EYE');
+})();
+// RED-EYE countdown in the hero (visitor's time zone); turns into "Out now" on release day
+(function(){
+  const el=document.getElementById('count'); if(!el) return;
+  const at=new Date(el.dataset.at).getTime(), b=el.querySelectorAll('b'), pad=n=>String(n).padStart(2,'0');
+  function tick(){
+    let d=at-Date.now();
+    if(d<=0){ el.outerHTML='<div class="reldate" style="color:#ff6a5e;font-size:1rem">Out now in the Intermountain app</div>'; return; }
+    const days=Math.floor(d/864e5); d-=days*864e5; const h=Math.floor(d/36e5); d-=h*36e5; const m=Math.floor(d/6e4); const sec=Math.floor((d-m*6e4)/1000);
+    b[0].textContent=days; b[1].textContent=pad(h); b[2].textContent=pad(m); b[3].textContent=pad(sec);
+    setTimeout(tick,1000-Date.now()%1000);
+  }
+  tick();
 })();
 (function(){
   const c=document.getElementById('stars'), x=c.getContext('2d');
