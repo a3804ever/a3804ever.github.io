@@ -671,7 +671,8 @@ window.close=function(){parent.postMessage({imlQuit:1},'*')};})();<\/script>`;
       signup: async f => {
         const email = clean(f.email);
         if (String(f.password || '').length < 8) return { ok: false, error: 'Passwords need at least 8 characters.' };
-        return call('signup', { email, username: clean(f.username), pw: await pwHash(email, f.password), ageOk: f.ageOk === true });
+        const r = await call('signup', { email, username: clean(f.username), pw: await pwHash(email, f.password), ageOk: f.ageOk === true });
+        return r.ok && r.token ? startSession(r) : r;
       },
       verify: async f => { const r = await call('verify', { email: clean(f.email), code: clean(f.code) }); return r.ok ? startSession(r) : r; },
       resend: f => call('resend', { email: clean(f.email) }),

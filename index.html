@@ -696,6 +696,7 @@ footer{border-top:1px solid var(--line);padding-block:3rem 2rem;color:var(--mute
     if(f.pw.value.length<8) return say(f,'Passwords need at least 8 characters.');
     const email=f.email.value.trim().toLowerCase();
     const r=await call('signup',{email,username:f.username.value.trim(),pw:await pwHash(email,f.pw.value),ageOk:f.age.checked});
+    if(r.ok&&r.token){ justMade=true; return signedIn(r); }
     if(r.ok){ pending=email; return show('vCode'); }
     say(f,r.error||'Could not make the account.');
   });

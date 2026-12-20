@@ -292,6 +292,7 @@ $('fSignin').addEventListener('submit', e => { e.preventDefault(); submitWith(e.
 $('fSignup').addEventListener('submit', e => { e.preventDefault(); submitWith(e.target, async f => {
   if (f.password !== f.password2) return say(e.target, "The passwords don't match.");
   const r = await window.launcher.account.signup({ email: f.email, username: f.username, password: f.password, ageOk: f.ageOk === 'on' });
+  if (r.ok && r.username) return done();   // signed straight in (the server was out of emails today)
   if (r.ok) { pendingEmail = f.email.trim(); $('vEmail').textContent = pendingEmail; return showView('fVerify'); }
   say(e.target, r.error || 'Could not create the account.');
 }); });

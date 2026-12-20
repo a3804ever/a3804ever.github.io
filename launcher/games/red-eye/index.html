@@ -16,6 +16,10 @@
   #objs .ok{color:#7fe3a2} #objs .hot{color:#7fe3a2;font-size:17px;animation:pulse 1.2s infinite}
   #team{position:absolute;top:18px;right:20px;text-align:right;font-size:13px;line-height:1.8;letter-spacing:1px;text-shadow:0 0 6px #000}
   #team .bad{color:#ff6a5e} #team .ok{color:#7fe3a2} #team .dim{color:#666}
+  #task{position:absolute;top:70px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;text-shadow:0 0 8px #000}
+  #task i{font-style:normal;font-size:26px;color:#ffd34d;line-height:1;transition:transform .08s linear}
+  #task span{font-size:12px;letter-spacing:3px;color:#ffe9b0}
+  .seg{grid-column:2/4;display:flex;gap:4px}.seg button{flex:1;background:#1a0a0a;border:1px solid #533;color:#bbb;font:inherit;font-size:12px;padding:5px 4px;cursor:pointer}.seg button.on{background:#7a1a12;color:#fff;border-color:#ff2a1a}
   #twistHud{position:absolute;top:46px;left:50%;transform:translateX(-50%);font-size:12px;letter-spacing:3px;color:#ff6a5e;text-shadow:0 0 8px #000}
   .twist{border:1px solid #633;background:rgba(60,0,0,.35);padding:14px 16px;margin:6px 0 14px}
   .twist b{display:block;font-size:22px;letter-spacing:4px;color:#ff4a3a;margin-bottom:4px}
@@ -125,6 +129,7 @@
 <div id="hud" class="hidden">
   <div id="clock">2:00 AM</div>
   <div id="twistHud"></div>
+  <div id="task" class="hidden"><i id="taskArrow">▲</i><span id="taskText"></span></div>
   <div id="objs"></div>
   <div id="team"></div>
   <div id="bars"><div class="bar"><span>RUN</span><b><i id="stam"></i></b></div><div class="bar"><span>LIGHT</span><b><i id="batt"></i></b></div></div>
@@ -968,7 +973,28 @@ function updateHUD(dt) {
   const { d, m } = nearestThreat(), near = clamp(1 - d / 22, 0, 1);
   $('danger').style.opacity = (P.down ? .6 : near * .8).toFixed(2);
   local.beat = (local.beat || 0) - dt; if (near > .2 && local.beat <= 0 && !P.out) { heartbeat(); local.beat = lerp(1.1, .38, near); }
+  updateTaskArrow();
   objTick(dt);
+}
+// a small arrow under the clock that points to the nearest job
+function updateTaskArrow() {
+  const el = $('task'), P = me();
+  if (!S.arrow || !P || P.down || P.out || P.boarded || G.phase === 'takeoff') { el.classList.add('hidden'); return; }
+  let best = null, bd = 1e9;
+  const consider = (x, z, label) => { const d = Math.hypot(x - P.x, z - P.z); if (d < bd) { bd = d; best = { x, z, label }; } };
+  if (G.phase === 'board' || P.carry) consider(G.plane.door.x, G.plane.door.z, P.carry ? 'BRING THE FUEL TO THE PLANE' : 'GET ON THE PLANE');
+  else {
+    for (const b of G.breakers) if (!b.on) consider(b.x, b.z, 'BREAKER');
+    const carried = Object.values(G.players).filter(q => q.carry).length;
+    if (G.fuelIn + carried < FUEL_NEED) for (const it of G.items) if (it.kind === 'fuel' && !it.taken) consider(it.x, it.z, 'FUEL CAN');
+    for (const it of G.items) if (it.kind === 'card' && !it.taken) consider(it.x, it.z, 'KEYCARD');
+  }
+  if (!best || bd < 3) { el.classList.add('hidden'); return; }
+  const dx = best.x - P.x, dz = best.z - P.z, y = look.yaw;
+  const front = dx * -Math.sin(y) + dz * -Math.cos(y), right = dx * Math.cos(y) + dz * -Math.sin(y);
+  $('taskArrow').style.transform = `rotate(${Math.atan2(right, front)}rad)`;
+  $('taskText').textContent = `${best.label} · ${Math.round(bd)} m`;
+  el.classList.remove('hidden');
 }
 function flash() { const f = $('redflash'); f.style.transition = 'none'; f.style.opacity = .7; requestAnimationFrame(() => { f.style.transition = 'opacity 1.2s'; f.style.opacity = 0; }); }
 // pings: press Q to mark a spot for your team
@@ -1116,25 +1142,46 @@ const Net = { role: null, peers: [], players: [], code: '', myName: '', myId: 'h
 'use strict';
 // ---------- settings (same key as RED-EYE 1, so players keep theirs) ----------
 const SET_KEY = 'redeye.settings';
-const SET_DEF = { master: 80, music: 80, amb: 80, sfx: 80, mon: 80, sens: 100, invert: false, fov: 72, bright: 100, bob: true };
+const SET_DEF = { master: 80, music: 80, amb: 80, sfx: 80, mon: 80, sens: 100, invert: false, fov: 72, bright: 100, bob: true, gfx: 'auto', arrow: true };
 const S = Object.assign({}, SET_DEF); try { Object.assign(S, JSON.parse(localStorage.getItem(SET_KEY) || '{}')); } catch (e) {}
 function saveSettings() { try { localStorage.setItem(SET_KEY, JSON.stringify(S)); } catch (e) {} }
 function applySettings() {
   if (AC) { master.gain.value = S.master / 100; bus.music.gain.value = S.music / 100; bus.amb.gain.value = S.amb / 100; bus.sfx.gain.value = S.sfx / 100; bus.mon.gain.value = S.mon / 100; }
   camera.fov = S.fov; camera.updateProjectionMatrix();
   hemi.intensity = .55 * S.bright / 100; renderer.toneMappingExposure = S.bright / 100;
+  applyGraphics();
 }
-const SET_UI = [['AUDIO'], ['master', 'Master volume', 0, 100, 1, '%'], ['music', 'Menu music', 0, 100, 1, '%'], ['amb', 'Wind & ambience', 0, 100, 1, '%'], ['sfx', 'Sound effects', 0, 100, 1, '%'], ['mon', 'Monster sounds', 0, 100, 1, '%'],
-  ['CONTROLS'], ['sens', 'Mouse sensitivity', 20, 250, 5, '%'], ['invert', 'Invert mouse Y'], ['VIDEO'], ['fov', 'Field of view', 55, 100, 1, '°'], ['bright', 'Brightness', 50, 180, 5, '%'], ['bob', 'Head bob']];
+// Graphics: Low/Medium/High, or Auto (starts High and steps down if the game runs slowly)
+const GFX_NAMES = { auto: 'Auto', low: 'Low', medium: 'Medium', high: 'High' };
+let autoGfx = 'high';
+const gfxLevel = () => S.gfx === 'auto' ? autoGfx : S.gfx;
+function applyGraphics() {
+  const lv = gfxLevel();
+  renderer.setPixelRatio(lv === 'low' ? .65 : lv === 'medium' ? 1 : Math.min(devicePixelRatio, 1.75)); renderer.setSize(innerWidth, innerHeight);
+  for (const l of apronLamps) l.l.visible = lv !== 'low';
+  camera.far = lv === 'low' ? 160 : lv === 'medium' ? 300 : 500; camera.updateProjectionMatrix();
+}
+const fpsProbe = { t: 0, n: 0 };
+function autoGraphics(dt) {   // runs during a night when Graphics is Auto
+  if (S.gfx !== 'auto' || autoGfx === 'low') return;
+  fpsProbe.t += dt; fpsProbe.n++;
+  if (fpsProbe.t < 5) return;
+  const fps = fpsProbe.n / fpsProbe.t; fpsProbe.t = 0; fpsProbe.n = 0;
+  if (fps < 40) { autoGfx = autoGfx === 'high' ? 'medium' : 'low'; applyGraphics(); say(`Graphics set to ${GFX_NAMES[autoGfx]} so the game runs smoother. Change it in Settings.`, 4); }
+}
+const SET_UI = [['VIDEO'], ['gfx', 'Graphics', 'choice', ['auto', 'low', 'medium', 'high']], ['AUDIO'], ['master', 'Master volume', 0, 100, 1, '%'], ['music', 'Menu music', 0, 100, 1, '%'], ['amb', 'Wind & ambience', 0, 100, 1, '%'], ['sfx', 'Sound effects', 0, 100, 1, '%'], ['mon', 'Monster sounds', 0, 100, 1, '%'],
+  ['CONTROLS'], ['sens', 'Mouse sensitivity', 20, 250, 5, '%'], ['invert', 'Invert mouse Y'], ['SCREEN'], ['fov', 'Field of view', 55, 100, 1, '°'], ['bright', 'Brightness', 50, 180, 5, '%'], ['bob', 'Head bob'], ['HELP'], ['arrow', 'Task arrow (points to the nearest job)']];
 function renderSettings() {
+  const choiceRow = (k, label, opts) => `<div class="srow"><span>${label}</span><div class="seg">${opts.map(o => `<button class="${S[k] === o ? 'on' : ''}" data-choice="${k}" data-v="${o}">${GFX_NAMES[o] || o}</button>`).join('')}</div></div>`;
   $('setBody').innerHTML = SET_UI.map(([k, label, min, max, step, unit]) => {
     if (!label) return `<h4>${k}</h4>`;
+    if (min === 'choice') return choiceRow(k, label, max);
     if (min == null) return `<div class="srow"><span>${label}</span><button class="tog${S[k] ? ' on' : ''}" data-set="${k}" aria-pressed="${S[k]}"></button></div>`;
     return `<div class="srow"><span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${S[k]}" data-set="${k}"><b>${S[k]}${unit}</b></div>`;
   }).join('');
 }
 $('setBody').addEventListener('input', e => { const k = e.target.dataset.set; if (!k) return; S[k] = +e.target.value; e.target.nextElementSibling.textContent = S[k] + (SET_UI.find(x => x[0] === k)[5] || ''); applySettings(); saveSettings(); });
-$('setBody').addEventListener('click', e => { const t = e.target.closest('.tog'); if (!t) return; const k = t.dataset.set; S[k] = !S[k]; t.classList.toggle('on', S[k]); applySettings(); saveSettings(); click(); });
+$('setBody').addEventListener('click', e => { const c = e.target.closest('[data-choice]'); if (c) { S[c.dataset.choice] = c.dataset.v; if (c.dataset.choice === 'gfx') autoGfx = 'high'; saveSettings(); applySettings(); renderSettings(); click(); return; } const t = e.target.closest('.tog'); if (!t) return; const k = t.dataset.set; S[k] = !S[k]; t.classList.toggle('on', S[k]); applySettings(); saveSettings(); click(); });
 $('setReset').addEventListener('click', () => { Object.assign(S, SET_DEF); saveSettings(); applySettings(); renderSettings(); click(); });
 
 // ---------- sound (all made in code, no sound files) ----------
@@ -1442,7 +1489,7 @@ function showEnd(st) {
 function startRun(seed, roster, id, daily) {
   initAudio(); stopMusic(); myId = id;
   local.stamina = 100; local.battery = 100; local.exhausted = false; local.spectate = 0; cine = null; runMiles = 0; runLog = {}; G.ended = false; G.loseT = 0; G.waitDown = 0;
-  buildRun(seed, roster, daily); emit('restart');
+  buildRun(seed, roster, daily); emit('restart'); fpsProbe.t = 0; fpsProbe.n = 0;
   $('twistHud').textContent = daily ? `DAILY · ${TWISTS[daily.twist].name}` : '';
   menu.classList.add('hidden'); screenEl.classList.add('hidden'); hud.classList.remove('hidden'); $('milesHud').textContent = '✈ 0 MILES';
   say(roster.length > 1 ? 'Restore the power, fuel the plane and find the keycard. Stick together.' : 'Restore the power, fuel the plane and find the keycard. Then get out.', 8);
@@ -1565,7 +1612,7 @@ function frame(now) {
     }
     for (const P of Object.values(G.players)) if (P.id !== myId) animateCrew(P, dt);
     animateMonsters(frozen ? 0 : dt); updatePings(dt); updateCamera(dt); updateHUD(dt); updateVoices();
-    if (!frozen) emit('frame', dt, now / 1000);
+    if (!frozen) { emit('frame', dt, now / 1000); autoGraphics(dt); }
   } else {
     // menu: slow drift over the apron
     const t = now / 1000; camera.position.set(-2 + Math.sin(t * .07) * 4, 2.6 + Math.sin(t * .11) * .3, -14 + Math.cos(t * .07) * 2); camera.lookAt(16, 4.2, 4); camera.rotation.order = 'YXZ'; torch.intensity = 0;
