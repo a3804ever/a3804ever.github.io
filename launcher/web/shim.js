@@ -372,7 +372,14 @@
   layer.innerHTML = `<div class="gbar"><b id="gTitle"></b><span class="gsp"></span><button id="gFull" title="Full screen">⛶ Full screen</button><button id="gQuit">✕ Quit to Launcher</button></div><div class="gframe" id="gFrameBox"></div>`;
   document.body.appendChild(layer);
   layer.querySelector('#gQuit').onclick = () => stop();
-  layer.querySelector('#gFull').onclick = () => { const f = layer.querySelector('iframe'); if (document.fullscreenElement) document.exitFullscreen(); else (f || layer).requestFullscreen?.().catch(() => {}); };
+  // In full screen, Chrome and Edge let a page keep the Esc key: a quick press goes to the game (pause),
+  // and holding Esc leaves full screen. (Safari doesn't support this, so Esc still leaves full screen there.)
+  layer.querySelector('#gFull').onclick = () => {
+    if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
+    layer.requestFullscreen?.({ navigationUI: 'hide' }).then(() => navigator.keyboard?.lock?.(['Escape']).catch(() => {})).catch(() => {});
+    setTimeout(() => layer.querySelector('iframe')?.focus(), 150);
+  };
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) { try { navigator.keyboard?.unlock?.(); } catch {} } else setTimeout(() => layer.querySelector('iframe')?.focus(), 150); });
   const recentErrors = [];
   let saveTimer = null;
   function openFrame(src, title, { sandboxed } = {}) {
