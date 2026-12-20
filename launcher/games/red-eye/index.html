@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RED-EYE</title>
+<title>RED-EYE 1</title>
 <style>
   :root{--red:#ff2a1a;--red2:#ff4a3a;--ink:#eee;--mute:#8a8282;--line:#3a2222}
   html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:"Courier New",monospace;color:var(--ink);user-select:none}
@@ -121,7 +121,7 @@
 
 <div id="menu">
   <div class="col" id="mcol">
-    <div class="logo">RED-EYE<sup>2</sup></div>
+    <div class="logo">RED-EYE<sup>1</sup></div>
     <div class="tagline">THE LAST FLIGHT LEFT HOURS AGO. THE PLANES DIDN'T.</div>
 
     <nav class="page on" id="pg-main">
@@ -188,7 +188,7 @@
 
 <script src="three.min.js"></script>
 <script id="core">
-// RED-EYE 2 · core: helpers, renderer, and the airport (built the same on every player's computer from one seed)
+// RED-EYE · core: helpers, renderer, and the airport (built the same on every player's computer from one seed)
 'use strict';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -376,7 +376,7 @@ function buildClutter(r) {
 
 </script>
 <script id="actors">
-// RED-EYE 2 · actors: the monster planes (their brains run on the host's computer), crew characters, pickups
+// RED-EYE · actors: the monster planes (their brains run on the host's computer), crew characters, pickups
 'use strict';
 // Mods can change these numbers (REDEYE.TYPES). Distances are meters.
 const TYPES = {
@@ -574,7 +574,7 @@ function makeEscapePlane() {
 
 </script>
 <script id="play">
-// RED-EYE 2 · the run: objectives, players, getting downed and revived, the escape. The host's computer decides
+// RED-EYE · the run: objectives, players, getting downed and revived, the escape. The host's computer decides
 // what really happens (monsters, pickups, who got caught); everyone else shows it and sends what they do.
 'use strict';
 const STANDS = [{ x: -60, z: 44 }, { x: 0, z: 44 }, { x: 60, z: 44 }];
@@ -912,7 +912,7 @@ function updatePings(dt) { for (const p of [...G.pings]) { p.t -= dt; p.g.childr
 
 </script>
 <script id="net">
-// RED-EYE 2 · playing with friends. Computers connect straight to each other (WebRTC); the Intermountain server
+// RED-EYE · playing with friends. Computers connect straight to each other (WebRTC); the Intermountain server
 // only helps them find each other with a room code. The host's computer runs the monsters and the rules.
 'use strict';
 const MKEYS = ['jumbo', 'regional', 'dd', 'redeye'], MSTATES = ['patrol', 'chase', 'sleep', 'rest', 'hunt'];
@@ -1035,7 +1035,7 @@ const Net = { role: null, peers: [], players: [], code: '', myName: '', myId: 'h
 
 </script>
 <script id="ui">
-// RED-EYE 2 · sound, settings, the shop, menus, mods API and the main loop
+// RED-EYE · sound, settings, the shop, menus, mods API and the main loop
 'use strict';
 // ---------- settings (same key as RED-EYE 1, so players keep theirs) ----------
 const SET_KEY = 'redeye.settings';
@@ -1234,7 +1234,7 @@ $('modsBody').addEventListener('click', async e => {
 $('bugSend').addEventListener('click', async () => {
   const what = $('bugWhat').value.trim(); if (!what) { $('bugWhat').focus(); return; } click();
   const where = G.active ? `Night run, ${fmtClock(G.clock)}, ${Object.keys(G.players).length} players, ${Net.role || 'solo'}` : 'Menu', steps = $('bugSteps').value.trim();
-  const extra = `RED-EYE 2 · FOV ${S.fov} · ${innerWidth}x${innerHeight} · mods: ${modsSeen.join(', ') || 'none'}`;
+  const extra = `RED-EYE 1 · FOV ${S.fov} · ${innerWidth}x${innerHeight} · mods: ${modsSeen.join(', ') || 'none'}`;
   if (!window.redeyeBugs) { $('bugMsg').textContent = 'Bug reports send from the Intermountain app. You can also email henry+RED-EYE-bugs@vandagriff.org.'; return; }
   $('bugSend').disabled = true; $('bugMsg').textContent = 'Sending…';
   const r = await window.redeyeBugs.report({ what, steps, where, extra }); $('bugSend').disabled = false;

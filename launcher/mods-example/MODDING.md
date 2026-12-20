@@ -1,4 +1,4 @@
-# Making RED-EYE mods (RED-EYE 2)
+# Making RED-EYE 1 mods
 
 A mod is a `mod.json` file and a `mod.js` file. In the Intermountain app, open RED-EYE → **Mods** → **Add mod files** and pick both files together (hold Shift or Ctrl/Cmd).
 
@@ -17,7 +17,7 @@ A mod is a `mod.json` file and a `mod.js` file. In the Intermountain app, open R
 
 ## mod.js
 
-Your code runs when the game opens. Everything is on the `REDEYE` object (`REDEYE.version` is `2`).
+Your code runs when the game opens. Everything is on the `REDEYE` object. This is version 2 of the mod tools (`REDEYE.version` is `2`).
 
 **Playing online:** the host's computer runs the monsters, so the host's mods change the monsters for everyone. Your own mods can still show messages and sounds on your screen.
 
@@ -72,4 +72,4 @@ REDEYE.on('modsloaded', (names) => {});  // every mod finished loading
 - `REDEYE.settings` holds the player's settings. Read them, but don't change them.
 - `REDEYE.scene`, `REDEYE.camera` and `REDEYE.THREE` give full Three.js access, for building new things.
 
-Mods from RED-EYE 1 that used boarding passes (`addPass`, `'pass'`) still load, but those parts don't do anything anymore.
+Mods made for the early RED-EYE preview that used boarding passes (`addPass`, `'pass'`) still load, but those parts don't do anything anymore.
