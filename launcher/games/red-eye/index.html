@@ -590,7 +590,7 @@ let myId = 'host';
 const me = () => G.players[myId];
 const isHost = () => !Net.role || Net.role === 'host';
 const living = () => Object.values(G.players).filter(p => !p.down && !p.out && !p.boarded);
-const huntable = () => living().filter(p => !(p.safeT > 0));
+function huntable() { return living().filter(p => !(p.safeT > 0)); }
 function newPlayer(id, name, look) { return { id, name, look: look || {}, x: SPAWN.x, z: SPAWN.z, yaw: 0, pitch: 0, light: true, run: false, crouch: false, moving: false, down: false, downT: 0, out: false, boarded: false, carry: null, score: {}, model: null }; }
 
 // build the run from a seed (every computer runs this with the same seed and gets the same airport)
