@@ -75,7 +75,8 @@
     const c = r.data || {};
     for (const [id, s] of Object.entries(c.playtime || {})) state.playtime[id] = Math.max(state.playtime[id] || 0, Number(s) || 0);
     for (const [id, t] of Object.entries(c.lastPlayed || {})) state.lastPlayed[id] = Math.max(state.lastPlayed[id] || 0, Number(t) || 0);
-    for (const [id, u] of Object.entries(c.unlocked || {})) if (!state.unlocked[id] && /^[a-f0-9]{64}$/.test(u?.key || '')) state.unlocked[id] = u;
+    // a newer unlock on another computer (e.g. after a new code) replaces an older key here
+    for (const [id, u] of Object.entries(c.unlocked || {})) if (/^[a-f0-9]{64}$/.test(u?.key || '') && (!state.unlocked[id] || ((Number(u.at) || 0) > (Number(state.unlocked[id].at) || 0) && u.key !== state.unlocked[id].key))) state.unlocked[id] = u;
     state.owned = state.owned || {};
     for (const [id, t] of Object.entries(c.owned || {})) if (/^[a-z0-9-]{2,40}$/.test(id) && !state.owned[id]) state.owned[id] = Number(t) || Date.now();
     for (const [id, m] of Object.entries(c.community || {})) if (COMMUNITY_RE.test(id) && !state.community?.[id] && m && typeof m.title === 'string') (state.community = state.community || {})[id] = m;
@@ -207,6 +208,7 @@
   const normCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 64);
   async function redeem(code) {
     const c = normCode(code);
+    for (const k in sealedCache) delete sealedCache[k];   // always check against the newest locked files
     await sleep(900);
     if (c.length < 4) return { ok: false };
     const unlocked = [];
