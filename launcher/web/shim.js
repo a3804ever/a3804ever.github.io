@@ -614,7 +614,7 @@ window.close=function(){parent.postMessage({imlQuit:1},'*')};})();<\/script>`;
   function badge(count) { const n = Math.max(0, Math.min(99, Number(count) || 0)); try { n ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.(); } catch {} }
 
   // ---------- what the game window can ask for (web/game-bridge.js) ----------
-  const MP_ACTIONS = ['mpCreate', 'mpOffer', 'mpPending', 'mpAnswer', 'mpGetAnswer', 'mpClose', 'dailySubmit', 'dailyBoard'];
+  const MP_ACTIONS = ['mpCreate', 'mpOffer', 'mpPending', 'mpAnswer', 'mpGetAnswer', 'mpClose', 'dailySubmit', 'dailyBoard', 'me'];
   const fromGame = w => running && !running.sandboxed && running.frame && w === running.frame.contentWindow;
   window.IML_HOST = {
     mods(w) {

@@ -87,6 +87,19 @@
   .shopgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
   .item{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;border:1px solid var(--line);background:rgba(40,0,0,.3);color:#ddd;font:inherit;padding:12px;cursor:pointer}
   .item b{font-size:14px;letter-spacing:1px} .item small{color:var(--mute);font-size:12px;line-height:1.45} .item span{margin-top:auto;font-size:12px;letter-spacing:2px;color:#ffd34d}
+  .coinbal{margin-left:18px;color:#ffe9a8}
+  #shopBody .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 6px}
+  #shopBody .tab{background:rgba(40,0,0,.4);border:1px solid #633;color:#bbb;font:inherit;letter-spacing:3px;font-size:13px;padding:8px 14px;cursor:pointer}
+  #shopBody .tab.on{background:var(--red);color:#000;border-color:var(--red);font-weight:bold}
+  .cosgrid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;align-items:start}
+  @media (max-width:760px){.cosgrid{grid-template-columns:1fr}}
+  .preview{position:sticky;top:0;border:1px solid var(--line);background:radial-gradient(circle at 50% 40%,#2a1a24,#0a0508);text-align:center;padding-bottom:8px}
+  .preview canvas{display:block;width:260px;height:340px}
+  .preview small{color:var(--mute);font-size:11px}
+  .tagsw{width:22px;border-radius:3px}
+  .item.pack{cursor:default}.item.pack:hover{border-color:var(--line)}
+  .packitems{display:flex;flex-wrap:wrap;gap:6px 12px;margin:4px 0 6px}.packitems span{display:flex;align-items:center;gap:6px;font-size:12px;color:#ccc;letter-spacing:0}
+  .shopgrid.packs{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
   .item:hover{border-color:var(--red)} .item.on{border-color:#7fe3a2;background:rgba(0,40,20,.35)} .item.on span{color:#7fe3a2} .item.poor span{color:#866} .item.locked{cursor:default;opacity:.65}
   /* how to play */
   .roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
@@ -539,27 +552,57 @@ function thinkMonster(m, dt, live) {
 }
 
 // ---------- crew characters (your friends) ----------
-const VESTS = { orange: 0xff7a1a, yellow: 0xe8d21a, lime: 0x7fe04a, cyan: 0x2ad0e8, pink: 0xff5aa8, purple: 0x9a6aff, white: 0xe8e8e8, black: 0x22242a };
+const VESTS = { orange: 0xff7a1a, yellow: 0xe8d21a, lime: 0x7fe04a, cyan: 0x2ad0e8, pink: 0xff5aa8, purple: 0x9a6aff, white: 0xe8e8e8, black: 0x22242a, gold: 0xd99a10, glow: 0x39ff88 };
+const LIGHT_COLORS = { warm: 0xfff1d6, cool: 0xcfe6ff, green: 0xa8ffb0, amber: 0xffc060, red: 0xff7060, violet: 0xd2a8ff, gold: 0xffd27a };
+const TAG_STYLES = {
+  white: { css: '#ffffff', fill: '#ffffff' }, red: { css: '#ff6a5e', fill: '#ff6a5e' }, cyan: { css: '#6fe0ff', fill: '#6fe0ff' }, gold: { css: '#ffd34d', fill: '#ffd34d', bg: 'rgba(60,40,0,.75)' },
+  glow: { css: '#7fffa0', fill: '#7fffa0', glow: '#39ff88' }, rainbow: { css: 'linear-gradient(90deg,#ff5a5a,#ffd34d,#6fe07f,#6fc0ff,#c08aff)', rainbow: true },
+};
+function makeHat(kind) {
+  const h = new THREE.Group(), M2 = (c, e = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: .55, emissive: e ? c : 0, emissiveIntensity: e });
+  const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); h.add(m); return m; };
+  switch (kind) {
+    case 'none': break;
+    case 'beanie': add(new THREE.SphereGeometry(.21, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), M2(0xc0281e), 0, 1.95, 0); add(new THREE.SphereGeometry(.06, 8, 6), M2(0xffffff), 0, 2.17, 0); add(new THREE.CylinderGeometry(.215, .215, .07, 14), M2(0x8a1a14), 0, 1.97, 0); break;
+    case 'hardhat': add(new THREE.SphereGeometry(.22, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), M2(0xf2c21a), 0, 1.96, 0); add(new THREE.CylinderGeometry(.27, .27, .03, 16), M2(0xf2c21a), 0, 1.96, -.02); break;
+    case 'headphones': case 'neon': { const c = kind === 'neon' ? M2(0x2ae8ff, .9) : M2(0xff7a1a); add(new THREE.TorusGeometry(.2, .025, 6, 16, Math.PI), c, 0, 1.86, 0); for (const sx of [-1, 1]) add(new THREE.CylinderGeometry(.08, .08, .07, 12), c, sx * .2, 1.8, 0, 0, 0, Math.PI / 2); break; }
+    case 'pilot': case 'goldpilot': { const top = kind === 'pilot' ? M2(0x1d2a52) : M2(0xffc83a, .25), band = kind === 'pilot' ? M2(0x111111) : M2(0x5a3a00);
+      add(new THREE.CylinderGeometry(.22, .2, .14, 16), top, 0, 2.02, 0); add(new THREE.CylinderGeometry(.205, .205, .05, 16), band, 0, 1.96, 0); add(new THREE.BoxGeometry(.3, .02, .14), M2(0x111111), 0, 1.95, -.2); add(new THREE.BoxGeometry(.08, .05, .02), M2(0xffd34d, .4), 0, 2.02, -.21); break; }
+    case 'cone': add(new THREE.ConeGeometry(.2, .45, 16), M2(0xff6a10), 0, 2.18, 0); add(new THREE.CylinderGeometry(.13, .15, .07, 16), M2(0xffffff), 0, 2.15, 0); add(new THREE.BoxGeometry(.4, .04, .4), M2(0xff6a10), 0, 1.97, 0); break;
+    case 'catears': for (const sx of [-1, 1]) { add(new THREE.ConeGeometry(.08, .17, 4), M2(0x2a2a30), sx * .11, 2.03, 0, 0, Math.PI / 4); add(new THREE.ConeGeometry(.045, .1, 4), M2(0xff8fb8), sx * .11, 2.01, -.03, 0, Math.PI / 4); } break;
+    case 'crown': { const gold = M2(0xffc83a, .35); add(new THREE.CylinderGeometry(.18, .18, .1, 16, 1, true), gold, 0, 2.02, 0); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; add(new THREE.ConeGeometry(.04, .1, 4), gold, Math.sin(a) * .17, 2.11, Math.cos(a) * .17); } add(new THREE.SphereGeometry(.03, 8, 6), M2(0xff2a3a, .6), 0, 2.02, -.18); break; }
+    default: add(new THREE.BoxGeometry(.38, .12, .42), M2(0x1d2230), 0, 1.98, -.03);   // crew cap
+  }
+  return h;
+}
+function tagTexture(name, style) {
+  const st = TAG_STYLES[style] || TAG_STYLES.white;
+  return canvasTex(256, 64, (c, w) => {
+    c.font = 'bold 30px Courier New'; c.textAlign = 'center'; c.fillStyle = st.bg || 'rgba(0,0,0,.55)'; c.fillRect(0, 8, w, 48);
+    if (st.rainbow) { const gr = c.createLinearGradient(30, 0, w - 30, 0); ['#ff5a5a', '#ffd34d', '#6fe07f', '#6fc0ff', '#c08aff'].forEach((col, i) => gr.addColorStop(i / 4, col)); c.fillStyle = gr; } else c.fillStyle = st.fill;
+    if (st.glow) { c.shadowColor = st.glow; c.shadowBlur = 12; }
+    c.fillText(name, w / 2, 42);
+  });
+}
 function makeCrew(name, look = {}) {
   const g = new THREE.Group();
-  const vest = new THREE.MeshStandardMaterial({ color: VESTS[look.vest] || VESTS.orange, roughness: .6, emissive: VESTS[look.vest] || VESTS.orange, emissiveIntensity: .12 });
+  const vc = VESTS[look.vest] || VESTS.orange, glow = look.vest === 'glow' ? .8 : look.vest === 'gold' ? .3 : .12;
+  const vest = new THREE.MeshStandardMaterial({ color: vc, roughness: look.vest === 'gold' ? .3 : .6, metalness: look.vest === 'gold' ? .5 : 0, emissive: vc, emissiveIntensity: glow });
   const dark = new THREE.MeshStandardMaterial({ color: 0x1d2230, roughness: .9 });
   const skin = new THREE.MeshStandardMaterial({ color: 0xc89a7a, roughness: .8 });
   const legs = []; for (const s of [-1, 1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.22, .85, .25), dark); l.position.set(s * .14, .43, 0); g.add(l); legs.push(l); }
   const torso = new THREE.Mesh(new THREE.BoxGeometry(.6, .7, .32), vest); torso.position.y = 1.2; g.add(torso);
   for (const s of [-1, 1]) { const st = new THREE.Mesh(new THREE.BoxGeometry(.62, .06, .34), new THREE.MeshBasicMaterial({ color: 0xdddddd })); st.position.set(0, 1.05 + s * .12, 0); g.add(st); }
   const head = new THREE.Mesh(new THREE.BoxGeometry(.34, .36, .34), skin); head.position.y = 1.78; g.add(head);
-  const cap = new THREE.Mesh(new THREE.BoxGeometry(.38, .12, .42), dark); cap.position.set(0, 1.98, -.03); g.add(cap);
+  g.add(makeHat(look.hat || 'cap'));
   const arms = []; for (const s of [-1, 1]) { const a = new THREE.Mesh(new THREE.BoxGeometry(.18, .7, .2), vest); a.position.set(s * .4, 1.2, 0); g.add(a); arms.push(a); }
-  const light = new THREE.SpotLight(look.light ? LIGHT_COLORS[look.light] || 0xfff1d6 : 0xfff1d6, 1.6, 30, .42, .55, 1.2);
+  const light = new THREE.SpotLight(LIGHT_COLORS[look.light] || 0xfff1d6, 1.6, 30, .42, .55, 1.2);
   light.position.set(.35, 1.3, -.2); g.add(light); g.add(light.target); light.target.position.set(.35, .4, -6);
-  // name tag
-  const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(256, 64, (c, w, h) => { c.font = 'bold 30px Courier New'; c.textAlign = 'center'; c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(0, 8, w, 48); c.fillStyle = '#fff'; c.fillText(name, w / 2, 42); }), depthTest: false, fog: false }));
+  const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTexture(name, look.tag), depthTest: false, fog: false }));
   tag.scale.set(1.6, .4, 1); tag.position.y = 2.45; g.add(tag);
   g.userData = { legs, arms, light, torso, tag };
   return g;
 }
-const LIGHT_COLORS = { warm: 0xfff1d6, cool: 0xcfe6ff, green: 0xa8ffb0, amber: 0xffc060, red: 0xff7060, violet: 0xd2a8ff };
 
 // ---------- pickups and objectives (the objects you see; the host decides who got what) ----------
 function beam(color, h = 30) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, h, 8, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .22, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); m.position.y = h / 2 - 1; return m; }
@@ -954,7 +997,7 @@ const Net = { role: null, peers: [], players: [], code: '', myName: '', myId: 'h
   async call(a, b) { const br = this.bridge(); if (!br) return { ok: false, error: 'Playing with friends works in the Intermountain app, signed in to your account.' }; try { return await br.call(a, b || {}); } catch (e) { return { ok: false, error: 'Could not reach the Intermountain server.' }; } },
   rtc() { return new RTCPeerConnection({ iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] }); },
   gather(pc) { return new Promise(res => { if (pc.iceGatheringState === 'complete') return res(); const t = setTimeout(res, 5000); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); } }); }); },
-  myLook() { const e = Shop.equipped(); return { vest: e.vest, light: e.light, perk: e.perk }; },
+  myLook() { const e = Shop.equipped(); return { vest: e.vest, light: e.light, perk: e.perk, hat: e.hat, tag: e.tag }; },
   // ----- host -----
   async host() {
     this.leave(); const r = await this.call('mpCreate'); if (!r.ok) return r;
@@ -986,7 +1029,7 @@ const Net = { role: null, peers: [], players: [], code: '', myName: '', myId: 'h
   },
   onHost(peer, m) {
     const P = G.players[peer.id];
-    if (m.t === 'look') { const p = this.players.find(x => x.id === peer.id); if (p) { p.look = { vest: String(m.vest || 'orange').slice(0, 12), light: String(m.light || 'warm').slice(0, 12), perk: String(m.perk || '').slice(0, 12) }; this.lobbyChanged(); } }
+    if (m.t === 'look') { const p = this.players.find(x => x.id === peer.id); if (p) { p.look = { vest: String(m.vest || 'orange').slice(0, 12), light: String(m.light || 'warm').slice(0, 12), perk: String(m.perk || '').slice(0, 12), hat: String(m.hat || 'cap').slice(0, 12), tag: String(m.tag || 'white').slice(0, 12) }; this.lobbyChanged(); } }
     else if (m.t === 'me' && P && !P.out) {
       const nx = +m.x || 0, nz = +m.z || 0;
       if (Math.hypot(nx - P.x, nz - P.z) < 12 || P.down) { if (!P.down && !P.boarded) { P.x = nx; P.z = nz; } }
@@ -1157,64 +1200,149 @@ function musicTick() {
   if (Math.random() < .6) { bell(659, 0); bell(523, .55); bell(392, 1.1); } else bell(rand(180, 240), 0);
 }
 
-// ---------- Miles + the shop (saved on this account: keys start with "redeye.") ----------
+// ---------- Miles, Coins + the shop (saved on this account: keys start with "redeye.") ----------
+// Miles: earned by playing, buy gear. Coins: from Miles (or real money, coming soon), buy cosmetics.
+// Packs: real money only (coming soon); Intermountain admins can claim them free.
 const MILES = { breaker: 100, card: 150, fuel: 120, revive: 100 };
 const SHOP = [
-  { id: 'vest:orange', kind: 'vest', val: 'orange', name: 'Orange vest', price: 0 },
-  { id: 'vest:yellow', kind: 'vest', val: 'yellow', name: 'Yellow vest', price: 150 },
-  { id: 'vest:lime', kind: 'vest', val: 'lime', name: 'Lime vest', price: 300 },
-  { id: 'vest:cyan', kind: 'vest', val: 'cyan', name: 'Cyan vest', price: 300 },
-  { id: 'vest:pink', kind: 'vest', val: 'pink', name: 'Pink vest', price: 400 },
-  { id: 'vest:purple', kind: 'vest', val: 'purple', name: 'Purple vest', price: 500 },
-  { id: 'vest:white', kind: 'vest', val: 'white', name: 'Captain white', price: 700 },
-  { id: 'vest:black', kind: 'vest', val: 'black', name: 'Night shift black', price: 900 },
-  { id: 'light:warm', kind: 'light', val: 'warm', name: 'Warm flashlight', price: 0 },
-  { id: 'light:cool', kind: 'light', val: 'cool', name: 'Cool white beam', price: 200 },
-  { id: 'light:amber', kind: 'light', val: 'amber', name: 'Amber beam', price: 250 },
-  { id: 'light:green', kind: 'light', val: 'green', name: 'Night-vision green', price: 400 },
-  { id: 'light:violet', kind: 'light', val: 'violet', name: 'Violet beam', price: 600 },
-  { id: 'light:red', kind: 'light', val: 'red', name: 'Red-eye red', price: 800 },
-  { id: 'perk:', kind: 'perk', val: '', name: 'No gear', price: 0, desc: 'Nothing extra.' },
-  { id: 'perk:battery', kind: 'perk', val: 'battery', name: 'Big Battery', price: 700, desc: 'Your flashlight lasts about 50% longer.' },
-  { id: 'perk:wind', kind: 'perk', val: 'wind', name: 'Second Wind', price: 700, desc: 'Get your breath back faster after running.' },
-  { id: 'perk:charm', kind: 'perk', val: 'charm', name: 'Lucky Charm', price: 900, desc: 'Help friends up faster. Solo: one extra chance per night.' },
-  { id: 'perk:quiet', kind: 'perk', val: 'quiet', name: 'Quiet Shoes', price: 1000, desc: 'Monsters hear your footsteps from half as far.' },
+  { id: 'perk:', kind: 'perk', val: '', name: 'No gear', cur: 'miles', price: 0, desc: 'Nothing extra.' },
+  { id: 'perk:battery', kind: 'perk', val: 'battery', name: 'Big Battery', cur: 'miles', price: 700, desc: 'Your flashlight lasts about 50% longer.' },
+  { id: 'perk:wind', kind: 'perk', val: 'wind', name: 'Second Wind', cur: 'miles', price: 700, desc: 'Get your breath back faster after running.' },
+  { id: 'perk:charm', kind: 'perk', val: 'charm', name: 'Lucky Charm', cur: 'miles', price: 900, desc: 'Help friends up faster. Solo: one extra chance per night.' },
+  { id: 'perk:quiet', kind: 'perk', val: 'quiet', name: 'Quiet Shoes', cur: 'miles', price: 1000, desc: 'Monsters hear your footsteps from half as far.' },
+  { id: 'hat:cap', kind: 'hat', val: 'cap', name: 'Crew cap', cur: 'coins', price: 0 },
+  { id: 'hat:none', kind: 'hat', val: 'none', name: 'No hat', cur: 'coins', price: 0 },
+  { id: 'hat:beanie', kind: 'hat', val: 'beanie', name: 'Red beanie', cur: 'coins', price: 30 },
+  { id: 'hat:hardhat', kind: 'hat', val: 'hardhat', name: 'Hard hat', cur: 'coins', price: 40 },
+  { id: 'hat:headphones', kind: 'hat', val: 'headphones', name: 'Ear defenders', cur: 'coins', price: 60 },
+  { id: 'hat:pilot', kind: 'hat', val: 'pilot', name: 'Pilot cap', cur: 'coins', price: 80 },
+  { id: 'hat:cone', kind: 'hat', val: 'cone', name: 'Traffic cone', cur: 'coins', price: 90 },
+  { id: 'hat:catears', kind: 'hat', val: 'catears', name: 'Cat ears', cur: 'coins', price: 100 },
+  { id: 'hat:crown', kind: 'hat', val: 'crown', name: 'Crown', cur: 'coins', price: 250 },
+  { id: 'hat:goldpilot', kind: 'hat', val: 'goldpilot', name: 'Gold pilot cap', pack: 'founder' },
+  { id: 'hat:neon', kind: 'hat', val: 'neon', name: 'Neon headset', pack: 'night' },
+  { id: 'vest:orange', kind: 'vest', val: 'orange', name: 'Orange vest', cur: 'coins', price: 0 },
+  { id: 'vest:yellow', kind: 'vest', val: 'yellow', name: 'Yellow vest', cur: 'coins', price: 15 },
+  { id: 'vest:lime', kind: 'vest', val: 'lime', name: 'Lime vest', cur: 'coins', price: 30 },
+  { id: 'vest:cyan', kind: 'vest', val: 'cyan', name: 'Cyan vest', cur: 'coins', price: 30 },
+  { id: 'vest:pink', kind: 'vest', val: 'pink', name: 'Pink vest', cur: 'coins', price: 40 },
+  { id: 'vest:purple', kind: 'vest', val: 'purple', name: 'Purple vest', cur: 'coins', price: 50 },
+  { id: 'vest:white', kind: 'vest', val: 'white', name: 'Captain white', cur: 'coins', price: 70 },
+  { id: 'vest:black', kind: 'vest', val: 'black', name: 'Night shift black', cur: 'coins', price: 90 },
+  { id: 'vest:gold', kind: 'vest', val: 'gold', name: 'Gold vest', pack: 'founder' },
+  { id: 'vest:glow', kind: 'vest', val: 'glow', name: 'Glow vest', pack: 'night' },
+  { id: 'light:warm', kind: 'light', val: 'warm', name: 'Warm flashlight', cur: 'coins', price: 0 },
+  { id: 'light:cool', kind: 'light', val: 'cool', name: 'Cool white beam', cur: 'coins', price: 20 },
+  { id: 'light:amber', kind: 'light', val: 'amber', name: 'Amber beam', cur: 'coins', price: 25 },
+  { id: 'light:green', kind: 'light', val: 'green', name: 'Night-vision green', cur: 'coins', price: 40 },
+  { id: 'light:violet', kind: 'light', val: 'violet', name: 'Violet beam', cur: 'coins', price: 60 },
+  { id: 'light:red', kind: 'light', val: 'red', name: 'Red-eye red', cur: 'coins', price: 80 },
+  { id: 'light:gold', kind: 'light', val: 'gold', name: 'Gold beam', pack: 'founder' },
+  { id: 'tag:white', kind: 'tag', val: 'white', name: 'White name tag', cur: 'coins', price: 0 },
+  { id: 'tag:red', kind: 'tag', val: 'red', name: 'Red name tag', cur: 'coins', price: 20 },
+  { id: 'tag:cyan', kind: 'tag', val: 'cyan', name: 'Cyan name tag', cur: 'coins', price: 20 },
+  { id: 'tag:rainbow', kind: 'tag', val: 'rainbow', name: 'Rainbow name tag', cur: 'coins', price: 150 },
+  { id: 'tag:gold', kind: 'tag', val: 'gold', name: 'Gold name tag', pack: 'founder' },
+  { id: 'tag:glow', kind: 'tag', val: 'glow', name: 'Glow name tag', pack: 'night' },
 ];
+const PACKS = [
+  { id: 'founder', name: "Founder's Pack", price: '$4.99', desc: 'Gold vest, gold flashlight beam, gold pilot cap and a gold name tag. Supports Intermountain Games.' },
+  { id: 'night', name: 'Night Crew Pack', price: '$2.99', desc: 'A vest and name tag that glow in the dark, plus a neon headset.' },
+];
+const COIN_DEALS = [{ coins: 100, miles: 1000 }, { coins: 550, miles: 5000 }];
+const COIN_BUNDLES = [{ coins: 500, price: '$0.99' }, { coins: 1200, price: '$1.99' }, { coins: 3000, price: '$4.99' }];
 const Shop = {
+  admin: false,
   get(k, d) { try { const v = localStorage.getItem('redeye.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('redeye.' + k, JSON.stringify(v)); } catch (e) {} },
   miles() { return Math.max(0, this.get('miles', 0) | 0); },
-  owned() { const o = new Set(this.get('owned', [])); for (const it of SHOP) if (!it.price) o.add(it.id); return o; },
-  equipped() { return Object.assign({ vest: 'orange', light: 'warm', perk: '' }, this.get('equip', {})); },
-  buy(it) { if (this.owned().has(it.id)) return true; const m = this.miles(); if (m < it.price) return false; this.set('miles', m - it.price); this.set('owned', [...this.owned(), it.id]); return true; },
+  coins() { return Math.max(0, this.get('coins', 0) | 0); },
+  packs() { return new Set(this.get('packs', [])); },
+  owned() {
+    const o = new Set(this.get('owned', [])), packs = this.packs();
+    for (const it of SHOP) if ((it.price === 0) || (it.pack && packs.has(it.pack))) o.add(it.id);
+    return o;
+  },
+  equipped() { return Object.assign({ vest: 'orange', light: 'warm', perk: '', hat: 'cap', tag: 'white' }, this.get('equip', {})); },
+  buy(it) {
+    if (this.owned().has(it.id)) return true; if (it.pack) return false;
+    const key = it.cur === 'miles' ? 'miles' : 'coins', have = key === 'miles' ? this.miles() : this.coins();
+    if (have < it.price) return false;
+    this.set(key, have - it.price); this.set('owned', [...this.get('owned', []), it.id]); return true;
+  },
   equip(it) { if (!this.owned().has(it.id)) return; const e = this.equipped(); e[it.kind] = it.val; this.set('equip', e); },
+  trade(deal) { if (this.miles() < deal.miles) return false; this.set('miles', this.miles() - deal.miles); this.set('coins', this.coins() + deal.coins); return true; },
+  claim(pack) { if (!this.admin) return false; const p = this.packs(); p.add(pack); this.set('packs', [...p]); return true; },
 };
 let runMiles = 0, runLog = {};
 function addMiles(kind, n) { const v = n ?? MILES[kind] ?? 0; runMiles += v; runLog[kind] = (runLog[kind] || 0) + v; Shop.set('miles', Shop.miles() + v); $('milesHud').textContent = `✈ ${runMiles} MILES`; }
+const hex = n => '#' + n.toString(16).padStart(6, '0');
+let shopTab = 'cosmetics';
+async function checkAdmin() { if (!window.intermountainMP) return; try { const r = await window.intermountainMP.call('me', {}); if (r && r.ok) { const was = Shop.admin; Shop.admin = !!r.admin; if (was !== Shop.admin && UI.page === 'shop') renderShop(); } } catch (e) {} }
+function swatch(it) {
+  if (it.kind === 'vest') return `<i class="sw" style="background:${hex(VESTS[it.val])}"></i>`;
+  if (it.kind === 'light') return `<i class="sw beam" style="--c:${hex(LIGHT_COLORS[it.val])}"></i>`;
+  if (it.kind === 'tag') return `<i class="sw tagsw" style="background:${TAG_STYLES[it.val].css}"></i>`;
+  return '';
+}
+function updateMenuMiles() { $('menuMiles').textContent = `✈ ${Shop.miles()} MILES · ● ${Shop.coins()} COINS`; }
 function renderShop() {
-  const owned = Shop.owned(), eq = Shop.equipped(), miles = Shop.miles();
-  const section = (kind, title, note) => `<h4>${title}</h4>${note ? `<p class="muted">${note}</p>` : ''}<div class="shopgrid">` + SHOP.filter(i => i.kind === kind).map(it => {
-    const has = owned.has(it.id), on = eq[kind] === it.val;
-    const sw = kind === 'vest' ? `<i class="sw" style="background:#${VESTS[it.val].toString(16).padStart(6, '0')}"></i>` : kind === 'light' ? `<i class="sw beam" style="--c:#${LIGHT_COLORS[it.val].toString(16).padStart(6, '0')}"></i>` : '';
-    return `<button class="item${on ? ' on' : ''}${!has && miles < it.price ? ' poor' : ''}" data-shop="${it.id}">${sw}<b>${esc(it.name)}</b>${it.desc ? `<small>${esc(it.desc)}</small>` : ''}<span>${on ? 'EQUIPPED' : has ? 'EQUIP' : `✈ ${it.price}`}</span></button>`;
-  }).join('') + '</div>';
-  $('shopBody').innerHTML = `<div class="miles">✈ <b>${miles}</b> MILES <small>Earn Miles every night: flip breakers, find fuel and the keycard, help friends up, and escape.</small></div>`
-    + section('perk', 'GEAR', 'Pick one to bring each night.') + section('vest', 'SAFETY VESTS', 'Your friends see your vest color.') + section('light', 'FLASHLIGHTS')
-    + `<h4>SUPPORTER PACKS</h4><div class="shopgrid"><div class="item locked"><b>Founder's Pack</b><small>A gold vest, a gold flashlight and a name tag badge, to support Intermountain Games.</small><span>COMING SOON</span></div></div><p class="muted">Packs you buy with real money are coming later, once Intermountain Games has a payment account. Everything above is free with Miles.</p>`;
+  const owned = Shop.owned(), eq = Shop.equipped(), miles = Shop.miles(), coins = Shop.coins();
+  const card = it => {
+    const has = owned.has(it.id), on = eq[it.kind] === it.val, cur = it.cur === 'miles' ? '✈' : '●', have = it.cur === 'miles' ? miles : coins;
+    const label = on ? 'EQUIPPED' : has ? 'EQUIP' : it.pack ? `${(PACKS.find(p => p.id === it.pack) || {}).name || 'Pack'} only` : `${cur} ${it.price}`;
+    return `<button class="item${on ? ' on' : ''}${!has && (it.pack || have < it.price) ? ' poor' : ''}" data-shop="${it.id}" data-kind="${it.kind}">${swatch(it)}<b>${esc(it.name)}</b>${it.desc ? `<small>${esc(it.desc)}</small>` : ''}<span>${label}</span></button>`;
+  };
+  const grid = kind => `<div class="shopgrid">${SHOP.filter(i => i.kind === kind).map(card).join('')}</div>`;
+  let body = '';
+  if (shopTab === 'cosmetics') body = `<div class="cosgrid"><div class="preview"><canvas id="pvCanvas" width="260" height="340"></canvas><small>Your friends see this in online games.</small></div><div>
+      <h4>HATS</h4>${grid('hat')}<h4>SAFETY VESTS</h4>${grid('vest')}<h4>FLASHLIGHTS</h4>${grid('light')}<h4>NAME TAGS</h4>${grid('tag')}</div></div>`;
+  else if (shopTab === 'gear') body = `<p class="muted">Gear changes how you play. Pick one to bring each night. Bought with Miles.</p>${grid('perk')}`;
+  else if (shopTab === 'packs') body = `<p class="muted">Packs are bought with real money. ${Shop.admin ? '<b style="color:#7fe3a2">You\'re an Intermountain admin, so you can claim them free.</b>' : 'Buying is coming soon, once Intermountain Games has a payment account.'}</p><div class="shopgrid packs">`
+    + PACKS.map(p => { const has = Shop.packs().has(p.id), items = SHOP.filter(i => i.pack === p.id);
+      return `<div class="item pack"><b>${esc(p.name)}</b><small>${esc(p.desc)}</small><div class="packitems">${items.map(i => `<span>${swatch(i)}${esc(i.name)}</span>`).join('')}</div>
+        ${has ? '<span>✔ OWNED · EQUIP IN COSMETICS</span>' : Shop.admin ? `<button class="sbtn hot" data-claim="${p.id}">CLAIM FREE · ADMIN</button>` : `<button class="sbtn" disabled>${p.price} · COMING SOON</button>`}</div>`; }).join('') + '</div>';
+  else body = `<h4>TRADE MILES FOR COINS</h4><div class="shopgrid">${COIN_DEALS.map((d, i) => `<button class="item${miles < d.miles ? ' poor' : ''}" data-trade="${i}"><b>● ${d.coins} Coins</b><small>${d.coins > d.miles / 10 ? 'Bonus deal!' : 'Trade your Miles.'}</small><span>✈ ${d.miles}</span></button>`).join('')}</div>
+      <h4>BUY COINS</h4><div class="shopgrid">${COIN_BUNDLES.map(b => `<div class="item locked"><b>● ${b.coins} Coins</b><span>${b.price} · COMING SOON</span></div>`).join('')}</div>
+      <p class="muted">Buying Coins with real money is coming soon, once Intermountain Games has a payment account. A grown-up will always need to say OK.</p>`;
+  $('shopBody').innerHTML = `<div class="miles">✈ <b>${miles}</b> MILES <span class="coinbal">● <b>${coins}</b> COINS</span><small>Earn Miles every night. Trade Miles for Coins, then spend Coins on cosmetics.</small></div>
+    <div class="tabs">${[['cosmetics', 'COSMETICS'], ['gear', 'GEAR'], ['packs', 'PACKS'], ['coins', 'GET COINS']].map(([k, l]) => `<button class="tab${shopTab === k ? ' on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>${body}`;
+  if (shopTab === 'cosmetics') preview.show($('pvCanvas'), eq); else preview.hide();
 }
 $('shopBody').addEventListener('click', e => {
+  const tab = e.target.closest('[data-tab]'); if (tab) { click(); shopTab = tab.dataset.tab; renderShop(); return; }
+  const tr = e.target.closest('[data-trade]'); if (tr) { if (Shop.trade(COIN_DEALS[+tr.dataset.trade])) chime(); else tone(140, .2, 'square', .1); renderShop(); updateMenuMiles(); return; }
+  const cl = e.target.closest('[data-claim]'); if (cl) { if (Shop.claim(cl.dataset.claim)) chime(); renderShop(); return; }
   const b = e.target.closest('[data-shop]'); if (!b) return; const it = SHOP.find(x => x.id === b.dataset.shop);
   if (!Shop.owned().has(it.id)) { if (!Shop.buy(it)) { tone(140, .2, 'square', .1); return; } chime(); } else click();
   Shop.equip(it); renderShop(); updateMenuMiles(); if (Net.role === 'guest') Net.send({ t: 'look', ...Net.myLook() });
 });
-function updateMenuMiles() { $('menuMiles').textContent = `✈ ${Shop.miles()} MILES`; }
+// the little 3D crew member in the shop
+const preview = {
+  r: null, scene: null, cam: null, model: null, key: '', raf: 0,
+  show(canvas, look) {
+    if (!canvas) return;
+    if (!this.r || this.r.domElement !== canvas) {
+      if (this.r) this.r.dispose();
+      this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); this.r.setPixelRatio(Math.min(devicePixelRatio, 2)); this.r.outputEncoding = THREE.sRGBEncoding;
+      this.scene = new THREE.Scene(); this.scene.add(new THREE.HemisphereLight(0xdfe6ff, 0x222233, 1.1)); const d = new THREE.DirectionalLight(0xffffff, .8); d.position.set(2, 3, 3); this.scene.add(d);
+      this.cam = new THREE.PerspectiveCamera(30, 260 / 340, .1, 50); this.cam.position.set(0, 1.5, 5.2); this.cam.lookAt(0, 1.2, 0); this.key = '';
+    }
+    const key = JSON.stringify(look);
+    if (key !== this.key) { if (this.model) this.scene.remove(this.model); this.model = makeCrew(Net.myName || 'YOU', look); this.model.userData.light.intensity = 0; this.scene.add(this.model); this.key = key; }
+    cancelAnimationFrame(this.raf);
+    const spin = () => { if (!document.body.contains(canvas)) return; this.model.rotation.y += .012; this.r.render(this.scene, this.cam); this.raf = requestAnimationFrame(spin); };
+    spin();
+  },
+  hide() { cancelAnimationFrame(this.raf); },
+};
 
 // ---------- menus ----------
 const menu = $('menu'), screenEl = $('screen'), hud = $('hud');
 const UI = { page: 'main', paused: false };
 function openPage(p) {
   UI.page = p; for (const el of document.querySelectorAll('.page')) el.classList.toggle('on', el.id === 'pg-' + p);
-  if (p === 'settings') renderSettings(); if (p === 'shop') renderShop(); if (p === 'daily') renderDaily(); if (p === 'friends') renderFriends(); if (p === 'mods') renderMods(); if (p === 'main') updateMenuMiles();
+  if (p === 'settings') renderSettings(); if (p === 'shop') { renderShop(); checkAdmin(); } else preview.hide(); if (p === 'daily') renderDaily(); if (p === 'friends') renderFriends(); if (p === 'mods') renderMods(); if (p === 'main') updateMenuMiles();
   $('mcol').classList.toggle('wide', ['shop', 'how', 'friends', 'mods', 'daily'].includes(p));
 }
 function showMenu(p = 'main') { G.active = false; menu.classList.remove('hidden'); screenEl.classList.add('hidden'); hud.classList.add('hidden'); document.exitPointerLock?.(); openPage(p); initAudio(); startMusic(); backdrop(); }
