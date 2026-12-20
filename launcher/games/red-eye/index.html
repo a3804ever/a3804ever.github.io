@@ -16,6 +16,12 @@
   #objs .ok{color:#7fe3a2} #objs .hot{color:#7fe3a2;font-size:17px;animation:pulse 1.2s infinite}
   #team{position:absolute;top:18px;right:20px;text-align:right;font-size:13px;line-height:1.8;letter-spacing:1px;text-shadow:0 0 6px #000}
   #team .bad{color:#ff6a5e} #team .ok{color:#7fe3a2} #team .dim{color:#666}
+  #twistHud{position:absolute;top:46px;left:50%;transform:translateX(-50%);font-size:12px;letter-spacing:3px;color:#ff6a5e;text-shadow:0 0 8px #000}
+  .twist{border:1px solid #633;background:rgba(60,0,0,.35);padding:14px 16px;margin:6px 0 14px}
+  .twist b{display:block;font-size:22px;letter-spacing:4px;color:#ff4a3a;margin-bottom:4px}
+  .board .prow{justify-content:flex-start}.board .prow b{margin-left:auto}
+  .board .prow .rk{width:44px;color:#ffd34d}
+  .board .prow.me{background:rgba(255,211,77,.08)}
   #milesHud{position:absolute;bottom:24px;right:22px;font-size:13px;letter-spacing:2px;color:#ffd34d;text-shadow:0 0 6px #000}
   #bars{position:absolute;bottom:22px;left:20px;display:flex;flex-direction:column;gap:8px}
   .bar{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:2px}
@@ -105,6 +111,7 @@
 <body>
 <div id="hud" class="hidden">
   <div id="clock">2:00 AM</div>
+  <div id="twistHud"></div>
   <div id="objs"></div>
   <div id="team"></div>
   <div id="bars"><div class="bar"><span>RUN</span><b><i id="stam"></i></b></div><div class="bar"><span>LIGHT</span><b><i id="batt"></i></b></div></div>
@@ -127,6 +134,7 @@
     <nav class="page on" id="pg-main">
       <button class="mbtn" data-go="solo"><b>PLAY SOLO</b><small>One night. Restore the power, fuel the plane, get out.</small></button>
       <button class="mbtn" data-go="friends"><b>PLAY WITH FRIENDS <span class="new">NEW</span></b><small>Escape together. Up to 4 players.</small></button>
+      <button class="mbtn" data-go="daily"><b>DAILY CHALLENGE</b><small id="dailySub">The same night for everyone, every day</small></button>
       <button class="mbtn" data-go="shop"><b>SHOP</b><small>Spend your Miles on gear, vests and flashlights</small></button>
       <button class="mbtn" data-go="how"><b>HOW TO PLAY</b><small>The monsters and how to escape</small></button>
       <button class="mbtn" data-go="mods"><b>MODS</b><small>Change the game with mods</small></button>
@@ -138,6 +146,11 @@
     <section class="page" id="pg-friends">
       <div class="ph"><button class="back" data-go="back">‹ BACK</button><h3>WITH FRIENDS</h3></div>
       <div class="scroll" id="friendsBody"></div>
+    </section>
+
+    <section class="page" id="pg-daily">
+      <div class="ph"><button class="back" data-go="back">‹ BACK</button><h3>DAILY CHALLENGE</h3></div>
+      <div class="scroll" id="dailyBody"></div>
     </section>
 
     <section class="page" id="pg-shop">
@@ -447,8 +460,10 @@ function monsterLook(g) { const u = g.userData; for (const f of u.face) f.visibl
 // ---------- monsters ----------
 const monsters = [];
 let nextMonsterId = 1;
+const RUNMOD = { speed: 1 };   // Daily Challenge twists can change this for one night
 function spawnMonster(key, x, z, yaw, id) {
-  const t = TYPES[key]; if (!t) return null;
+  let t = TYPES[key]; if (!t) return null;
+  if (RUNMOD.speed !== 1) t = { ...t, patrol: t.patrol * RUNMOD.speed, chase: t.chase * RUNMOD.speed };
   const g = makeAirliner(t);
   const m = { id: id || nextMonsterId++, key, t, g, x, z, yaw: yaw ?? rand(0, 6.28), state: key === 'dd' ? 'sleep' : 'patrol', wp: null, target: null, lastX: x, lastZ: z, lostT: 0, restT: 0, watched: false, moving: false, nx: x, nz: z, nyaw: 0 };
   m.nyaw = m.yaw; g.position.set(x, 0, z); g.rotation.y = m.yaw; runGroup.add(g); monsters.push(m);
@@ -595,11 +610,24 @@ function newPlayer(id, name, look) { return { id, name, look: look || {}, x: SPA
 
 // build the run from a seed (every computer runs this with the same seed and gets the same airport)
 let escapeG = null, itemMeshes = {}, breakerMeshes = {};
-function buildRun(seed, roster) {
+// Daily Challenge twists: one a day, the same for everyone
+const TWISTS = {
+  lightsout: { name: 'LIGHTS OUT', desc: "Your flashlight is broken. The power starts on, but that woke THE RED-EYE." },
+  rush: { name: 'RUSH HOUR', desc: 'Two Jumbos taxi around tonight.' },
+  fast: { name: 'FAST TRACK', desc: 'Every plane is 25% faster.' },
+  redeye: { name: 'RED-EYE AWAKE', desc: 'THE RED-EYE is hunting from the very start.' },
+  nosprint: { name: 'NO RUNNING', desc: "Your legs are worn out. Nobody can run tonight." },
+  fog: { name: 'PEA SOUP', desc: 'The fog is so thick you can barely see the plane in front of you.' },
+  lowbattery: { name: 'LOW BATTERY', desc: 'Flashlights drain three times faster, and there are only 2 batteries.' },
+  late: { name: 'LATE SHIFT', desc: 'It starts at 4:00 AM. You only have half the night.' },
+};
+const twist = k => G.daily && G.daily.twist === k;
+function buildRun(seed, roster, daily) {
   clearRun(); monsters.length = 0; nextMonsterId = 1; itemMeshes = {}; breakerMeshes = {};
   for (const p of Object.values(G.players)) if (p.model) scene.remove(p.model);
   const r = rng(seed);
-  Object.assign(G, { active: true, seed, players: {}, items: [], breakers: [], fuelIn: 0, card: false, power: false, phase: 'play', clock: 0, pings: [], hour: 2, startAt: performance.now() });
+  Object.assign(G, { active: true, seed, players: {}, items: [], breakers: [], fuelIn: 0, card: false, power: false, phase: 'play', clock: 0, pings: [], hour: 2, startAt: performance.now(), daily: daily || null, startClock: 0 });
+  RUNMOD.speed = daily && daily.twist === 'fast' ? 1.25 : 1;
   // parked planes at some gates (just planes... probably)
   for (const x of shuffle([-72, -40, -8, 24, 56], r).slice(0, 3)) {
     const t = TYPES[r() < .5 ? 'regional' : 'jumbo'], g = makeAirliner({ ...t, hull: 0x9da3ab, stripe: 0x3a3f48 }); plainLook(g); g.position.set(x, 0, -34); g.rotation.y = Math.PI; runGroup.add(g);
@@ -617,7 +645,9 @@ function buildRun(seed, roster) {
   const card = CARD_SPOTS[Math.floor(r() * CARD_SPOTS.length)]; G.items.push({ id: id++, kind: 'card', x: card.x, z: card.z, taken: false });
   const fuelSpots = [{ x: FUEL.x - 15 + r() * 4, z: FUEL.z + 12 }, randomOpenPoint(3, r), randomOpenPoint(3, r), randomOpenPoint(3, r)];
   for (const s of fuelSpots) G.items.push({ id: id++, kind: 'fuel', x: s.x, z: s.z, taken: false });
-  for (let i = 0; i < 5; i++) { const s = randomOpenPoint(3, r); G.items.push({ id: id++, kind: 'battery', x: s.x, z: s.z, taken: false }); }
+  for (let i = 0; i < (twist('lowbattery') ? 2 : twist('lightsout') ? 0 : 5); i++) { const s = randomOpenPoint(3, r); G.items.push({ id: id++, kind: 'battery', x: s.x, z: s.z, taken: false }); }
+  if (twist('lightsout')) for (const b of G.breakers) b.on = true;
+  if (twist('late')) { G.clock = G.startClock = 2 * HOUR; G.hour = 4; }
   for (const b of G.breakers) { const g = makeItem('breaker'); g.position.set(b.x, 0, b.z); g.rotation.y = Math.atan2(-b.x, -b.z) ; runGroup.add(g); breakerMeshes[b.id] = g; }
   for (const it of G.items) { const g = makeItem(it.kind); g.position.set(it.x, 0, it.z); runGroup.add(g); itemMeshes[it.id] = g; }
   // players
@@ -633,10 +663,12 @@ function buildRun(seed, roster) {
     add('jumbo'); add('regional');
     const dd = { x: -40 + r() * 80, z: 20 + r() * 20 }; spawnMonster('dd', dd.x, dd.z, Math.PI);
     if (n >= 3) add('regional'); if (n >= 4) add('jumbo');
-    emit('start', 'coop', n);
+    if (twist('rush')) add('jumbo');
+    if (twist('redeye') || twist('lightsout')) add('redeye');
+    emit('start', G.daily ? 'daily' : 'coop', n);
   }
-  setPower(false);
-  const P = me(); camera.position.set(P.x, 1.6, P.z); look.yaw = Math.PI; look.pitch = 0;
+  setPower(twist('lightsout'));
+  const P = me(); if (twist('lightsout')) { P.light = false; } camera.position.set(P.x, 1.6, P.z); look.yaw = Math.PI; look.pitch = 0;
 }
 function setPower(on) {
   G.power = on;
@@ -644,7 +676,7 @@ function setPower(on) {
   for (const l of apronLamps) { l.head.material = on ? M.lit : M.off; l.l.intensity = on ? 1.8 : 0; }
   for (const m of runwayLights) m.material.color.setHex(on ? 0x6fd0ff : 0x111111);
   towerLight.material.color.setHex(on ? 0xff2a1a : 0x330000);
-  scene.fog.density = on ? .022 : .03;
+  scene.fog.density = G.daily && G.daily.twist === 'fog' ? .065 : on ? .022 : .03;
 }
 
 // ---------- the local player (you) ----------
@@ -659,10 +691,11 @@ function updateLocal(dt) {
   const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
   P.moving = !!(f || s);
   P.crouch = !!(keys.KeyC || keys.ControlLeft);
-  P.run = P.moving && keys.ShiftLeft && !P.crouch && !P.carry && !local.exhausted && local.stamina > 0;
+  P.run = P.moving && keys.ShiftLeft && !P.crouch && !P.carry && !local.exhausted && local.stamina > 0 && !twist('nosprint');
   if (P.run) { local.stamina -= 22 * dt; if (local.stamina <= 0) { local.exhausted = true; local.stamina = 0; } }
   else { local.stamina = Math.min(100, local.stamina + (perkOn('wind') ? 24 : 15) * dt); if (local.stamina > 35) local.exhausted = false; }
-  if (P.light) { local.battery -= (perkOn('battery') ? 1.1 : 1.7) * dt; if (local.battery <= 0) { local.battery = 0; P.light = false; say('Your flashlight died. Find a battery 🔋', 4); } }
+  if (twist('lightsout')) P.light = false;
+  if (P.light) { local.battery -= (perkOn('battery') ? 1.1 : 1.7) * (twist('lowbattery') ? 3 : 1) * dt; if (local.battery <= 0) { local.battery = 0; P.light = false; say('Your flashlight died. Find a battery 🔋', 4); } }
   if (P.moving) {
     const sp = localSpeed(P), len = Math.hypot(f, s), fx = f / len, sx = s / len;
     P.x += (-Math.sin(look.yaw) * fx + Math.cos(look.yaw) * sx) * sp * dt;
@@ -819,7 +852,7 @@ function updateCine(dt) {
 }
 function endRun(win, why) {
   if (!G.active || G.ended) return; G.ended = true;
-  const stats = { win, why, time: Math.round(G.clock), players: Object.values(G.players).map(p => ({ id: p.id, name: p.name, boarded: p.boarded, score: p.score })) };
+  const stats = { win, why, time: Math.round(G.clock - (G.startClock || 0)), daily: G.daily, players: Object.values(G.players).map(p => ({ id: p.id, name: p.name, boarded: p.boarded, score: p.score })) };
   if (Net.role === 'host') Net.sendAll({ t: 'end', stats });
   showEnd(stats);
 }
@@ -963,10 +996,11 @@ const Net = { role: null, peers: [], players: [], code: '', myName: '', myId: 'h
     else if (m.t === 'ping') { addPing(peer.id, +m.x || 0, +m.z || 0); this.sendAll({ t: 'ping', id: peer.id, x: +m.x, z: +m.z }, peer); }
   },
   lobbyChanged() { if (this.role === 'host') this.sendAll({ t: 'lobby', players: this.players, code: this.code }); if (UI.page === 'friends') renderFriends(); },
-  start() {   // host presses START
+  start(daily) {   // host presses START (or START DAILY CHALLENGE)
     if (this.role !== 'host') return;
-    const seed = (Math.random() * 2 ** 31) | 0, roster = this.players.map(p => p.id === 'host' ? { ...p, look: this.myLook() } : p);
-    this.sendAll({ t: 'start', seed, roster }); startRun(seed, roster, 'host');
+    const d = daily ? dailyInfo() : null, seed = d ? d.seed : (Math.random() * 2 ** 31) | 0, roster = this.players.map(p => p.id === 'host' ? { ...p, look: this.myLook() } : p);
+    const dl = d ? { date: d.date, twist: d.twist } : null;
+    this.sendAll({ t: 'start', seed, roster, daily: dl }); startRun(seed, roster, 'host', dl);
   },
   // ----- guest -----
   async join(code) {
@@ -989,7 +1023,7 @@ const Net = { role: null, peers: [], players: [], code: '', myName: '', myId: 'h
   onGuest(m) {
     if (m.t === 'welcome') { this.myId = m.you; this.hostName = m.host || this.hostName; }
     else if (m.t === 'lobby') { this.players = m.players; if (!G.active) { if (UI.page !== 'friends') openPage('friends'); else renderFriends(); } }
-    else if (m.t === 'start') startRun(m.seed | 0, m.roster, this.myId);
+    else if (m.t === 'start') startRun(m.seed | 0, m.roster, this.myId, m.daily && TWISTS[m.daily.twist] ? { date: String(m.daily.date), twist: m.daily.twist } : null);
     else if (m.t === 'snap' && G.active) {
       for (const [id, k, x, z, yaw, st, w, mv] of m.m) {
         let mo = monsters.find(o => o.id === id);
@@ -1180,8 +1214,8 @@ const menu = $('menu'), screenEl = $('screen'), hud = $('hud');
 const UI = { page: 'main', paused: false };
 function openPage(p) {
   UI.page = p; for (const el of document.querySelectorAll('.page')) el.classList.toggle('on', el.id === 'pg-' + p);
-  if (p === 'settings') renderSettings(); if (p === 'shop') renderShop(); if (p === 'friends') renderFriends(); if (p === 'mods') renderMods(); if (p === 'main') updateMenuMiles();
-  $('mcol').classList.toggle('wide', ['shop', 'how', 'friends', 'mods'].includes(p));
+  if (p === 'settings') renderSettings(); if (p === 'shop') renderShop(); if (p === 'daily') renderDaily(); if (p === 'friends') renderFriends(); if (p === 'mods') renderMods(); if (p === 'main') updateMenuMiles();
+  $('mcol').classList.toggle('wide', ['shop', 'how', 'friends', 'mods', 'daily'].includes(p));
 }
 function showMenu(p = 'main') { G.active = false; menu.classList.remove('hidden'); screenEl.classList.add('hidden'); hud.classList.add('hidden'); document.exitPointerLock?.(); openPage(p); initAudio(); startMusic(); backdrop(); }
 menu.addEventListener('click', e => {
@@ -1202,7 +1236,7 @@ function renderFriends() {
       <h4>JOIN A FRIEND</h4><div class="joinrow"><input id="joinCode" maxlength="6" placeholder="CODE" autocomplete="off" spellcheck="false"><button class="sbtn" data-f="join">JOIN</button></div><p class="muted" id="fMsg"></p>`; return; }
   const list = Net.players.map(p => `<div class="prow"><i class="sw" style="background:#${(VESTS[p.look?.vest] || VESTS.orange).toString(16).padStart(6, '0')}"></i>${esc(p.name)}${p.id === 'host' ? ' <small>HOST</small>' : ''}${p.id === Net.myId ? ' <small>YOU</small>' : ''}</div>`).join('');
   el.innerHTML = Net.role === 'host'
-    ? `<p class="muted">Tell your friends this code. They press PLAY WITH FRIENDS → JOIN.</p><div class="code">${esc(Net.code)}</div><h4>CREW (${Net.players.length}/4)</h4>${list}<div class="rowbtns"><button class="sbtn hot" data-f="start">START THE NIGHT ✈</button><button class="sbtn" data-f="leave">CLOSE GAME</button></div><p class="muted">More players means more monsters.</p>`
+    ? `<p class="muted">Tell your friends this code. They press PLAY WITH FRIENDS → JOIN.</p><div class="code">${esc(Net.code)}</div><h4>CREW (${Net.players.length}/4)</h4>${list}<div class="rowbtns"><button class="sbtn hot" data-f="start">START THE NIGHT ✈</button><button class="sbtn" data-f="startDaily">DAILY CHALLENGE · ${esc(TWISTS[dailyInfo().twist].name)}</button><button class="sbtn" data-f="leave">CLOSE GAME</button></div><p class="muted">More players means more monsters.</p>`
     : `<p class="muted">You're in ${esc(Net.hostName || 'your friend')}'s game. Waiting for them to start…</p><h4>CREW (${Net.players.length}/4)</h4>${list}<div class="rowbtns"><button class="sbtn" data-f="leave">LEAVE</button></div>`;
 }
 $('friendsBody').addEventListener('click', async e => {
@@ -1210,6 +1244,7 @@ $('friendsBody').addEventListener('click', async e => {
   if (f === 'host') { b.disabled = true; b.textContent = 'MAKING A GAME…'; const r = await Net.host(); if (!r.ok) { renderFriends(); msg(r.error); return; } renderFriends(); }
   else if (f === 'join') { const code = $('joinCode').value; b.disabled = true; msg('Connecting… (this can take 20 seconds)'); const r = await Net.join(code); if (!r.ok) { b.disabled = false; msg(r.error); return; } renderFriends(); }
   else if (f === 'start') Net.start();
+  else if (f === 'startDaily') Net.start(true);
   else if (f === 'leave') { Net.leave(); renderFriends(); }
 });
 $('friendsBody').addEventListener('keydown', e => { e.stopPropagation(); if (e.code === 'Enter' && e.target.id === 'joinCode') $('friendsBody').querySelector('[data-f=join]').click(); });
@@ -1260,27 +1295,30 @@ screenEl.addEventListener('click', e => {
 function showEnd(st) {
   const meStat = st.players.find(p => p.id === myId) || {}, escaped = !!meStat.boarded;
   if (escaped) addMiles('escape', 500);
+  if (st.daily && escaped) submitDaily(st);
   const nightM = Math.round(st.time / 60) * 20; if (nightM) addMiles('night', nightM);
   const stats = Shop.get('stats', { nights: 0, escapes: 0, best: 0 }); stats.nights++; if (escaped) { stats.escapes++; if (!stats.best || st.time < stats.best) stats.best = st.time; } Shop.set('stats', stats);
   emit(st.win ? 'win' : 'lose', st.time, st);
   const why = st.win ? (escaped ? 'You made it off the ground.' : 'Your team escaped without you.') : st.why === 'sunrise' ? 'The sun came up. The planes went quiet… and so did you.' : 'Nobody was left standing.';
   const rows = st.players.map(p => `<div class="prow">${esc(p.id === myId ? p.name + ' (you)' : p.name)} <small>${p.boarded ? 'ESCAPED' : 'LEFT BEHIND'}</small></div>`).join('');
-  const log = Object.entries(runLog).map(([k, v]) => `<div class="prow">${{ breaker: 'Breakers', card: 'Keycard', fuel: 'Fuel', revive: 'Helping friends up', escape: 'Escaped', night: 'Time survived' }[k] || k}<b>+${v}</b></div>`).join('');
+  const log = Object.entries(runLog).map(([k, v]) => `<div class="prow">${{ breaker: 'Breakers', card: 'Keycard', fuel: 'Fuel', revive: 'Helping friends up', escape: 'Escaped', night: 'Time survived', daily: 'Daily Challenge bonus' }[k] || k}<b>+${v}</b></div>`).join('');
+  const dailyLine = st.daily ? `<p id="dailyRes" style="color:#ffd9a0">${escaped ? 'Sending your time to the Daily leaderboard…' : 'Escape to get on today\'s Daily leaderboard.'}</p>` : '';
   const btns = Net.role === 'guest' ? [['leave', 'LEAVE GAME']] : Net.role === 'host' ? [['menu', 'BACK TO LOBBY', 1], ['leave', 'CLOSE GAME']] : [['again', 'NEW NIGHT ✈', 1], ['menu', 'MAIN MENU']];
   setTimeout(() => {
     hud.classList.add('hidden');
-    showScreen(`<h2 class="${st.win ? 'win' : ''}">${st.win ? 'ESCAPED' : 'GROUNDED'}</h2><p>${why} Night lasted ${Math.floor(st.time / 60)}:${String(st.time % 60).padStart(2, '0')}.</p><div class="endgrid"><div><h4>CREW</h4>${rows}</div><div><h4>MILES EARNED</h4>${log || '<p class="muted">None this time.</p>'}<div class="prow tot">TOTAL<b>✈ ${runMiles}</b></div></div></div>${Net.role === 'guest' ? `<p class="muted">Waiting for ${esc(Net.hostName || 'the host')} to start another night…</p>` : ''}`, btns);
+    showScreen(`<h2 class="${st.win ? 'win' : ''}">${st.win ? 'ESCAPED' : 'GROUNDED'}</h2><p>${why} Night lasted ${Math.floor(st.time / 60)}:${String(st.time % 60).padStart(2, '0')}.</p><div class="endgrid"><div><h4>CREW</h4>${rows}</div><div><h4>MILES EARNED</h4>${log || '<p class="muted">None this time.</p>'}<div class="prow tot">TOTAL<b>✈ ${runMiles}</b></div></div></div>${dailyLine}${Net.role === 'guest' ? `<p class="muted">Waiting for ${esc(Net.hostName || 'the host')} to start another night…</p>` : ''}`, btns);
   }, st.win ? 0 : 1800);
 }
 
 // ---------- starting and stopping a night ----------
-function startRun(seed, roster, id) {
+function startRun(seed, roster, id, daily) {
   initAudio(); stopMusic(); myId = id;
   local.stamina = 100; local.battery = 100; local.exhausted = false; local.spectate = 0; cine = null; runMiles = 0; runLog = {}; G.ended = false; G.loseT = 0; G.waitDown = 0;
-  buildRun(seed, roster); emit('restart');
+  buildRun(seed, roster, daily); emit('restart');
+  $('twistHud').textContent = daily ? `DAILY · ${TWISTS[daily.twist].name}` : '';
   menu.classList.add('hidden'); screenEl.classList.add('hidden'); hud.classList.remove('hidden'); $('milesHud').textContent = '✈ 0 MILES';
   say(roster.length > 1 ? 'Restore the power, fuel the plane and find the keycard. Stick together.' : 'Restore the power, fuel the plane and find the keycard. Then get out.', 8);
-  showScreen('<h2>2:00 AM</h2><p>The last flight left hours ago. The planes didn\'t.</p><p class="keys">WASD move · Mouse look · Shift run · C crouch · F flashlight · E use · Q mark a spot · Esc pause</p>', [['resume', 'CLICK TO START', 1]]);
+  showScreen((daily ? `<h2>DAILY CHALLENGE</h2><p><b style="color:#ff4a3a;letter-spacing:3px">${TWISTS[daily.twist].name}</b><br>${esc(TWISTS[daily.twist].desc)}</p><p>Escape as fast as you can. Your best time goes on today's leaderboard.</p>` : '<h2>2:00 AM</h2><p>The last flight left hours ago. The planes didn\'t.</p>') + '<p class="keys">WASD move · Mouse look · Shift run · C crouch · F flashlight · E use · Q mark a spot · Esc pause</p>', [['resume', 'CLICK TO START', 1]]);
 }
 function stopRun() {
   G.active = false; G.phase = 'idle'; cine = null;
@@ -1325,6 +1363,46 @@ let objT = 0;
 function say(text, secs = 5) { const o = $('obj'); o.textContent = text; o.style.opacity = 1; objT = secs; }
 function objTick(dt) { if (objT > 0) { objT -= dt; if (objT <= 0) $('obj').style.opacity = 0; } }
 
+// ---------- Daily Challenge ----------
+// one night per day (UTC date) with a twist; same airport for everyone
+function dailyInfo(when = Date.now()) {
+  const d = new Date(when), date = d.toISOString().slice(0, 10);
+  let h = 2166136261; for (const c of 'redeye-daily-' + date) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  const keys = Object.keys(TWISTS), day = Math.floor(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) / 864e5);
+  const next = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1);
+  return { date, seed: (h >>> 0) % 2147483647 || 1, twist: keys[day % keys.length], resetsIn: next - when };
+}
+const fmtT = s => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
+async function dailyCall(action, body) { if (!window.intermountainMP) return { ok: false, error: 'The leaderboard works in the Intermountain app.' }; try { return await window.intermountainMP.call(action, body); } catch (e) { return { ok: false, error: 'Could not reach the Intermountain server.' }; } }
+async function renderDaily() {
+  const d = dailyInfo(), t = TWISTS[d.twist], el = $('dailyBody'), h = Math.floor(d.resetsIn / 36e5), mm = Math.floor(d.resetsIn % 36e5 / 6e4);
+  const best = Shop.get('dailyBest', {})[d.date];
+  el.innerHTML = `<div class="twist"><b>${t.name}</b>${esc(t.desc)}</div>
+    <p class="muted">Everyone gets the same airport today. Escape as fast as you can, alone or with friends. Your best time counts. New challenge in ${h}h ${mm}m.</p>
+    <div class="rowbtns"><button class="sbtn hot" data-dl="solo">PLAY SOLO</button><button class="sbtn" data-dl="friends">PLAY WITH FRIENDS</button></div>
+    ${best ? `<p class="muted">Your best today: <b style="color:#ffd34d">${fmtT(best)}</b></p>` : ''}
+    <h4>TODAY'S FASTEST ESCAPES</h4><div class="board" id="dailyBoard"><p class="muted">Loading…</p></div>`;
+  const r = await dailyCall('dailyBoard', { date: d.date }), b = $('dailyBoard'); if (!b) return;
+  if (!r.ok) { b.innerHTML = `<p class="muted">${esc(r.error || 'Could not load the leaderboard.')}</p>`; return; }
+  b.innerHTML = (r.top.length ? r.top.map((x, i) => `<div class="prow${r.you && r.you.rank === i + 1 ? ' me' : ''}"><span class="rk">#${i + 1}</span>${esc(x.username)}${x.players > 1 ? ` <small>+${x.players - 1} friend${x.players > 2 ? 's' : ''}</small>` : ''}<b>${fmtT(x.time)}</b></div>`).join('') : '<p class="muted">Nobody has escaped yet today. Be the first!</p>')
+    + (r.you && r.you.rank > 20 ? `<div class="prow me"><span class="rk">#${r.you.rank}</span>You<b>${fmtT(r.you.time)}</b></div>` : '')
+    + (r.total ? `<p class="muted">${r.total} player${r.total > 1 ? 's' : ''} escaped today.</p>` : '');
+}
+$('dailyBody').addEventListener('click', e => {
+  const b = e.target.closest('[data-dl]'); if (!b) return; click();
+  if (b.dataset.dl === 'solo') { const d = dailyInfo(); Net.leave(); startRun(d.seed, [{ id: 'host', name: Net.myName || 'You', look: Net.myLook() }], 'host', { date: d.date, twist: d.twist }); }
+  else openPage('friends');
+});
+async function submitDaily(st) {
+  const d = st.daily, bests = Shop.get('dailyBest', {}), had = bests[d.date];
+  if (!had) addMiles('daily', 200);   // first escape of the day
+  if (!had || st.time < had) { bests[d.date] = st.time; Shop.set('dailyBest', bests); }
+  const r = await dailyCall('dailySubmit', { date: d.date, time: st.time, players: st.players.length, twist: d.twist });
+  const el = $('dailyRes'); if (!el) return;
+  el.textContent = r.ok ? (r.improved ? `New best! ${fmtT(r.best)} · #${r.rank} of ${r.of} today` : `Your best is still ${fmtT(r.best)} · #${r.rank} of ${r.of} today`) : `Couldn't send your time: ${r.error || 'no answer'}`;
+}
+function updateDailySub() { const el = $('dailySub'); if (el) el.textContent = `Today: ${TWISTS[dailyInfo().twist].name}`; }
+
 // ---------- mods (REDEYE API) ----------
 const MOD_EVENTS = {};
 function emit(name, ...args) { for (const fn of (MOD_EVENTS[name] || [])) { try { fn(...args); } catch (err) { console.error('[RED-EYE mod]', err); } } }
@@ -1368,7 +1446,7 @@ function frame(now) {
   }
   renderer.render(scene, camera);
 }
-applySettings(); updateMenuMiles(); backdrop(); requestAnimationFrame(frame);
+applySettings(); updateMenuMiles(); updateDailySub(); backdrop(); requestAnimationFrame(frame);
 
 </script>
 <script>

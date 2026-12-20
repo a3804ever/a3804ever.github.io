@@ -614,7 +614,7 @@ window.close=function(){parent.postMessage({imlQuit:1},'*')};})();<\/script>`;
   function badge(count) { const n = Math.max(0, Math.min(99, Number(count) || 0)); try { n ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.(); } catch {} }
 
   // ---------- what the game window can ask for (web/game-bridge.js) ----------
-  const MP_ACTIONS = ['mpCreate', 'mpOffer', 'mpPending', 'mpAnswer', 'mpGetAnswer', 'mpClose'];
+  const MP_ACTIONS = ['mpCreate', 'mpOffer', 'mpPending', 'mpAnswer', 'mpGetAnswer', 'mpClose', 'dailySubmit', 'dailyBoard'];
   const fromGame = w => running && !running.sandboxed && running.frame && w === running.frame.contentWindow;
   window.IML_HOST = {
     mods(w) {
@@ -632,7 +632,7 @@ window.close=function(){parent.postMessage({imlQuit:1},'*')};})();<\/script>`;
     mp(w, action, body = {}) {
       if (!fromGame(w)) return Promise.resolve({ ok: false, error: 'Not available.' });
       if (!MP_ACTIONS.includes(action)) return Promise.resolve({ ok: false, error: 'unknown' });
-      const clean = {}; for (const k of ['code', 'id', 'offer', 'answer']) if (body[k] != null) clean[k] = String(body[k]).slice(0, 20000);
+      const clean = {}; for (const k of ['code', 'id', 'offer', 'answer', 'date', 'time', 'players', 'twist']) if (body[k] != null) clean[k] = String(body[k]).slice(0, 20000);
       return authed(action, { ...clean, game: running.id });
     },
     quit(w) { if (fromGame(w)) stop(); },
