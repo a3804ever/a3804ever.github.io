@@ -50,6 +50,24 @@ td,th{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)} th{co
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .top h1{margin:0;font-size:24px}
 [hidden]{display:none!important}
+.tabs{display:flex;gap:6px;margin:-8px 0 22px;flex-wrap:wrap}
+.tabs a{font:600 14px var(--sans);text-decoration:none;color:var(--muted);padding:8px 14px;border-radius:8px;border:1px solid transparent}
+.tabs a.on{color:var(--fg);background:var(--panel);border-color:var(--line)}
+.badge{display:inline-block;min-width:20px;padding:1px 7px;margin-left:6px;border-radius:10px;background:#e1251b;color:#fff;font-size:12px;text-align:center}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.chips button{font-weight:500}
+.chips button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.bug{margin-bottom:10px}
+.bug .bh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.bug h3{margin:0;font-size:16px;line-height:1.35;min-width:0;word-break:break-word}
+.bug .meta{font-size:12px;color:var(--muted);margin-top:4px}
+.bug pre{white-space:pre-wrap;word-break:break-word;font:13px/1.5 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0 0;max-height:none}
+.bug details summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:10px}
+.pill{display:inline-block;font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:6px}
+.s-new{background:#4a1d1d;color:#ffb0a6}.s-fixing{background:#4a3a14;color:#ffd77a}.s-fixed{background:#173d2a;color:#8be6b3}.s-ignored{background:#2a3043;color:#a8b0c8}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.acts button{padding:6px 10px;font-size:13px}
+.note{display:flex;gap:6px;margin-top:8px}.note input{padding:6px 10px;font-size:13px}.note button{white-space:nowrap;flex:none}
 </style>
 </head>
 <body>
@@ -78,6 +96,7 @@ td,th{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)} th{co
     <a class="btn" href="../">Back to the site</a>
   </section>
 
+  <nav class="tabs" id="tabs" hidden><a href="#traffic" data-tab="traffic">Traffic</a><a href="#bugs" data-tab="bugs">Bug reports<span class="badge" id="newBadge" hidden></span></a></nav>
   <section class="center muted" id="vLoad">Loading…</section>
 
   <!-- the dashboard -->
@@ -97,6 +116,14 @@ td,th{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)} th{co
     <div class="card"><h2>Latest visits</h2><div class="tablebox"><table><thead><tr><th>When</th><th>Page</th><th>From</th><th>Device</th></tr></thead><tbody id="recent"></tbody></table></div></div>
     <p class="sub" style="margin-top:16px">Counted on a3804ever.github.io only. Each browser gets a random visitor number; no names or emails are recorded. Times are Utah time. Numbers update about once a minute.</p>
   </section>
+
+  <!-- bug reports -->
+  <section id="vBugs" hidden>
+    <div class="top"><h1>Bug reports</h1><span class="sub"><span id="bugCount"></span> · <button id="bugRefresh" type="button">Refresh</button></span></div>
+    <div class="chips" id="chips"></div>
+    <div id="bugList"></div>
+    <p class="sub" style="margin-top:16px">Reports from REPORT A BUG in the games and the app. They're saved in the "Bugs" tab of the Intermountain Accounts sheet.</p>
+  </section>
 </div>
 <script>
 (() => {
@@ -107,7 +134,7 @@ td,th{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)} th{co
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const fmt = n => Number(n || 0).toLocaleString();
   async function call(action, body) { const r = await fetch(SERVER, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ app: 'intermountain-launcher', action, ...body }) }); return r.json(); }
-  function view(id) { for (const v of ['vSign', 'vNo', 'vLoad', 'vDash']) $(v).hidden = v !== id; $('who').hidden = !acct; if (acct) $('whoName').textContent = acct.username + (acct.admin ? ' · admin' : ''); }
+  function view(id) { for (const v of ['vSign', 'vNo', 'vLoad', 'vDash', 'vBugs']) $(v).hidden = v !== id; $('tabs').hidden = !(id === 'vDash' || id === 'vBugs'); for (const a of document.querySelectorAll('#tabs a')) a.classList.toggle('on', (a.dataset.tab === 'bugs') === (id === 'vBugs')); $('who').hidden = !acct; if (acct) $('whoName').textContent = acct.username + (acct.admin ? ' · admin' : ''); }
   async function start() {
     if (!acct) return view('vSign');
     view('vLoad');
@@ -116,13 +143,13 @@ td,th{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)} th{co
       if (!me.ok) { acct = null; store.set(null); return view('vSign'); }
       acct = { ...acct, username: me.username, admin: !!me.admin }; store.set(acct);
       if (!acct.admin) { $('noName').textContent = acct.username; return view('vNo'); }
-      await load();
+      await route();
     } catch (e) { $('vLoad').textContent = "Couldn't reach the Intermountain server. Try again in a minute."; }
   }
   async function load(fresh) {
     const s = await call('siteStats', { token: acct.token, fresh: !!fresh });
     if (!s.ok) { if (s.signedOut) { acct = null; store.set(null); return view('vSign'); } $('vLoad').textContent = s.error || 'Something went wrong.'; return view('vLoad'); }
-    draw(s); view('vDash');
+    draw(s); view('vDash'); call('bugList', { token: acct.token, status: 'new' }).then(b => { if (b.ok) setBadge(b.counts.new); }).catch(() => {});
   }
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.round(m / 60) + ' h ago'; };
   function draw(s) {
@@ -158,6 +185,43 @@ td,th{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)} th{co
   });
   $('out').onclick = () => { const t = acct && acct.token; acct = null; store.set(null); view('vSign'); if (t) call('logout', { token: t }).catch(() => {}); };
   $('refresh').onclick = async () => { $('refresh').disabled = true; try { await load(true); } catch (e) {} $('refresh').disabled = false; };
+  // ---------- bug reports ----------
+  const STATUS = { new: 'New', fixing: 'Working on it', fixed: 'Fixed', ignored: 'Ignored' };
+  let bugFilter = 'new';
+  async function route() { if (location.hash === '#bugs') await loadBugs(); else await load(); }
+  addEventListener('hashchange', () => { if (acct && acct.admin) { view('vLoad'); route().catch(() => {}); } });
+  async function loadBugs() {
+    const r = await call('bugList', { token: acct.token, status: bugFilter === 'all' ? '' : bugFilter });
+    if (!r.ok) { if (r.signedOut) { acct = null; store.set(null); return view('vSign'); } $('vLoad').textContent = r.error || 'Something went wrong.'; return view('vLoad'); }
+    drawBugs(r); view('vBugs');
+  }
+  function setBadge(n) { $('newBadge').hidden = !n; $('newBadge').textContent = n; }
+  function drawBugs(r) {
+    setBadge(r.counts.new);
+    $('bugCount').textContent = `${fmt(r.total)} total`;
+    $('chips').innerHTML = [['new', 'New'], ['fixing', 'Working on it'], ['fixed', 'Fixed'], ['ignored', 'Ignored'], ['all', 'All']].map(([k, l]) => `<button type="button" data-f="${k}" class="${bugFilter === k ? 'on' : ''}">${l} ${k === 'all' ? r.total : r.counts[k]}</button>`).join('');
+    $('bugList').innerHTML = r.bugs.length ? r.bugs.map(b => {
+      const parts = String(b.body).split('---- details (added automatically) ----'), what = parts[0].trim(), details = parts[1] ? parts[1].trim() : '';
+      const title = String(b.subject).replace(/^\[Bug\]\s*/, '');
+      return `<div class="card bug" data-id="${esc(b.id)}"><div class="bh"><div style="min-width:0"><h3>${esc(title)}</h3><div class="meta">${esc(new Date(b.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}${b.game ? ' · ' + esc(b.game) : ''}</div></div><span class="pill s-${esc(b.status)}">${esc(STATUS[b.status] || b.status)}</span></div>
+        <pre>${esc(what || '(no description)')}</pre>${details ? `<details><summary>Details (version, device, errors)</summary><pre>${esc(details)}</pre></details>` : ''}
+        <div class="acts">${Object.keys(STATUS).filter(k => k !== b.status).map(k => `<button type="button" data-set="${k}">${k === 'new' ? 'Mark new' : k === 'fixing' ? 'Working on it' : k === 'fixed' ? '✓ Fixed' : 'Ignore'}</button>`).join('')}</div>
+        <div class="note"><input placeholder="Note (only admins see this)" value="${esc(b.note || '')}" maxlength="300"><button type="button" data-note>Save note</button></div></div>`;
+    }).join('') : `<div class="card muted">${bugFilter === 'new' ? 'No new bug reports. Nice!' : 'Nothing here.'}</div>`;
+  }
+  $('chips').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; bugFilter = b.dataset.f; loadBugs(); });
+  $('bugList').addEventListener('click', async e => {
+    const card = e.target.closest('.bug'); if (!card) return;
+    const set = e.target.closest('[data-set]'), note = e.target.closest('[data-note]'); if (!set && !note) return;
+    const pill = card.querySelector('.pill'), status = set ? set.dataset.set : [...pill.classList].find(c => c.startsWith('s-')).slice(2);
+    e.target.disabled = true;
+    const r = await call('bugSet', { token: acct.token, id: card.dataset.id, status, note: card.querySelector('.note input').value });
+    if (!r.ok) { e.target.disabled = false; alertBox(r.error || 'Could not save.'); return; }
+    if (note) { e.target.textContent = 'Saved ✓'; setTimeout(() => { e.target.textContent = 'Save note'; e.target.disabled = false; }, 1200); return; }
+    await loadBugs();
+  });
+  $('bugRefresh').onclick = () => loadBugs();
+  function alertBox(t) { const d = document.createElement('div'); d.className = 'card'; d.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:9'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 3000); }
   start();
 })();
 </script>
