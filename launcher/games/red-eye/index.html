@@ -63,12 +63,16 @@
   #menu .col.wide{width:min(820px,100%);background:linear-gradient(90deg,rgba(0,0,0,.6),transparent)}
   .logo{white-space:nowrap;font-size:clamp(44px,min(8vw,12vh),108px);font-weight:bold;color:var(--red);letter-spacing:10px;line-height:1;text-shadow:0 0 18px #f00,0 0 50px #700;animation:flick 3s infinite}
   .logo sup{font-size:.3em;letter-spacing:3px;color:#ffd9a0;text-shadow:none;vertical-align:super;margin-left:8px}
-  .tagline{color:#8f8585;letter-spacing:2px;font-size:13px;margin:10px 0 2.5vh}
+  .tagline{color:#8f8585;letter-spacing:2px;font-size:12px;margin:12px 0 4vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .page{display:none;flex-direction:column;min-height:0;flex:1} .page.on{display:flex}
   .scroll{overflow:auto;min-height:0;flex:1;padding-right:8px;margin-right:-8px}
-  .mbtn{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;color:#ddd;font:inherit;padding:clamp(5px,1.1vh,10px) 18px;cursor:pointer;transition:background .15s,border-color .15s}
-  .mbtn b{display:block;font-size:clamp(18px,min(2.3vw,3.2vh),26px);letter-spacing:4px;white-space:nowrap}
-  .mbtn small{color:#857c7c;font-size:13px;letter-spacing:1px}
+  .mbtn{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;color:#ddd;font:inherit;padding:clamp(7px,1.5vh,13px) 18px;cursor:pointer;transition:background .15s,border-color .15s}
+  .mbtn b{display:block;font-size:clamp(18px,min(2.4vw,3.4vh),28px);letter-spacing:4px;white-space:nowrap}
+  .mbtn small{display:block;color:#857c7c;font-size:13px;letter-spacing:1px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mhead{font-size:11px;letter-spacing:5px;color:#6b5f5f;margin:0 0 6px 21px}
+  .mlinks{display:flex;flex-wrap:wrap;gap:8px;margin:3.2vh 0 0 18px}
+  .mlinks button{background:rgba(255,255,255,.03);border:1px solid #3d2a2a;color:#b5abab;font:inherit;font-size:12px;letter-spacing:3px;padding:9px 13px;cursor:pointer;transition:border-color .15s,color .15s,background .15s}
+  .mlinks button:hover,.mlinks button:focus-visible{border-color:var(--red);color:#fff;background:rgba(255,42,26,.12);outline:0}
   .mbtn:hover,.mbtn:focus-visible{border-left-color:var(--red);background:linear-gradient(90deg,rgba(255,42,26,.2),transparent);color:#fff;outline:0}
   .mbtn:hover b,.mbtn:focus-visible b{color:var(--red2);text-shadow:0 0 12px #f00}
   .mbtn.quiet b{font-size:16px;color:#999}
@@ -78,7 +82,8 @@
   .back{background:none;border:1px solid #533;color:#bbb;font:inherit;font-size:13px;letter-spacing:3px;padding:6px 12px;cursor:pointer}
   .back:hover{border-color:var(--red);color:#fff}
   .mfoot{margin-top:auto;padding-top:14px;display:flex;justify-content:space-between;gap:12px;font-size:11px;letter-spacing:3px;color:#5d5555}
-  #menuMiles{color:#ffd34d}
+  #menuMiles{color:#ffd34d;background:rgba(255,211,77,.07);border:1px solid rgba(255,211,77,.25);padding:5px 10px;letter-spacing:2px}
+  .mfoot{align-items:center}
   .muted{color:var(--mute);font-size:13px;line-height:1.6}
   h4{margin:18px 0 8px;font-size:13px;letter-spacing:4px;color:#ff6a5e;font-weight:normal}
   .sbtn{background:rgba(40,0,0,.5);border:1px solid #633;color:#ddd;font:inherit;letter-spacing:3px;font-size:14px;padding:10px 16px;cursor:pointer}
@@ -152,16 +157,14 @@
     <div class="tagline">THE LAST FLIGHT LEFT HOURS AGO. THE PLANES DIDN'T.</div>
 
     <nav class="page on" id="pg-main">
-      <button class="mbtn" data-go="solo"><b>PLAY SOLO</b><small>One night. Restore the power, fuel the plane, get out.</small></button>
-      <button class="mbtn" data-go="friends"><b>PLAY WITH FRIENDS <span class="new">NEW</span></b><small>Escape together. Up to 4 players.</small></button>
-      <button class="mbtn" data-go="hangout"><b>HANG OUT · SLC <span class="new">NEW</span></b><small>A sunny, busy airport. No monsters. Just planes.</small></button>
-      <button class="mbtn" data-go="daily"><b>DAILY CHALLENGE</b><small id="dailySub">The same night for everyone, every day</small></button>
-      <button class="mbtn" data-go="shop"><b>SHOP</b><small>Spend your Miles on gear, vests and flashlights</small></button>
-      <button class="mbtn" data-go="how"><b>HOW TO PLAY</b><small>The monsters and how to escape</small></button>
-      <button class="mbtn" data-go="mods"><b>MODS</b><small>Change the game with mods</small></button>
-      <button class="mbtn" data-go="settings"><b>SETTINGS</b><small>Audio, controls and video</small></button>
-      <button class="mbtn quiet" data-go="bug"><b>REPORT A BUG</b></button>
-      <button class="mbtn quiet" data-go="quit" id="quitBtn"><b>QUIT</b></button>
+      <div class="mhead">PLAY</div>
+      <button class="mbtn" data-go="solo"><b>PLAY SOLO</b><small>Escape the airport on your own</small></button>
+      <button class="mbtn" data-go="friends"><b>PLAY WITH FRIENDS</b><small>Online co-op · up to 4 players</small></button>
+      <button class="mbtn" data-go="daily"><b>DAILY CHALLENGE</b><small id="dailySub">The same night for everyone</small></button>
+      <button class="mbtn" data-go="hangout"><b>HANG OUT · SLC <span class="new">NEW</span></b><small>No monsters. Just a busy airport</small></button>
+      <div class="mlinks">
+        <button data-go="shop">SHOP</button><button data-go="how">HOW TO PLAY</button><button data-go="mods">MODS</button><button data-go="settings">SETTINGS</button><button data-go="bug">REPORT A BUG</button><button data-go="quit" id="quitBtn">QUIT</button>
+      </div>
     </nav>
 
     <section class="page" id="pg-friends">
@@ -1452,7 +1455,7 @@ const HG = {
   clock: 0, gates: [], belts: [], boards: [], hall: null, syncT: 0, boardT: 0, lastSeg: {},
 };
 const HG_GATES = [-84, -42, 0, 42, 84];   // gate x positions (A1..A5)
-const HG_NOSE_Z = 8, HG_TW = 64, HG_RW1 = 112, HG_RW2 = 162;   // nose stop line, taxiway, departure runway, arrival runway
+const HG_NOSE_Z = 8, HG_TW = 64, HG_RW1 = 250, HG_RW2 = 300;   // nose stop line, taxiway, departure runway, arrival runway
 const HG_SPAWN = { x: 0, z: -24 };
 // plane sizes for the hangout (made-up airliners, a bit smaller than real life)
 const HG_TYPES = {
@@ -1493,14 +1496,21 @@ function hgBuild() {
   plane(-1100, .01, -900, 1600, 900, new THREE.MeshStandardMaterial({ color: 0xbfd6dd, roughness: .3, metalness: .2 }));   // the Great Salt Lake
   // the Wasatch (east), the Oquirrhs (south-west) and hills all around, with snow on top
   const rock = new THREE.MeshStandardMaterial({ color: 0x4c5462, roughness: 1, flatShading: true }), snow = new THREE.MeshStandardMaterial({ color: 0xf2f5f8, roughness: .9, flatShading: true });
-  let s = 11; const rr = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const mountain = (x, z, h, rad) => { const m = new THREE.Mesh(new THREE.ConeGeometry(rad, h, 7), rock); m.position.set(x, h / 2 - 2, z); m.rotation.y = rr() * 6; W.add(m); const cap = new THREE.Mesh(new THREE.ConeGeometry(rad * .22, h * .22, 7), snow); cap.position.set(x, h * .89 - 2, z); cap.rotation.y = m.rotation.y; W.add(cap); };
-  for (let i = 0; i < 26; i++) mountain(1300 + rr() * 300, -1400 + i * 120 + rr() * 60, 240 + rr() * 260, 220 + rr() * 120);   // Wasatch
-  for (let i = 0; i < 14; i++) mountain(-900 + i * 110 + rr() * 50, 1500 + rr() * 200, 180 + rr() * 200, 200 + rr() * 100);   // Oquirrhs
-  for (let i = 0; i < 30; i++) { const a = rr() * Math.PI * 2, r = 1900 + rr() * 300; mountain(Math.cos(a) * r, Math.sin(a) * r, 80 + rr() * 140, 180 + rr() * 140); }
+  // real-looking mountain ranges: the Wasatch (east), the Oquirrhs (south) and low hills by the lake
+  hgRange(W, 1500, -2600, 1650, 2600, 1300, 360, 3, 230);
+  hgRange(W, -2600, 2000, 900, 2300, 1000, 260, 7, 190);
+  hgRange(W, -2900, -1500, -1500, -2700, 800, 120, 11, 999);
+  hgRange(W, -2700, 600, -2500, -900, 700, 140, 13, 999);
+  // clouds
+  const cloudTex = canvasTex(256, 128, (c, w, h) => { for (let i = 0; i < 26; i++) { const x = 40 + Math.random() * (w - 80), y = 50 + Math.random() * 40, r = 18 + Math.random() * 30, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); } });
+  let cs = 5; const cr = () => (cs = (cs * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 14; i++) { const a = cr() * Math.PI * 2, r = 900 + cr() * 1100, cl = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, transparent: true, opacity: .55 + cr() * .35, depthWrite: false, fog: false })); cl.position.set(Math.cos(a) * r, 380 + cr() * 420, Math.sin(a) * r); cl.scale.set(420 + cr() * 380, 150 + cr() * 90, 1); W.add(cl); }
   // apron, taxiway, runways and their paint
-  const asphalt = mat(0x3c3e43, { roughness: .95 }), concrete = mat(0x8c8b86, { roughness: .95 }), white = new THREE.MeshBasicMaterial({ color: 0xe8e8e8 }), yellow = new THREE.MeshBasicMaterial({ color: 0xe9b824 });
-  plane(0, .01, 34, 270, 68, concrete);
+  const slabTex = canvasTex(256, 256, (c, w) => { c.fillStyle = '#9d9b95'; c.fillRect(0, 0, w, w); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const v = 150 + Math.random() * 14 | 0; c.fillStyle = `rgb(${v},${v - 2},${v - 6})`; c.fillRect(i * 64 + 1, j * 64 + 1, 62, 62); } for (let k = 0; k < 40; k++) { c.fillStyle = `rgba(40,36,30,${Math.random() * .08})`; c.beginPath(); c.arc(Math.random() * w, Math.random() * w, 4 + Math.random() * 16, 0, 7); c.fill(); } c.strokeStyle = 'rgba(60,58,54,.55)'; c.lineWidth = 1.5; for (let i = 0; i <= 4; i++) { c.beginPath(); c.moveTo(i * 64, 0); c.lineTo(i * 64, w); c.stroke(); c.beginPath(); c.moveTo(0, i * 64); c.lineTo(w, i * 64); c.stroke(); } });
+  slabTex.wrapS = slabTex.wrapT = THREE.RepeatWrapping; slabTex.repeat.set(270 / 20, 152 / 20);
+  const asphTex = asphaltTex.clone(); asphTex.needsUpdate = true; asphTex.wrapS = asphTex.wrapT = THREE.RepeatWrapping; asphTex.repeat.set(120, 3);
+  const asphalt = new THREE.MeshStandardMaterial({ map: asphTex, color: 0x9a9a9a, roughness: .95 }), concrete = new THREE.MeshStandardMaterial({ map: slabTex, roughness: .95 }), white = new THREE.MeshBasicMaterial({ color: 0xe8e8e8 }), yellow = new THREE.MeshBasicMaterial({ color: 0xe9b824 });
+  plane(0, .01, 76, 270, 152, concrete);
   plane(60, .012, HG_TW, 700, 16, asphalt);
   for (const z of [HG_RW1, HG_RW2]) {
     plane(0, .014, z, 1500, 26, asphalt);
@@ -1509,6 +1519,8 @@ function hgBuild() {
     for (const end of [-740, 740]) for (let i = 0; i < 8; i++) plane(end - Math.sign(end) * 8, .02, z - 10.5 + i * 3, 12, 1.2, white);
   }
   for (const x of [-150, 360]) plane(x, .013, (HG_TW + HG_RW2) / 2, 16, HG_RW2 - HG_TW, asphalt);   // connectors
+  hgConcourseB(W, mat, box3, plane);   // concourse B across the apron, with planes parked at it
+  hgApronExtras(W, mat, box3);   // light masts
   plane(60, .021, HG_TW, 700, .3, yellow);
   for (const x of HG_GATES) { plane(x, .021, (HG_NOSE_Z + HG_TW) / 2, .3, HG_TW - HG_NOSE_Z, yellow); plane(x, .021, HG_NOSE_Z + 1, 6, .3, yellow); }
   // runway edge lights + a little control tower to the east
@@ -1597,11 +1609,15 @@ function hgBuild() {
     // jet bridge: a rotunda by the building and a tunnel out toward the plane's door
     const bridgeM = mat(0x9ba3ad, { metalness: .4, roughness: .5 }), winM = new THREE.MeshBasicMaterial({ color: 0x1e2c3a });
     const rx = gx - 8.5; box3(rx, 0, 4.2, .6, 3.2, .6, frameM); box3(rx, 3.2, 4.2, 2.6, 2.8, 2.6, bridgeM); box3(rx, 3.6, 1.6, 2.4, 2.4, 2.6, bridgeM);
-    const tun = new THREE.Group(); tun.position.set(rx, 3.4, 4.2); tun.rotation.y = Math.atan2(5.5, 5.5); W.add(tun);
-    const tl = Math.hypot(5.5, 5.5); box3(0, 0, tl / 2, 2.8, 2.6, tl, bridgeM, false, tun); box3(1.42, 1.3, tl / 2, .02, .5, tl - 1, winM, false, tun); box3(-1.42, 1.3, tl / 2, .02, .5, tl - 1, winM, false, tun);
-    box3(0, -3.4, tl - 1.5, .5, 3.4, .5, frameM, false, tun);
-    for (const sx of [-.6, .6]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.4, .4, .4, 12), mat(0x151517)); w.rotation.z = Math.PI / 2; w.position.set(sx, -3.0, tl - 1.5); tun.add(w); }
-    HG.gates.push({ gi, x: gx, screen: scr, scrKey: '', plane: null, planeKey: '', tug: null });
+    const tun = new THREE.Group(); tun.rotation.order = 'YXZ'; tun.position.set(rx, 3.4, 4.2); W.add(tun);
+    const unit = g => { g.translate(0, 0, .5); return g; };
+    const body = new THREE.Mesh(unit(new THREE.BoxGeometry(2.8, 2.6, 1)), bridgeM); body.position.y = 1.3; tun.add(body);
+    const wins = []; for (const sx of [-1.42, 1.42]) { const w = new THREE.Mesh(unit(new THREE.BoxGeometry(.02, .5, 1)), winM); w.position.set(sx, 1.5, .5); tun.add(w); wins.push(w); }
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.9, 1.6), mat(0x7d858f, { metalness: .4, roughness: .5 })); cab.position.y = 1.35; tun.add(cab);
+    const leg = new THREE.Group(); tun.add(leg);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(.5, 1, .5), frameM); leg.add(post);
+    const wheels = []; for (const sx of [-.6, .6]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.4, .4, .4, 12), mat(0x151517)); w.rotation.z = Math.PI / 2; leg.add(w); wheels.push(w); }
+    HG.gates.push({ gi, x: gx, screen: scr, scrKey: '', plane: null, planeKey: '', tug: null, gse: null, bridge: { tun, body, wins, cab, leg, post, wheels, len: 6, yaw: .7, pitch: 0 } });
   });
   W.add(new THREE.Mesh(mergeGeos(seats), seatM)); W.add(new THREE.Mesh(mergeGeos(frames), frameM));
   // carpet in each holdroom
@@ -1629,6 +1645,8 @@ function hgBuild() {
   }
   // walls at the ends of the corridor behind the shops
   for (const sx of [-1, 1]) wallC(sx * 104, -7, .6, 14.4);
+  hgSigns(W, box3);
+  hgBuildPeople(W);
 }
 
 // ---------- traffic: every gate runs its own loop (land → taxi in → park → push back → taxi out → take off) ----------
@@ -1730,6 +1748,8 @@ function hgUpdateTraffic(dt) {
     g.flight = f; g.pose = pose;
   }
   for (const b of HG.belts) b.tex.offset.x -= b.dir * dt * .7;
+  for (const g of HG.gates) { hgBridge(g, dt); hgGSE(g); }
+  hgPeople(T);
 }
 function hgEvent(ev, f) {
   const gate = 'A' + (f.gi + 1);
@@ -1819,6 +1839,183 @@ function hangHUD(dt) {
   $('team').innerHTML = Object.values(G.players).map(p => `<div>${esc(p.id === myId && p.name !== 'You' ? p.name + ' (you)' : p.name)}</div>`).join('');
   $('downed').classList.add('hidden'); $('danger').style.opacity = 0;
   objTick(dt);
+}
+
+// ---------- realism: mountains, concourse B, light masts, signs, ground crews, jet bridges, passengers ----------
+function hgNoise(seed) {
+  const h = (x, y) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 144665); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+  const sm = t => t * t * (3 - 2 * t);
+  const v = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = sm(x - xi), yf = sm(y - yi), a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1); return a + (b - a) * xf + (c - a) * yf + (a - b - c + d) * xf * yf; };
+  return (x, y) => { let t = 0, amp = .5, f = 1; for (let o = 0; o < 5; o++) { t += amp * v(x * f, y * f); amp *= .5; f *= 2.03; } return t; };
+}
+// a mountain range between two points: jagged ridges, rocky slopes, snow on the high parts
+function hgRange(W, ax, az, bx, bz, depth, peak, seed, snowAt) {
+  const n = hgNoise(seed), nu = 150, nv = 26, len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len, px = -uz, pz = ux;
+  const pos = [], col = [], idx = [], c = new THREE.Color(), snow = new THREE.Color(0xf2f4f7), rockA = new THREE.Color(0x5d564c), rockB = new THREE.Color(0x7d7262), scrub = new THREE.Color(0x8f8463);
+  for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
+    const u = i / nu, v = j / nv, ends = Math.min(1, Math.min(u, 1 - u) * 6);
+    const ridge = Math.pow(Math.sin(Math.PI * v), .9) * ends, rough = n(u * 16, v * 5), sharp = 1 - Math.abs(n(u * 9 + 3, v * 3 + 1) * 2 - 1);
+    let hgt = j === 0 || j === nv ? -8 : peak * ridge * (.25 + .5 * rough + .55 * sharp * sharp);
+    pos.push(ax + ux * len * u + px * depth * (v - .5), hgt, az + uz * len * u + pz * depth * (v - .5));
+    const sl = snowAt * (.85 + .35 * n(u * 30 + 9, v * 9));
+    if (hgt > sl) c.copy(snow); else if (hgt > peak * .2) c.copy(rockA).lerp(rockB, rough).lerp(snow, Math.max(0, (hgt - sl * .75) / (sl * .25)) * .5); else c.copy(scrub).lerp(rockA, hgt / (peak * .2) * .6);
+    col.push(c.r, c.g, c.b);
+  }
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + nv + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+  W.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true, side: THREE.DoubleSide })));
+}
+// concourse B: the building across the apron, with planes parked at its gates
+function hgConcourseB(W, mat, box3, plane) {
+  const wall = mat(0xd8d4cb), glassB = new THREE.MeshStandardMaterial({ color: 0x2c4558, roughness: .15, metalness: .7 }), roof = mat(0xb9b6ae);
+  box3(74, 0, 158, 112, 8, 16, wall); box3(74, 2, 149.9, 110, 5, .3, glassB); box3(74, 8, 158, 113, .7, 17, roof);
+  for (let x = 20; x <= 128; x += 4) box3(x, 2, 149.7, .25, 5, .2, mat(0x5c6168));
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(14, 2), new THREE.MeshBasicMaterial({ map: canvasTex(512, 72, (c, w, h) => { c.fillStyle = '#1d2533'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffd34d'; c.font = 'bold 52px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('CONCOURSE B', w / 2, h / 2 + 2); }) }));
+  sign.position.set(74, 9.6, 149.5); sign.rotation.y = Math.PI; W.add(sign);
+  const r = hgRng(4242, 1), kinds = ['narrow', 'regional', 'wide', 'narrow'];
+  [36, 74, 112].forEach((bx, i) => {
+    const T = HG_TYPES[kinds[Math.floor(r() * kinds.length)]], line = HG_LINES[Math.floor(r() * (HG_LINES.length - 1))];
+    const p = makeAirliner({ ...T, hull: line.hull, stripe: line.stripe, logo: 'peak', clean: true }); plainLook(p, false); p.userData.spot.intensity = 0;
+    p.position.set(bx, 0, 142 - (T.len / 2 + T.r * 1.9)); W.add(p);
+    box3(bx - 7, 3.4, 145, 2.6, 2.6, 7, mat(0x9ba3ad, { metalness: .4 })); box3(bx - 7, 0, 143, .6, 3.4, .6, mat(0x8d939c));
+    const gse = hgMakeGSE(); hgPlaceGSE(gse, bx, p.position.z, T, 1); W.add(gse);
+    plane(bx, .021, 100, .3, 84, new THREE.MeshBasicMaterial({ color: 0xe9b824 }));
+  });
+}
+function hgApronExtras(W, mat, box3) {
+  const pole = mat(0x8a9099, { metalness: .5 }), lamp = new THREE.MeshBasicMaterial({ color: 0xfff6dd });
+  for (const [x, z] of [[-105, 40], [-63, 46], [-21, 40], [21, 46], [63, 40], [105, 46], [0, 110], [-90, 110], [140, 110]]) {
+    box3(x, 0, z, .7, 24, .7, pole); box3(x, 24, z, 3.2, .5, 1.4, mat(0x2a2e34)); box3(x, 23.8, z, 2.8, .2, 1.1, lamp);
+  }
+}
+// overhead direction signs (black and yellow, like at real airports)
+function hgSigns(W, box3) {
+  const mk = text => new THREE.MeshBasicMaterial({ map: canvasTex(1024, 96, (c, cw, ch) => { c.fillStyle = '#16181c'; c.fillRect(0, 0, cw, ch); c.fillStyle = '#ffcf33'; c.font = 'bold 50px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, cw / 2, ch / 2 + 2); }) });
+  const rod = new THREE.MeshBasicMaterial({ color: 0x444444 });
+  const hang = (x, y, z, w, ry, front, back) => {   // two faces, so the text reads right from both sides
+    const h = w * 96 / 1024, grp = new THREE.Group(); grp.position.set(x, y, z); grp.rotation.y = ry; W.add(grp);
+    const a = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mk(front)); a.position.z = .03; grp.add(a);
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mk(back)); b.rotation.y = Math.PI; b.position.z = -.03; grp.add(b);
+    grp.add(new THREE.Mesh(new THREE.BoxGeometry(w + .1, h + .1, .05), rod));
+    for (const sx of [-.4, .4]) { const r = new THREE.Mesh(new THREE.BoxGeometry(.04, 1.4, .04), rod); r.position.set(sx * w, h / 2 + .7, 0); grp.add(r); }
+  };
+  hang(0, 5.4, -15, 15, Math.PI, '◀ GATES A4 · A5        GATES A1 · A2 ▶', '▲ CANYON HALL · INFORMATION');
+  hang(0, 9, -58, 14, 0, '▲ BAGGAGE CLAIM · GROUND TRANSPORTATION', '▲ GATES A1–A5');
+  hang(-60, 5.4, -7, 10, Math.PI / 2, '▲ GATE A1', '▲ A3 · CANYON HALL · A4 · A5');
+  hang(60, 5.4, -7, 10, Math.PI / 2, '▲ A3 · CANYON HALL · A1 · A2', '▲ GATE A5');
+}
+// ground crew vehicles around a parked plane: belt loader + baggage carts, fuel truck, catering truck
+const mk3 = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); return o; };
+function hgMakeGSE() {
+  const g = new THREE.Group(), M3 = c => new THREE.MeshStandardMaterial({ color: c, roughness: .7 }), add = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); g.add(o); return o; };
+  const white = M3(0xe9e9e6), dark = M3(0x23262b), orange = M3(0xe0862a), blue = M3(0x2f5f9e);
+  g.userData.parts = {};
+  // belt loader (sloping belt up to the cargo door)
+  const bl = new THREE.Group(); g.add(bl); g.userData.parts.belt = bl;
+  bl.add(mk3(new THREE.BoxGeometry(1.6, .6, 4.2), orange, 0, .6, 0));
+  const belt = new THREE.Mesh(new THREE.BoxGeometry(1, .15, 6), dark); belt.position.set(0, 1.5, -.6); belt.rotation.x = .3; bl.add(belt);
+  // baggage tug + 3 carts with bags
+  const train = new THREE.Group(); g.add(train); g.userData.parts.train = train;
+  train.add(mk3(new THREE.BoxGeometry(1.4, 1, 2.2), M3(0xd9c12a), 0, .6, 0));
+  for (let i = 0; i < 3; i++) { const z = 3 + i * 3; train.add(mk3(new THREE.BoxGeometry(1.5, .15, 2.4), dark, 0, .45, z)); for (let b = 0; b < 4; b++) train.add(mk3(new THREE.BoxGeometry(.55, .4, .7), M3([0x2a2a2a, 0x8a2a2a, 0x2a4a8a, 0x3a6a3a, 0x6a5a2a][(i * 4 + b) % 5]), (b % 2) * .7 - .35, .75, z + (b > 1 ? .5 : -.5))); }
+  // fuel truck
+  const ft = new THREE.Group(); g.add(ft); g.userData.parts.fuel = ft;
+  ft.add(mk3(new THREE.BoxGeometry(2.2, 2, 2), white, 0, 1.3, -3));
+  const tank = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 5, 16), white); tank.rotation.x = Math.PI / 2; tank.position.set(0, 1.6, .8); ft.add(tank);
+  ft.add(mk3(new THREE.BoxGeometry(2.24, .3, 5), blue, 0, 1.1, .8));
+  // catering truck (box lifted up to the door)
+  const ct = new THREE.Group(); g.add(ct); g.userData.parts.cater = ct;
+  ct.add(mk3(new THREE.BoxGeometry(2.2, 1.8, 1.8), white, 0, 1.1, 2.6));
+  ct.add(mk3(new THREE.BoxGeometry(2.3, 2.2, 4), white, 0, 2.9, -.6));
+  ct.add(mk3(new THREE.BoxGeometry(1.6, 1.6, .6), dark, 0, 1.2, -.6));
+  for (const p of [bl, train, ft, ct]) p.traverse(o => { if (o.isMesh) o.position.y += 0; });
+  for (const [p, xs] of [[bl, [-.7, .7]], [ft, [-1, 1]], [ct, [-1, 1]]]) for (const x of xs) for (const z of [-1.4, 1.4]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.4, .4, .3, 10), dark); w.rotation.z = Math.PI / 2; w.position.set(x, .4, z); p.add(w); }
+  return g;
+}
+// put the ground crew around a parked plane (nose toward -z when side=-1 at concourse A, toward +z when side=1 at B)
+function hgPlaceGSE(g, gx, cz, T, side = -1) {
+  const P = g.userData.parts, f = side, rgt = -f;   // the plane's right side is +x when it faces -z
+  const aftZ = cz - f * (T.len * .28), doorZ = cz + f * (T.len / 2 - T.r * .55), wingZ = cz - f * T.len * .04;
+  P.belt.position.set(gx + rgt * (T.r + 2.2), 0, aftZ); P.belt.rotation.y = rgt > 0 ? Math.PI / 2 : -Math.PI / 2;
+  P.train.position.set(gx + rgt * (T.r + 6.5), 0, aftZ - f * 2); P.train.rotation.y = f > 0 ? Math.PI : 0;
+  P.fuel.position.set(gx + rgt * T.span * .32, 0, wingZ + f * 4); P.fuel.rotation.y = 0;
+  P.cater.position.set(gx + rgt * (T.r + 2.6), 0, doorZ); P.cater.rotation.y = rgt > 0 ? Math.PI / 2 : -Math.PI / 2;
+  P.cater.children[1].position.y = Math.max(2.9, T.r * T.tall + T.gear + .6);
+}
+function hgGSE(g) {
+  const boarding = g.pose && !g.pose.hidden && g.pose.seg && g.pose.seg.status === 'BOARDING' && g.pose.into > 4 && g.pose.into < g.pose.seg.dur - 8;
+  if (boarding && !g.gse) { g.gse = hgMakeGSE(); HG.world.add(g.gse); }
+  if (g.gse) { g.gse.visible = !!boarding; if (boarding && g.gseKey !== g.flight.n) { g.gseKey = g.flight.n; hgPlaceGSE(g.gse, g.x, g.flight.cz, g.flight.T, -1); } }
+}
+// jet bridges swing out to the front door while a plane is boarding
+function hgBridge(g, dt) {
+  const b = g.bridge, f = g.flight, at = g.pose && !g.pose.hidden && g.pose.seg && g.pose.seg.status === 'BOARDING';
+  let len = 6, yaw = .7, pitch = 0;
+  if (at) {
+    const T = f.T, dx = (g.x - T.r - .35) - b.tun.position.x, dz = (f.cz - (T.len / 2 - T.r * .55)) - b.tun.position.z, floor = T.r * T.tall + T.gear - .18 * T.r * T.tall;
+    len = Math.max(3, Math.hypot(dx, dz) - .8); yaw = Math.atan2(dx, dz); pitch = Math.atan2(floor - b.tun.position.y, Math.hypot(dx, dz));
+  }
+  const k = Math.min(1, dt * .8);
+  b.len += (len - b.len) * k; b.yaw += wrap(yaw - b.yaw) * k; b.pitch += (pitch - b.pitch) * k;
+  b.tun.rotation.y = b.yaw; b.tun.rotation.x = -b.pitch;
+  b.body.scale.z = b.len; for (const w of b.wins) w.scale.z = Math.max(.1, b.len - 1);
+  b.cab.position.z = b.len + .4;
+  const endY = b.tun.position.y + Math.sin(b.pitch) * (b.len - 1.5);
+  b.leg.position.set(0, 0, b.len - 1.5); b.post.scale.y = endY; b.post.position.y = -endY / 2;
+  for (const w of b.wheels) w.position.y = -endY + .4;
+}
+// passengers: some walk the concourse and the hall, some wait at the gates (the same for everyone, worked out from the clock)
+function hgColorGeo(parts) {
+  const g = mergeGeos(parts.map(([geo, m]) => [geo, m])), cols = new Float32Array(g.attributes.position.count * 3), c = new THREE.Color(); let o = 0;
+  for (const [geo, , hex] of parts) { const n = (geo.index ? geo.index.count : geo.attributes.position.count); c.setHex(hex); for (let i = 0; i < n; i++) { cols[o++] = c.r; cols[o++] = c.g; cols[o++] = c.b; } }
+  g.setAttribute('color', new THREE.BufferAttribute(cols, 3)); return g;
+}
+const HG_SKIN = [0x8d5524, 0xc68642, 0xe0ac69, 0xf1c27d, 0xffdbac, 0x6b4226], HG_SHIRT = [0x3b6ea8, 0xb03a2e, 0x2e8b57, 0xe6b422, 0x6a3fb5, 0xeeeeee, 0x333333, 0xe07a5f, 0x81b29a, 0x22577a], HG_PANTS = [0x2b2f3a, 0x3d4b63, 0x5a4632, 0x1c1c1c, 0x6b7280], HG_HAIR = [0x1b1209, 0x3b2716, 0x6b4b2a, 0xb08850, 0x8a8a8a, 0x111111];
+function hgMakePax(r) {
+  const g = new THREE.Group(), mat = HG.paxMat || (HG.paxMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 }));
+  const pick = a => a[Math.floor(r() * a.length)], skin = pick(HG_SKIN), shirt = pick(HG_SHIRT), pants = pick(HG_PANTS), hair = pick(HG_HAIR), tall = .9 + r() * .2;
+  const parts = [
+    [new THREE.CylinderGeometry(.22, .19, .62, 10), mtx(0, 1.25, 0, 0, 0, 0, 1, 1, .68), shirt],
+    [new THREE.CylinderGeometry(.06, .07, .1, 8), mtx(0, 1.6, 0), skin],
+    [new THREE.SphereGeometry(.17, 12, 10), mtx(0, 1.76, 0, 0, 0, 0, 1, 1.08, 1), skin],
+    [new THREE.SphereGeometry(.175, 12, 8, 0, Math.PI * 2, 0, Math.PI * .45), mtx(0, 1.78, .02, 0, 0, 0, 1, 1.08, 1), hair],
+    [new THREE.CylinderGeometry(.2, .2, .14, 10), mtx(0, .94, 0, 0, 0, 0, 1, 1, .7), pants],
+  ];
+  for (const sx of [-1, 1]) { parts.push([new THREE.CylinderGeometry(.06, .055, .58, 8), mtx(sx * .28, 1.24, 0, 0, 0, sx * .08), shirt]); parts.push([new THREE.SphereGeometry(.055, 8, 6), mtx(sx * .3, .93, 0), skin]); }
+  if (r() < .5) parts.push([new THREE.BoxGeometry(.3, .4, .14), mtx(0, 1.3, .2), pick([0x2b2f3a, 0x7a3a2a, 0x3a5a7a])]);   // backpack
+  g.add(new THREE.Mesh(hgColorGeo(parts), mat));
+  const legs = []; for (const sx of [-1, 1]) { const hip = new THREE.Group(); hip.position.set(sx * .1, .9, 0); g.add(hip); hip.add(new THREE.Mesh(hgColorGeo([[new THREE.CylinderGeometry(.085, .07, .84, 8), mtx(0, -.42, 0), pants], [new THREE.BoxGeometry(.13, .1, .26), mtx(0, -.86, -.04), 0x1a1a1a]]), mat)); legs.push(hip); }
+  let bag = null; if (r() < .45) { bag = new THREE.Mesh(hgColorGeo([[new THREE.BoxGeometry(.38, .55, .24), mtx(0, .34, 0), pick([0x1c1c1c, 0x2f4f7f, 0x8a2a2a, 0x556b2f, 0x7a7a7a])], [new THREE.BoxGeometry(.04, .55, .04), mtx(0, .85, .08, -.35), 0x999999]]), mat); g.add(bag); bag.position.set(.32, 0, .55); }
+  g.scale.setScalar(tall); g.userData = { legs, bag };
+  return g;
+}
+function hgBuildPeople(W) {
+  HG.people = []; const r = hgRng(777, 3);
+  const lanes = [[-100, -30, -5.4], [30, 100, -5.4], [-100, -30, -9.8], [30, 100, -9.8], [-26, 26, -1.3], [-100, 100, -10.4]];
+  for (let i = 0; i < 22; i++) {
+    const g = hgMakePax(r); W.add(g);
+    if (i < 15) { const [x0, x1, z] = lanes[i % lanes.length]; HG.people.push({ g, kind: 'walk', ax: x0, bx: x1, z: z + (r() - .5) * .5, along: 'x', sp: .9 + r() * .6, ph: r() * 500 }); }
+    else { const x = (r() - .5) * 36, z0 = -58, z1 = -17; HG.people.push({ g, kind: 'walk', ax: z0, bx: z1, z: x, along: 'z', sp: .8 + r() * .5, ph: r() * 500 }); }
+  }
+  // people waiting at the gates, sitting and looking out the window
+  for (let i = 0; i < 18; i++) {
+    const g = hgMakePax(r); W.add(g); const gx = HG_GATES[i % HG_GATES.length], side = r() < .5 ? -1 : 1, seat = Math.floor(r() * 11);
+    const x = gx + side * (3.2 + seat * .62), z = r() < .5 ? -2.6 : -4.3;
+    g.position.set(x, -.38, z + .1); g.rotation.y = Math.PI; for (const l of g.userData.legs) l.rotation.x = 1.45; if (g.userData.bag) g.userData.bag.position.set(.45, .38, .3);
+    HG.people.push({ g, kind: 'sit' });
+  }
+  // a few standing at the windows watching the planes
+  for (let i = 0; i < 6; i++) { const g = hgMakePax(r); W.add(g); g.position.set(-95 + i * 37 + r() * 6, 0, -.8); g.rotation.y = Math.PI + (r() - .5) * .6; HG.people.push({ g, kind: 'stand' }); }
+}
+function hgPeople(T) {
+  if (!HG.people) return; const low = gfxLevel() === 'low';
+  HG.people.forEach((p, i) => {
+    p.g.visible = !low || i % 2 === 0;
+    if (p.kind !== 'walk') return;
+    const L = p.bx - p.ax, d = ((T * p.sp + p.ph) % (2 * L) + 2 * L) % (2 * L), fwd = d < L, s = fwd ? d : 2 * L - d, v = p.ax + s;
+    if (p.along === 'x') { p.g.position.set(v, 0, p.z); p.g.rotation.y = fwd ? -Math.PI / 2 : Math.PI / 2; } else { p.g.position.set(p.z, 0, v); p.g.rotation.y = fwd ? Math.PI : 0; }
+    const sw = Math.sin(T * p.sp * 6 + p.ph) * .45; p.g.userData.legs[0].rotation.x = sw; p.g.userData.legs[1].rotation.x = -sw;
+  });
 }
 
 </script>
