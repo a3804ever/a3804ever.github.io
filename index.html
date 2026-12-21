@@ -244,6 +244,9 @@ kbd{font:500 .82em var(--mono);background:#ffffff12;border:1px solid #ffffff30;b
 .count div{background:#ffffff08;border:1px solid #ffffff14;border-radius:10px;padding:.55rem .2rem .45rem;text-align:center}
 .count b{display:block;font:600 1.45rem/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--fg)}
 .count span{font:500 .62rem var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.relyear{display:flex;align-items:baseline;gap:.7rem;margin-top:.5rem}
+.relyear span{font:500 .8rem var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.relyear b{font:900 3rem/1 var(--display);font-stretch:118%;color:var(--fg);letter-spacing:.02em}
 .reldate{font:500 .8rem var(--mono);color:var(--muted);margin-top:.3rem}
 /* games strip, Lexington colors, trailer */
 .card.next.strip{grid-column:1/-1}
@@ -310,14 +313,14 @@ footer{border-top:1px solid var(--line);padding-block:3rem 2rem;color:var(--mute
     </div>
     <p class="platforms">Free · Mac · Windows · Chromebook</p>
     </div>
-    <a class="relcard" href="#red-eye" aria-label="RED-EYE 1, out January 5, 2027">
+    <a class="relcard" href="#red-eye" aria-label="RED-EYE 1, coming 2027">
       <div class="relart"><img src="art/redeye.png" alt=""></div>
       <div class="relbody">
         <div class="relk">First release</div>
         <div class="reltitle">RED-EYE 1</div>
         <div class="relline">The last flight left hours ago. The planes didn't.</div>
-        <div class="count" id="count" data-at="2027-01-05T00:00:00"><div><b>--</b><span>days</span></div><div><b>--</b><span>hrs</span></div><div><b>--</b><span>min</span></div><div><b>--</b><span>sec</span></div></div>
-        <div class="reldate">Out January 5, 2027</div>
+        <div class="relyear"><span>Coming</span><b>2027</b></div>
+        <div class="reldate">Free in the Intermountain app · Mac, Windows &amp; Chromebook</div>
       </div>
     </a>
     </div>
@@ -341,7 +344,7 @@ footer{border-top:1px solid var(--line);padding-block:3rem 2rem;color:var(--mute
         <article class="card wide">
           <div class="cover c-redeye"><img src="art/redeye.png" alt=""><span class="t">RED-EYE 1</span></div>
           <div class="body">
-            <div class="meta"><span class="chip live">Jan 5, 2027</span><span class="chip">Horror</span><span class="chip">Solo or online co-op</span><span class="chip">Mac, Windows &amp; Chromebook</span><span class="chip">Mods</span></div>
+            <div class="meta"><span class="chip live">Coming 2027</span><span class="chip">Horror</span><span class="chip">Solo or online co-op</span><span class="chip">Mac, Windows &amp; Chromebook</span><span class="chip">Mods</span></div>
             <p>Escape a dark airport with up to 3 friends: restore the power, fuel a plane and get out before the monsters find you.</p>
             <div class="actions"><a class="btn ghost" href="#red-eye">Learn more</a></div>
           </div>
@@ -371,12 +374,12 @@ footer{border-top:1px solid var(--line);padding-block:3rem 2rem;color:var(--mute
       <div>
         <div class="eyebrow">Featured · Coming soon</div>
         <h2>RED-EYE 1</h2>
-        <div class="date-big"><b>January 5, 2027</b><span>Releasing on Mac, Windows &amp; Chromebook</span></div>
+        <div class="date-big"><b>Coming 2027</b><span>Releasing on Mac, Windows &amp; Chromebook</span></div>
         <p>It's 2:00 AM and the last flight left hours ago. Alone or with up to 3 friends online, flip the breakers, fuel an escape plane and find the pilot's keycard while living airliners hunt you by sight and sound.</p>
         <p>Get caught and you're down until a friend helps you up. Keep your eyes on the one that only moves when nobody is looking, and turn off your light when THE RED-EYE wakes up. Every night is different, and you earn Miles for the Shop.</p>
         <dl class="specs">
           <div><dt>Genre</dt><dd>First-person co-op horror</dd></div>
-          <div><dt>Release date</dt><dd>January 5, 2027</dd></div>
+          <div><dt>Release</dt><dd>Coming 2027</dd></div>
           <div><dt>Platforms</dt><dd>Mac, Windows &amp; Chromebook</dd></div>
           <div><dt>Play it in</dt><dd>The Intermountain app</dd></div>
           <div><dt>Players</dt><dd>1 to 4 · online co-op</dd></div>
@@ -484,7 +487,7 @@ footer{border-top:1px solid var(--line);padding-block:3rem 2rem;color:var(--mute
             <li>Installed games work offline. Signing in, the Store and chat need the internet.</li>
             <li>Use a keyboard and mouse. Firefox can't install apps, so use Chrome, Edge or Safari.</li>
             <li>School Chromebooks may block installing apps. If yours does, use a computer at home.</li>
-            <li>RED-EYE 1 comes out <b>January 5, 2027</b>. Install the app now to see the countdown.</li>
+            <li>RED-EYE 1 is <b>coming in 2027</b>. Install the app now so it's ready on day one.</li>
           </ul>
         </div>
       </div>
@@ -545,7 +548,7 @@ footer{border-top:1px solid var(--line);padding-block:3rem 2rem;color:var(--mute
       <div><div class="eyebrow">About</div><h2>Small studio, big ideas</h2></div>
       <div>
         <p>Intermountain Games is an independent studio based in Salt Lake City. Our games are built from scratch, with hand-made 3D worlds and original sound.</p>
-        <p>New games and updates ship often through the app. RED-EYE 1 launches January 5, 2027 on Mac, Windows and Chromebook.</p>
+        <p>New games and updates ship often through the app. RED-EYE 1 is coming in 2027 on Mac, Windows and Chromebook.</p>
       </div>
     </div>
   </section>
@@ -727,19 +730,6 @@ footer{border-top:1px solid var(--line);padding-block:3rem 2rem;color:var(--mute
   // bug email is put together here so simple spam bots can't read it from the page
   const m=['henry+RED-EYE-bugs','vandagriff.org'].join('@');
   for(const a of document.querySelectorAll('[data-mail]')) a.href='mailto:'+m+'?subject='+encodeURIComponent('[Bug] RED-EYE');
-})();
-// RED-EYE countdown in the hero (visitor's time zone); turns into "Out now" on release day
-(function(){
-  const el=document.getElementById('count'); if(!el) return;
-  const at=new Date(el.dataset.at).getTime(), b=el.querySelectorAll('b'), pad=n=>String(n).padStart(2,'0');
-  function tick(){
-    let d=at-Date.now();
-    if(d<=0){ el.outerHTML='<div class="reldate" style="color:#ff6a5e;font-size:1rem">Out now in the Intermountain app</div>'; return; }
-    const days=Math.floor(d/864e5); d-=days*864e5; const h=Math.floor(d/36e5); d-=h*36e5; const m=Math.floor(d/6e4); const sec=Math.floor((d-m*6e4)/1000);
-    b[0].textContent=days; b[1].textContent=pad(h); b[2].textContent=pad(m); b[3].textContent=pad(sec);
-    setTimeout(tick,1000-Date.now()%1000);
-  }
-  tick();
 })();
 (function(){
   const c=document.getElementById('stars'), x=c.getContext('2d');

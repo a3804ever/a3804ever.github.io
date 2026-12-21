@@ -479,6 +479,9 @@ for (const b of document.querySelectorAll('.tabs .tab')) b.addEventListener('cli
 let storeDetail = null, myApps = null, storeMsg = {};
 const DAY = 864e5;
 const fmtDate = t => new Date(t).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+// "2027" for year-only releases, else the full date
+const whenText = it => it.releaseYear && !it.released ? String(it.releaseYear) : fmtDate(it.releaseAt);
+const soonKey = it => it.releaseYear ? new Date(it.releaseYear, 0, 1).getTime() : it.releaseAt;
 function countdownHtml(at) {
   return `<div class="count" data-count="${at}">${countParts(at).map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join('')}</div>`;
 }
@@ -508,14 +511,14 @@ function bannerState(it) {
 function getButton(it, big) {
   const cls = big ? 'cta' : 'cta';
   if (it.inLibrary) return `<button class="${cls} ghost" data-s="open" data-id="${esc(it.id)}">In your library · Open</button>`;
-  if (!it.canGet) return `<button class="${cls}" disabled>Out ${esc(fmtDate(it.releaseAt))}</button>`;
+  if (!it.canGet) return `<button class="${cls}" disabled>${it.releaseYear ? 'Coming ' + esc(whenText(it)) : 'Out ' + esc(fmtDate(it.releaseAt))}</button>`;
   const early = !it.released ? ' early (admin)' : '';
   return `<button class="${cls}" data-s="get" data-id="${esc(it.id)}">Get${early} · Free</button>`;
 }
 function bannerHtml(it, detail) {
   const st = bannerState(it), acc = it.theme?.accent || '#ffb347', img = artOf(it);
-  const kick = st === 'soon' ? `Coming ${fmtDate(it.releaseAt)}` : st === 'today' ? '★ Release day ★' : st === 'new' ? 'Out now' : (it.banner?.kicker || (it.official ? 'Intermountain Games' : 'From the community'));
-  const when = st === 'soon' ? countdownHtml(it.releaseAt) : st === 'today' ? `<span class="rday">🎉 Out today!</span>` : st === 'new' ? `<span class="rday" style="animation:none">New release</span>` : '';
+  const kick = st === 'soon' ? `Coming ${whenText(it)}` : st === 'today' ? '★ Release day ★' : st === 'new' ? 'Out now' : (it.banner?.kicker || (it.official ? 'Intermountain Games' : 'From the community'));
+  const when = st === 'soon' ? (it.releaseYear ? '' : countdownHtml(it.releaseAt)) : st === 'today' ? `<span class="rday">🎉 Out today!</span>` : st === 'new' ? `<span class="rday" style="animation:none">New release</span>` : '';
   return `<div class="sbanner" style="--bacc:${esc(acc)};background:${esc(it.theme?.bg || '#101a33')}" ${detail ? '' : `data-s="detail" data-id="${esc(it.id)}"`}>
     ${img ? `<img class="bart" src="${esc(img)}" alt="">` : ''}
     <div><div class="kick">${esc(kick)}</div><h2>${esc(it.title)}</h2><p class="line">${esc(it.banner?.line || it.tagline || '')}</p>
@@ -523,7 +526,7 @@ function bannerHtml(it, detail) {
 }
 function cardHtml(it) {
   const st = bannerState(it), img = artOf(it);
-  const rib = st === 'soon' ? `<span class="ribbon">${esc(new Date(it.releaseAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))} · ${Math.ceil((it.releaseAt - Date.now()) / DAY)}d</span>`
+  const rib = st === 'soon' ? (it.releaseYear ? `<span class="ribbon">${it.releaseYear}</span>` : `<span class="ribbon">${esc(new Date(it.releaseAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))} · ${Math.ceil((it.releaseAt - Date.now()) / DAY)}d</span>`)
     : st === 'today' ? '<span class="ribbon out">Out today!</span>' : st === 'new' ? '<span class="ribbon out">New</span>' : '';
   return `<button class="scard" data-s="detail" data-id="${esc(it.id)}"><div class="cov" style="background:${esc(it.theme?.bg || '')}">${img ? `<img src="${esc(img)}" alt="">` : `<span class="ini">${esc(initials(it.title))}</span>`}${rib}</div>
     <div class="meta"><b>${esc(it.title)}</b><small>${esc(it.dev || '')} · ${esc(it.genre || 'Game')}</small><p>${esc(it.tagline || '')}</p>${it.inLibrary ? '<span class="own">✓ IN YOUR LIBRARY</span>' : ''}</div></button>`;
@@ -541,7 +544,7 @@ function renderStore() {
         <div class="content"><div class="stack"><div class="card"><h2>About this game</h2><p>${esc(it.about || it.tagline || '')}</p></div>
           ${keys ? `<div class="card"><h2>Controls</h2><div class="keys">${keys}</div></div>` : ''}</div>
           <div class="stack"><div class="card"><h2>Details</h2><dl><dt>Developer</dt><dd>${esc(it.dev || '')}</dd><dt>Genre</dt><dd>${esc(it.genre || 'Game')}</dd><dt>Players</dt><dd>${esc(it.players || 'Single player')}</dd>
-          ${it.releaseAt ? `<dt>${it.released ? 'Released' : 'Releases'}</dt><dd>${esc(fmtDate(it.releaseAt))}</dd>` : ''}${it.size ? `<dt>Size</dt><dd>${fmtSize(it.size)}</dd>` : ''}<dt>Price</dt><dd>Free</dd></dl></div>
+          ${it.releaseAt ? `<dt>${it.released ? 'Released' : 'Releases'}</dt><dd>${esc(whenText(it))}</dd>` : ''}${it.size ? `<dt>Size</dt><dd>${fmtSize(it.size)}</dd>` : ''}<dt>Price</dt><dd>Free</dd></dl></div>
           ${it.official ? '' : '<div class="card"><h2>Made by the community</h2><p>An Intermountain admin tested this game before it went on the Store. It runs walled off, so it can\'t use the internet or see your files.</p></div>'}</div></div></div>`;
       return;
     }
@@ -549,7 +552,7 @@ function renderStore() {
   }
   // the big banner: whatever comes out next, else whatever just came out, else the newest game
   const withDates = items.filter(bannerState);
-  const hero = withDates.filter(x => bannerState(x) === 'today')[0] || withDates.filter(x => bannerState(x) === 'soon').sort((a, b) => a.releaseAt - b.releaseAt)[0] || withDates[0] || items[0];
+  const hero = withDates.filter(x => bannerState(x) === 'today')[0] || withDates.filter(x => bannerState(x) === 'soon').sort((a, b) => soonKey(a) - soonKey(b))[0] || withDates[0] || items[0];
   const upcoming = items.filter(x => bannerState(x) === 'soon' && x !== hero);
   const others = items.filter(x => x !== hero && !upcoming.includes(x));
   let h = `<div class="swrap">`;

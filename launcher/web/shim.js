@@ -152,7 +152,8 @@
   }
   const gameById = id => catalog.find(x => x.id === id) || communityItem(id);
   const visible = g => g.locked ? !!state.unlocked[g.id] : !!state.owned[g.id];
-  function releaseTime(g) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(g.release || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : 0; }
+  function releaseTime(g) { const y = /^(\d{4})$/.exec(g.release || ''); if (y) return new Date(+y[1] + 1, 0, 1).getTime(); const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(g.release || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : 0; }
+  const releaseYear = g => { const y = /^(\d{4})$/.exec(g.release || ''); return y ? +y[1] : 0; };
   const released = g => Date.now() >= releaseTime(g);
   let storeCache = { apps: [], loaded: false, error: null };
   const storeMine = new Set();
@@ -178,7 +179,7 @@
         art: g.art, theme: g.theme, release: g.release || '', banner: g.banner || null, size: manifest[g.id].size, official: true })),
       ...storeCache.apps.map(a => ({ id: a.id, title: a.title, dev: a.dev, genre: a.genre || 'Game', players: 'Single player', tagline: a.tagline, about: a.about, controls: a.controls,
         cover: a.cover, theme: COMMUNITY_THEME, release: a.release || '', size: a.size, version: String(a.version), updated: a.updated })),
-    ].map(x => ({ ...x, inLibrary: !!state.owned[x.id], installed: !!state.installed[x.id], released: released(x), releaseAt: releaseTime(x), canGet: canGet({ ...x, community: !x.official }) }));
+    ].map(x => ({ ...x, inLibrary: !!state.owned[x.id], installed: !!state.installed[x.id], released: released(x), releaseAt: releaseTime(x), releaseYear: releaseYear(x), canGet: canGet({ ...x, community: !x.official }) }));
     return {
       games: lib,
       store: { items: storeItems, loaded: storeCache.loaded, error: storeCache.error },
