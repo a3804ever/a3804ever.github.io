@@ -512,7 +512,7 @@ function getButton(it, big) {
   const cls = big ? 'cta' : 'cta';
   if (it.inLibrary) return `<button class="${cls} ghost" data-s="open" data-id="${esc(it.id)}">In your library · Open</button>`;
   if (!it.canGet) return `<button class="${cls}" disabled>${it.releaseYear ? 'Coming ' + esc(whenText(it)) : 'Out ' + esc(fmtDate(it.releaseAt))}</button>`;
-  const early = !it.released ? ' early (admin)' : '';
+  const early = !it.released ? ' early access' : '';
   return `<button class="${cls}" data-s="get" data-id="${esc(it.id)}">Get${early} · Free</button>`;
 }
 function bannerHtml(it, detail) {

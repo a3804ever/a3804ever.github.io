@@ -54,7 +54,7 @@
     return hex(bits);
   }
   async function startSession(r) {
-    account = { token: r.token, email: r.email, username: r.username, admin: !!r.admin };
+    account = { token: r.token, email: r.email, username: r.username, admin: !!r.admin, tester: !!r.tester };
     const adoptLocal = !state.owner || state.owner === account.email;
     if (!adoptLocal) { state.playtime = {}; state.lastPlayed = {}; state.unlocked = {}; state.owned = {}; }
     state.owner = account.email; state.localSaveOwner = state.localSaveOwner || (adoptLocal ? account.email : '');
@@ -132,7 +132,7 @@
     if (r.signedOut) push();
     return r;
   }
-  async function checkAdmin() { if (!account) return; const r = await call('me', { token: account.token }); if (r.ok) { account.admin = !!r.admin; reviewCount = Number(r.reviewCount) || 0; saveFiles(); push(); } }
+  async function checkAdmin() { if (!account) return; const r = await call('me', { token: account.token }); if (r.ok) { account.admin = !!r.admin; account.tester = !!r.tester; reviewCount = Number(r.reviewCount) || 0; saveFiles(); push(); } }
   async function refresh() {
     if (!account) return;
     const r = await call('me', { token: account.token });
@@ -158,7 +158,8 @@
   let storeCache = { apps: [], loaded: false, error: null };
   const storeMine = new Set();
   const isAdmin = () => !!account?.admin;
-  const canGet = g => released(g) || isAdmin() || (g.community && storeMine.has(g.id));
+  // admins and testers can get official games before they come out
+  const canGet = g => released(g) || isAdmin() || (!g.community && !!account?.tester) || (g.community && storeMine.has(g.id));
 
   function snapshot() {
     const acct = acctPub();

@@ -67,6 +67,19 @@ td,th{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)} th{co
 .s-new{background:#4a1d1d;color:#ffb0a6}.s-fixing{background:#4a3a14;color:#ffd77a}.s-fixed{background:#173d2a;color:#8be6b3}.s-ignored{background:#2a3043;color:#a8b0c8}
 .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
 .acts button{padding:6px 10px;font-size:13px}
+.pl{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.pl:last-child{border-bottom:0}.pl b{word-break:break-all}.pl .sub{word-break:break-all}
+@media (max-width:700px){.pl{grid-template-columns:minmax(0,1fr)}}
+.tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}
+.tag{font:600 10px var(--mono);letter-spacing:.08em;padding:2px 6px;border-radius:5px;background:var(--panel-2);color:var(--muted)}
+.tag.red{background:#4a1d1d;color:#ffb0a6}.tag.gold{background:#4a3a14;color:#ffd77a}.tag.green{background:#173d2a;color:#8be6b3}
+.search{display:flex;gap:8px;margin-bottom:14px}.search input{max-width:360px}
+.quote{font-size:15px;background:var(--bg);border:1px solid var(--line);border-left:3px solid #ff8a7a;border-radius:8px;padding:10px 12px;margin:10px 0 0;word-break:break-word}
+.modal{position:fixed;inset:0;background:#05081299;display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;width:min(1000px,100%);height:min(720px,100%);display:flex;flex-direction:column;overflow:hidden}
+.modal .bar{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);gap:10px}
+.modal iframe{flex:1;border:0;background:#fff;width:100%}
+.live{display:flex;gap:10px;align-items:center}.dot{width:10px;height:10px;border-radius:50%;background:#6fe0a0;box-shadow:0 0 8px #6fe0a0}
 .note{display:flex;gap:6px;margin-top:8px}.note input{padding:6px 10px;font-size:13px}.note button{white-space:nowrap;flex:none}
 </style>
 </head>
@@ -96,7 +109,7 @@ td,th{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)} th{co
     <a class="btn" href="../">Back to the site</a>
   </section>
 
-  <nav class="tabs" id="tabs" hidden><a href="#traffic" data-tab="traffic">Traffic</a><a href="#bugs" data-tab="bugs">Bug reports<span class="badge" id="newBadge" hidden></span></a></nav>
+  <nav class="tabs" id="tabs" hidden><a href="#traffic" data-tab="traffic">Traffic</a><a href="#bugs" data-tab="bugs">Bug reports<span class="badge" id="newBadge" hidden></span></a><a href="#reports" data-tab="reports">Chat reports<span class="badge" id="repBadge" hidden></span></a><a href="#players" data-tab="players">Players</a><a href="#store" data-tab="store">Store<span class="badge" id="storeBadge" hidden></span></a><a href="#live" data-tab="live">Live &amp; health</a></nav>
   <section class="center muted" id="vLoad">Loading…</section>
 
   <!-- the dashboard -->
@@ -124,7 +137,41 @@ td,th{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)} th{co
     <div id="bugList"></div>
     <p class="sub" style="margin-top:16px">Reports from REPORT A BUG in the games and the app. They're saved in the "Bugs" tab of the Intermountain Accounts sheet.</p>
   </section>
+
+  <!-- chat reports -->
+  <section id="vReports" hidden>
+    <div class="top"><h1>Chat reports</h1><span class="sub"><span id="repCount"></span> · <button type="button" data-reload>Refresh</button></span></div>
+    <div class="chips" id="repChips"></div>
+    <div id="repList"></div>
+    <p class="sub" style="margin-top:16px">When a player reports a friends-chat message, it shows up here. <b>Ban</b> takes away chat and submitting games (they can still play). <b>Warn</b> sends them a short, friendly email.</p>
+  </section>
+
+  <!-- players -->
+  <section id="vPlayers" hidden>
+    <div class="top"><h1>Players</h1><span class="sub" id="plCount"></span></div>
+    <form class="search" id="plSearch"><input id="plQ" placeholder="Search by username or email" autocomplete="off"><button type="submit">Search</button></form>
+    <div class="card" id="plList"></div>
+    <p class="sub" style="margin-top:16px"><b>Tester</b> = can get games before they come out (early access), without admin powers. <b>Ban</b> = no chat and no submitting games. To make someone an admin, use the "admin" column in the sheet.</p>
+  </section>
+
+  <!-- community store -->
+  <section id="vStore" hidden>
+    <div class="top"><h1>Community Store</h1><span class="sub"><button type="button" data-reload>Refresh</button></span></div>
+    <div class="chips" id="stChips"></div>
+    <div id="stList"></div>
+  </section>
+
+  <!-- live + health -->
+  <section id="vLive" hidden>
+    <div class="top"><h1>Live &amp; health</h1><span class="sub"><span id="liveAt"></span> · <button type="button" data-reload>Refresh</button></span></div>
+    <div class="grid4" id="liveCards"></div>
+    <div class="grid2">
+      <div class="card"><h2>Online games right now</h2><div class="rows" id="rooms"></div><h2 style="margin-top:18px">Today's Daily Challenge</h2><div class="rows" id="dailyTop"></div></div>
+      <div class="card"><h2>Server health</h2><div class="rows" id="health"></div><h2 style="margin-top:18px">Biggest sheet tabs</h2><div class="rows" id="tabsBox"></div></div>
+    </div>
+  </section>
 </div>
+<div class="modal" id="tryBox" hidden><div class="box"><div class="bar"><b id="tryTitle"></b><span class="sub">Runs walled off: it can't see your account or this page.</span><button type="button" id="tryClose">Close</button></div><iframe id="tryFrame" sandbox="allow-scripts" title="Game preview"></iframe></div></div>
 <script>
 (() => {
   const SERVER = 'https://script.google.com/macros/s/AKfycbyxmtEHqZ1hwNfqWhAMn5NWFoy2gj5Tagm6AFBGTtxK3dYtEtYBoN3RlFsOUd4ROnw/exec';
@@ -134,7 +181,8 @@ td,th{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)} th{co
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const fmt = n => Number(n || 0).toLocaleString();
   async function call(action, body) { const r = await fetch(SERVER, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ app: 'intermountain-launcher', action, ...body }) }); return r.json(); }
-  function view(id) { for (const v of ['vSign', 'vNo', 'vLoad', 'vDash', 'vBugs']) $(v).hidden = v !== id; $('tabs').hidden = !(id === 'vDash' || id === 'vBugs'); for (const a of document.querySelectorAll('#tabs a')) a.classList.toggle('on', (a.dataset.tab === 'bugs') === (id === 'vBugs')); $('who').hidden = !acct; if (acct) $('whoName').textContent = acct.username + (acct.admin ? ' · admin' : ''); }
+  const TABVIEW = { traffic: 'vDash', bugs: 'vBugs', reports: 'vReports', players: 'vPlayers', store: 'vStore', live: 'vLive' };
+  function view(id) { for (const v of ['vSign', 'vNo', 'vLoad', 'vDash', 'vBugs', 'vReports', 'vPlayers', 'vStore', 'vLive']) $(v).hidden = v !== id; $('tabs').hidden = !Object.values(TABVIEW).includes(id); for (const a of document.querySelectorAll('#tabs a')) a.classList.toggle('on', TABVIEW[a.dataset.tab] === id); $('who').hidden = !acct; if (acct) $('whoName').textContent = acct.username + (acct.admin ? ' · admin' : ''); }
   async function start() {
     if (!acct) return view('vSign');
     view('vLoad');
@@ -149,7 +197,7 @@ td,th{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)} th{co
   async function load(fresh) {
     const s = await call('siteStats', { token: acct.token, fresh: !!fresh });
     if (!s.ok) { if (s.signedOut) { acct = null; store.set(null); return view('vSign'); } $('vLoad').textContent = s.error || 'Something went wrong.'; return view('vLoad'); }
-    draw(s); view('vDash'); call('bugList', { token: acct.token, status: 'new' }).then(b => { if (b.ok) setBadge(b.counts.new); }).catch(() => {});
+    draw(s); view('vDash');
   }
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.round(m / 60) + ' h ago'; };
   function draw(s) {
@@ -188,7 +236,7 @@ td,th{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)} th{co
   // ---------- bug reports ----------
   const STATUS = { new: 'New', fixing: 'Working on it', fixed: 'Fixed', ignored: 'Ignored' };
   let bugFilter = 'new';
-  async function route() { if (location.hash === '#bugs') await loadBugs(); else await load(); }
+  async function route() { const h = location.hash.slice(1); if (h === 'bugs') await loadBugs(); else if (h === 'reports') await loadReports(); else if (h === 'players') await loadPlayers(); else if (h === 'store') await loadStore(); else if (h === 'live') await loadLive(); else await load(); badges(); }
   addEventListener('hashchange', () => { if (acct && acct.admin) { view('vLoad'); route().catch(() => {}); } });
   async function loadBugs() {
     const r = await call('bugList', { token: acct.token, status: bugFilter === 'all' ? '' : bugFilter });
@@ -222,6 +270,90 @@ td,th{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)} th{co
   });
   $('bugRefresh').onclick = () => loadBugs();
   function alertBox(t) { const d = document.createElement('div'); d.className = 'card'; d.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:9'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 3000); }
+  // ---------- shared ----------
+  const when = t => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const badge = (id, n) => { $(id).hidden = !n; $(id).textContent = n; };
+  async function badges() { try { const o = await call('adminOverview', { token: acct.token }); if (o.ok) { badge('newBadge', o.health.newBugs); badge('repBadge', o.health.openReports); badge('storeBadge', o.health.pendingApps); } } catch (e) {} }
+  async function guard(r) { if (r.ok) return true; if (r.signedOut) { acct = null; store.set(null); view('vSign'); } else { $('vLoad').textContent = r.error || 'Something went wrong.'; view('vLoad'); } return false; }
+  for (const b of document.querySelectorAll('[data-reload]')) b.onclick = () => route();
+
+  // ---------- chat reports ----------
+  let repFilter = 'open';
+  async function loadReports() {
+    const r = await call('adminReports', { token: acct.token }); if (!(await guard(r))) return;
+    badge('repBadge', r.open); $('repCount').textContent = `${r.reports.length} total`;
+    const counts = { open: 0, banned: 0, warned: 0, dismissed: 0 }; for (const x of r.reports) counts[x.status] = (counts[x.status] || 0) + 1;
+    $('repChips').innerHTML = [['open', 'Open'], ['warned', 'Warned'], ['banned', 'Banned'], ['dismissed', 'Dismissed'], ['all', 'All']].map(([k, l]) => `<button type="button" data-f="${k}" class="${repFilter === k ? 'on' : ''}">${l} ${k === 'all' ? r.reports.length : counts[k] || 0}</button>`).join('');
+    const list = r.reports.filter(x => repFilter === 'all' || x.status === repFilter);
+    $('repList').innerHTML = list.length ? list.map(x => `<div class="card bug" data-key="${esc(x.key)}"><div class="bh"><div style="min-width:0"><h3>${esc(x.who)} <span class="sub">was reported by ${esc(x.by)}</span></h3><div class="meta">${esc(when(x.at))} · ${x.whoReports} report${x.whoReports === 1 ? '' : 's'} about this player${x.whoBanned ? ' · <span class="tag red">BANNED</span>' : ''}</div></div><span class="pill s-${x.status === 'open' ? 'new' : x.status === 'banned' ? 'new' : x.status === 'warned' ? 'fixing' : 'ignored'}">${esc(x.status)}</span></div>
+      <div class="quote">“${esc(x.text)}”</div>${x.reason ? `<div class="meta" style="margin-top:6px">Reason: ${esc(x.reason)}</div>` : ''}${x.handledBy ? `<div class="meta">Handled by ${esc(x.handledBy)}</div>` : ''}
+      <div class="acts">${x.status === 'open' ? `<button type="button" data-act="ban">Ban from chat</button><button type="button" data-act="warn">Warn (email)</button><button type="button" data-act="dismiss">Dismiss</button>` : `<button type="button" data-act="reopen">Reopen</button>`}</div></div>`).join('')
+      : `<div class="card muted">${repFilter === 'open' ? 'No open chat reports. Everyone is being nice!' : 'Nothing here.'}</div>`;
+    view('vReports');
+  }
+  $('repChips').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { repFilter = b.dataset.f; loadReports(); } });
+  $('repList').addEventListener('click', async e => { const b = e.target.closest('[data-act]'); if (!b) return; const card = b.closest('[data-key]'); b.disabled = true;
+    const r = await call('adminReportAct', { token: acct.token, key: card.dataset.key, act: b.dataset.act }); if (!r.ok) { b.disabled = false; alertBox(r.error || 'Could not save.'); return; } await loadReports(); });
+
+  // ---------- players ----------
+  async function loadPlayers() {
+    const r = await call('adminPlayers', { token: acct.token, q: $('plQ').value.trim() }); if (!(await guard(r))) return;
+    $('plCount').textContent = `${fmt(r.total)} player${r.total === 1 ? '' : 's'}${r.total > r.players.length ? ` (showing ${r.players.length})` : ''}`;
+    $('plList').innerHTML = r.players.length ? r.players.map(p => `<div class="pl" data-user="${esc(p.username)}"><div><b>${esc(p.username)}</b><div class="tags">${p.admin ? '<span class="tag gold">ADMIN</span>' : ''}${p.tester ? '<span class="tag green">TESTER</span>' : ''}${p.banned ? '<span class="tag red">BANNED</span>' : ''}${!p.verified ? '<span class="tag">NOT VERIFIED</span>' : ''}${p.reports ? `<span class="tag red">${p.reports} REPORT${p.reports > 1 ? 'S' : ''}</span>` : ''}</div></div>
+      <div class="sub">${esc(p.email)}<br>joined ${p.created ? esc(new Date(p.created).toLocaleDateString()) : '?'}</div>
+      <div class="acts" style="margin:0">${p.admin ? '' : `<button type="button" data-set="tester" data-v="${p.tester ? '' : '1'}">${p.tester ? 'Remove tester' : 'Make tester'}</button><button type="button" data-set="banned" data-v="${p.banned ? '' : '1'}">${p.banned ? 'Unban' : 'Ban'}</button>`}</div></div>`).join('') : '<p class="muted">No players found.</p>';
+    view('vPlayers');
+  }
+  $('plSearch').addEventListener('submit', e => { e.preventDefault(); loadPlayers(); });
+  $('plList').addEventListener('click', async e => { const b = e.target.closest('[data-set]'); if (!b) return; b.disabled = true;
+    const r = await call('adminPlayerSet', { token: acct.token, username: b.closest('[data-user]').dataset.user, [b.dataset.set]: !!b.dataset.v });
+    if (!r.ok) { b.disabled = false; alertBox(r.error || 'Could not save.'); return; } await loadPlayers(); });
+
+  // ---------- community store ----------
+  let stFilter = 'review', apps = [];
+  const stName = { pending: 'Waiting for review', approved: 'Approved (not paid yet)', live: 'On the store', rejected: 'Needs changes', removed: 'Taken down' };
+  async function loadStore() {
+    const r = await call('approverList', { token: acct.token }); if (!(await guard(r))) return;
+    apps = r.apps.sort((x, y) => (y.created || 0) - (x.created || 0));
+    const review = a => a.status === 'pending' || a.updatePending;
+    badge('storeBadge', apps.filter(review).length);
+    const groups = [['review', 'To review', review], ['live', 'On the store', a => a.status === 'live'], ['other', 'Everything else', a => !review(a) && a.status !== 'live']];
+    $('stChips').innerHTML = groups.map(([k, l, f]) => `<button type="button" data-f="${k}" class="${stFilter === k ? 'on' : ''}">${l} ${apps.filter(f).length}</button>`).join('');
+    const list = apps.filter(groups.find(g => g[0] === stFilter)[2]);
+    $('stList').innerHTML = list.length ? list.map(a => { const m = a.updatePending && a.next ? a.next : a; return `<div class="card bug" data-id="${esc(a.id)}"><div class="bh"><div style="min-width:0"><h3>${esc(m.title)}${a.updatePending ? ' <span class="tag gold">UPDATE</span>' : ''}</h3><div class="meta">by ${esc(a.dev || '?')} · ${esc(a.owner || '')}${m.genre ? ' · ' + esc(m.genre) : ''}${a.created ? ' · sent ' + esc(when(a.created)) : ''}</div></div><span class="pill s-${a.status === 'live' ? 'fixed' : a.status === 'pending' ? 'new' : a.status === 'removed' ? 'ignored' : 'fixing'}">${esc(stName[a.status] || a.status)}</span></div>
+      ${m.tagline ? `<p style="margin:10px 0 0"><b>${esc(m.tagline)}</b></p>` : ''}${m.about ? `<p class="sub" style="margin:6px 0 0;white-space:pre-wrap">${esc(m.about)}</p>` : ''}${m.controls ? `<p class="sub" style="margin:6px 0 0">Controls: ${esc(m.controls)}</p>` : ''}${a.updatePending && a.nextNote ? `<p class="sub" style="margin:6px 0 0">What changed: ${esc(a.nextNote)}</p>` : ''}${a.note ? `<p class="sub" style="margin:6px 0 0">Last note: ${esc(a.note)}</p>` : ''}
+      <div class="acts"><button type="button" data-try="${a.updatePending ? 'next' : ''}">▶ Try it</button>${a.status === 'pending' || a.updatePending || a.status === 'rejected' ? '<button type="button" data-d="approve">✓ Approve</button><button type="button" data-d="reject">Needs changes</button>' : ''}${a.status === 'live' && !a.updatePending ? '<button type="button" data-d="remove">Take off the store</button>' : ''}${a.status === 'removed' ? '<button type="button" data-d="restore">Put back</button>' : ''}</div>
+      <div class="note"><input placeholder="Note to the developer (they get it by email)" maxlength="500"></div></div>`; }).join('') : `<div class="card muted">${stFilter === 'review' ? 'Nothing waiting for review.' : 'Nothing here.'}</div>`;
+    view('vStore');
+  }
+  $('stChips').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { stFilter = b.dataset.f; loadStore(); } });
+  $('stList').addEventListener('click', async e => {
+    const card = e.target.closest('[data-id]'); if (!card) return;
+    const t = e.target.closest('[data-try]'), d = e.target.closest('[data-d]');
+    if (t) { t.disabled = true; const r = await call('approverFile', { token: acct.token, id: card.dataset.id, next: !!t.dataset.try }); t.disabled = false;
+      if (!r.ok) return alertBox(r.error || 'Could not load the game.');
+      $('tryTitle').textContent = card.querySelector('h3').textContent; $('tryFrame').srcdoc = r.html; $('tryBox').hidden = false; return; }
+    if (d) { if ((d.dataset.d === 'reject' || d.dataset.d === 'remove') && !card.querySelector('.note input').value.trim()) return alertBox('Write a note so the developer knows why.');
+      d.disabled = true; const r = await call('approverDecide', { token: acct.token, id: card.dataset.id, decision: d.dataset.d, note: card.querySelector('.note input').value });
+      if (!r.ok) { d.disabled = false; return alertBox(r.error || 'Could not save.'); } await loadStore(); }
+  });
+  $('tryClose').onclick = () => { $('tryBox').hidden = true; $('tryFrame').srcdoc = ''; };
+
+  // ---------- live + health ----------
+  async function loadLive() {
+    const r = await call('adminOverview', { token: acct.token }); if (!(await guard(r))) return;
+    const L = r.live, H = r.health, c = (k, v, sub) => `<div class="card"><div class="k">${k}</div><div class="big">${v}</div><div class="sub">${sub}</div></div>`;
+    $('liveAt').textContent = 'Updated ' + ago(r.at);
+    $('liveCards').innerHTML = c('<span class="live"><i class="dot"></i>Playing online</span>', fmt(L.playersOnline), `in ${L.rooms.length} online game${L.rooms.length === 1 ? '' : 's'}`) + c('On the site', fmt(L.visitors15), 'visitors in the last 15 min') + c('In the app', fmt(L.app15), 'opened in the last 15 min') + c('Daily Challenge', fmt(L.dailyToday), 'escapes today (UTC)');
+    $('rooms').innerHTML = L.rooms.length ? L.rooms.map(x => `<div><span>${esc(x.host)}'s game <span class="sub">· ${esc(x.game || '')} · ${x.age} min</span></span><b>${x.players} 👤</b></div>`).join('') : '<p class="muted">Nobody is playing online right now.</p>';
+    $('dailyTop').innerHTML = L.dailyBest.length ? L.dailyBest.map((x, i) => `<div><span>#${i + 1} ${esc(x.username)}${x.players > 1 ? ` <span class="sub">+${x.players - 1}</span>` : ''}</span><b>${Math.floor(x.time / 60)}:${String(x.time % 60).padStart(2, '0')}</b></div>`).join('') : '<p class="muted">No escapes yet today.</p>';
+    const pct = H.cells / H.cellLimit * 100, mailOk = H.mailLeft > 20;
+    $('health').innerHTML = `<div><span>Emails the server can still send today</span><b style="color:${mailOk ? 'var(--good)' : '#ff8a7a'}">${fmt(H.mailLeft)}</b></div>
+      <div style="display:block"><span style="display:flex;justify-content:space-between"><span>Sheet size (Google's limit is 10 million cells)</span><b>${pct < .1 ? '<0.1' : pct.toFixed(1)}%</b></span><span class="meter"><i style="width:${Math.max(1, pct)}%;background:${pct > 70 ? '#ff8a7a' : 'var(--accent)'}"></i></span></div>
+      <div><span>Signed-in devices</span><b>${fmt(L.sessions)}</b></div><div><span>New bug reports</span><b>${fmt(H.newBugs)}</b></div><div><span>Open chat reports</span><b>${fmt(H.openReports)}</b></div><div><span>Store games to review</span><b>${fmt(H.pendingApps)}</b></div>`;
+    $('tabsBox').innerHTML = H.tabs.slice(0, 6).map(t => `<div><span>${esc(t.name)}</span><b>${fmt(t.rows)} rows</b></div>`).join('');
+    view('vLive');
+  }
   start();
 })();
 </script>
