@@ -414,66 +414,275 @@ const TYPES = {
   jumbo: { name: 'THE JUMBO', r: 2.2, len: 22, span: 26, chord: 5, engines: 4, sweep: .6, hump: true, tall: 1, hull: 0xcfcabc, stripe: 0x8b1a1a, gear: 1.6,
     col: 4, patrol: 2.6, chase: 5.4, turn: .9, sight: 11, hearRun: 16, hearWalk: 5, lose: 7, rumble: 90, whine: 110, vol: .9, eyes: 2,
     death: 'THE JUMBO GOT YOU', blurb: 'Slow and heavy. Hears running from far away.' },
-  regional: { name: 'THE REGIONAL', r: 1.1, len: 11, span: 11.5, chord: 2.4, engines: 2, sweep: .4, tall: 1, hull: 0xb9c2ca, stripe: 0x1d5fa8, gear: .9,
+  regional: { name: 'THE REGIONAL', r: 1.1, len: 11, span: 11.5, chord: 2.4, engines: 2, sweep: .4, tall: 1, hull: 0xb9c2ca, stripe: 0x1d5fa8, gear: .9, rearEngines: true, ttail: true, winglets: false,
     col: 2.2, patrol: 4.2, chase: 7.4, turn: 2.2, sight: 16, hearRun: 8, hearWalk: 2.5, lose: 3.5, rumble: 300, whine: 520, vol: .6, eyes: 2,
     death: 'THE REGIONAL CAUGHT YOU', blurb: 'Fast, with sharp eyes. Gives up quickly.' },
-  dd: { name: 'THE DOUBLE-DECKER', r: 2.5, len: 25, span: 30, chord: 6, engines: 4, sweep: .55, tall: 1.4, hull: 0xe6e6ea, stripe: 0x4a2470, gear: 1.8,
+  dd: { name: 'THE DOUBLE-DECKER', r: 2.5, len: 25, span: 30, chord: 6, engines: 4, sweep: .55, tall: 1.4, hull: 0xe6e6ea, stripe: 0x4a2470, gear: 1.8, windowRows: 2,
     col: 4.6, patrol: 0, chase: 6.8, turn: 3, sight: 999, rumble: 55, whine: 70, vol: 1, eyes: 4,
     death: 'NOBODY WAS WATCHING', blurb: 'Only moves when nobody is looking at it. Keep an eye on it for your team.' },
-  redeye: { name: 'THE RED-EYE', r: 1.6, len: 16, span: 18, chord: 3.6, engines: 2, sweep: .55, tall: 1, hull: 0x1d2436, stripe: 0xb01010, gear: 1.2,
+  redeye: { name: 'THE RED-EYE', r: 1.6, len: 16, span: 18, chord: 3.6, engines: 2, sweep: .55, tall: 1, hull: 0x1d2436, stripe: 0xb01010, gear: 1.2, glowStripe: true,
     col: 3, patrol: 3.6, chase: 6.9, turn: 1.8, sight: 6, lightSight: 28, hearRun: 7, hearWalk: 2.2, lose: 6, rumble: 140, whine: 240, vol: .8, eyes: 2,
     death: 'THE RED-EYE SAW YOUR LIGHT', blurb: 'Wakes when the power comes back. Spots flashlights from across the airport.' },
 };
 const EYE = { patrol: 0xffaa00, chase: 0xff1500, sleep: 0x200000, watched: 0x5a0000 };
 
+// ---------- model kit (shared by every 3D model) ----------
+const _texCache = new Map();
+function cachedTex(key, w, h, draw) { if (!_texCache.has(key)) _texCache.set(key, canvasTex(w, h, draw)); return _texCache.get(key); }
+const glowTex = () => cachedTex('glow', 64, 64, (c, w) => { const gr = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.22, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, w); });
+function glowSprite(color, size, opacity = 1) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); s.scale.set(size, size, 1); return s; }
+const _v = (x, y, z) => new THREE.Vector3(x, y, z);
+const mtx = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(_v(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), _v(sx, sy, sz));
+const mtxQ = (pos, q, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(pos, q, _v(sx, sy, sz));
+// glue many small parts into one mesh (far fewer draw calls)
+function mergeGeos(parts) {
+  let n = 0; const gs = parts.map(([g, m]) => { const x = (g.index ? g.toNonIndexed() : g.clone()).applyMatrix4(m); n += x.attributes.position.count; return x; });
+  const P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2); let o = 0;
+  for (const x of gs) { P.set(x.attributes.position.array, o * 3); N.set(x.attributes.normal.array, o * 3); if (x.attributes.uv) U.set(x.attributes.uv.array, o * 2); o += x.attributes.position.count; x.dispose(); }
+  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.BufferAttribute(N, 3)); out.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+  return out;
+}
+// a tapered, swept wing with a real airfoil shape. Span goes along +x, the leading edge faces +z, the root is centered on z=0
+const FOIL = [0, .015, .05, .12, .25, .4, .55, .7, .85, 1];
+const foilT = x => 5 * (.2969 * Math.sqrt(x) - .126 * x - .3516 * x * x + .2843 * x ** 3 - .1036 * x ** 4);
+function wingGeo(root, tip, span, sweep, th, dihedral = 0) {
+  const ring = []; for (let i = FOIL.length - 1; i >= 0; i--) ring.push([FOIL[i], 1]); for (let i = 1; i < FOIL.length - 1; i++) ring.push([FOIL[i], -1]);
+  const n = ring.length, pos = [], uv = [], idx = [];
+  const sec = s => { const c = root + (tip - root) * s, le = root / 2 - span * s * Math.tan(sweep), y0 = span * s * Math.tan(dihedral); for (const [f, side] of ring) { pos.push(span * s, y0 + side * foilT(f) * th * c, le - f * c); uv.push(f, s); } };
+  sec(0); sec(1); sec(1);   // the last copy is the flat wingtip cap
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; idx.push(i, j, n + i, j, n + j, n + i); }
+  for (let i = 1; i < n - 1; i++) idx.push(2 * n, 2 * n + i, 2 * n + i + 1);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+// the fuselage outline: radius and centerline height along z (nose at +z, tail cone sweeps up)
+function hullProfile(t) {
+  const R = t.r, L = t.len, Ln = R * 1.9, Lt = R * 3.1, zN0 = L / 2, zT0 = -L / 2;
+  const r = z => z > zN0 ? R * Math.sqrt(Math.max(0, 1 - Math.pow(Math.min(1, (z - zN0) / Ln), 2.2))) : z < zT0 ? R * (1 - .86 * Math.pow(Math.min(1, (zT0 - z) / Lt), 1.35)) : R;
+  const cy = z => z > zN0 ? -R * .16 * Math.min(1, (z - zN0) / Ln) ** 2 : z < zT0 ? R * .62 * Math.min(1, (zT0 - z) / Lt) ** 1.5 : 0;
+  return { R, L, Ln, Lt, zN0, zT0, zN: zN0 + Ln, zT: zT0 - Lt, r, cy };
+}
+// a point on the fuselage skin (phi: 0 = belly, PI/2 = right side (+x), PI = roof) and the way the skin faces there
+function hullPoint(P, phi, z, lift = 0) {
+  const d = .01, dr = (P.r(z + d) - P.r(z - d)) / (2 * d), dc = (P.cy(z + d) - P.cy(z - d)) / (2 * d), s = Math.sin(phi), c = -Math.cos(phi), r = P.r(z);
+  const n = _v(s, c, -dr - c * dc).normalize();
+  return { pos: _v(s * r, c * r + P.cy(z), z).addScaledVector(n, lift), n };
+}
+function hullGeo(P) {
+  const pts = [], add = z => pts.push(new THREE.Vector2(P.r(z), z));
+  for (let i = 0; i <= 14; i++) add(P.zT + P.Lt * (i / 14) ** 1.1);
+  for (let i = 1; i < 6; i++) add(P.zT0 + P.L * i / 6);
+  for (let i = 0; i <= 20; i++) add(P.zN0 + P.Ln * Math.sin(i / 20 * Math.PI / 2));
+  const g = new THREE.LatheGeometry(pts, 36); g.rotateX(Math.PI / 2);
+  const p = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) { const z = p.getZ(i); p.setY(i, p.getY(i) + P.cy(z)); uv.setY(i, (z - P.zT) / (P.zN - P.zT)); }
+  g.computeVertexNormals();
+  return g;
+}
+const hexCss = (h, k = 1) => { const c = new THREE.Color(h); return `rgb(${c.r * 255 * k | 0},${c.g * 255 * k | 0},${c.b * 255 * k | 0})`; };
+// the paint job: livery, windows, doors, cockpit glass, panel lines and grime, plus a glow map for lit windows
+function hullTextures(t, P) {
+  const key = ['hull', t.hull, t.stripe, t.r, t.len, t.tall, t.glowStripe ? 1 : 0, t.windowRows || 1].join('|');
+  const W = 512, H = 1024, span = P.zN - P.zT, R = P.R;
+  const X = phi => (phi / (Math.PI * 2)) * W, Y = z => (1 - (z - P.zT) / span) * H, pxZ = H / span, pxA = W / (Math.PI * 2);
+  const hA = h => Math.acos(-h);   // height on the side (-1 belly .. 1 roof) -> angle
+  const sides = f => { f(a => a); f(a => Math.PI * 2 - a); };
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const rows = t.windowRows === 2 ? [.30, .66] : [.32];
+  const doors = [P.zN0 - R * .55, P.zN0 - P.L * .4, P.zT0 + P.L * .2, P.zT0 + R * .15];
+  const winZ = []; for (let z = P.zT0 + R * .35; z < P.zN0 + R * .05; z += R * .27) if (!doors.some(d => Math.abs(d - z) < R * .26)) winZ.push(z);
+  const lit = winZ.map(() => rnd() < .45);
+  const cockpit = k => { const a0 = Math.PI - .2 - .62 * k, a1 = a0 - .58, z0 = .74 - .1 * k, z1 = .88 - .1 * k; return [[a1, P.zN0 + P.Ln * (z0 - .03)], [a0, P.zN0 + P.Ln * z0], [a0, P.zN0 + P.Ln * z1], [a1, P.zN0 + P.Ln * (z1 - .07)]]; };
+  const map = cachedTex(key, W, H, (c) => {
+    c.fillStyle = hexCss(t.hull); c.fillRect(0, 0, W, H);
+    // darker belly
+    const bg = c.createLinearGradient(0, 0, W, 0), belly = hexCss(t.hull, .62), clear = hexCss(t.hull);
+    bg.addColorStop(0, belly); bg.addColorStop(.2, clear); bg.addColorStop(.8, clear); bg.addColorStop(1, belly); c.fillStyle = bg; c.fillRect(0, 0, W, H);
+    // panel lines
+    c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = 1;
+    for (let z = P.zT; z < P.zN0; z += R * .9) { c.beginPath(); c.moveTo(0, Y(z)); c.lineTo(W, Y(z)); c.stroke(); }
+    for (const a of [.7, 1.2, 2.2, 2.7]) sides(m => { c.beginPath(); c.moveTo(X(m(a)), Y(P.zN0)); c.lineTo(X(m(a)), Y(P.zT0)); c.stroke(); });
+    // cheatline: a thick stripe under the windows, a thin one above
+    sides(m => {
+      c.fillStyle = hexCss(t.stripe); const a1 = m(hA(-.22)), a2 = m(hA(-.04)); c.fillRect(Math.min(X(a1), X(a2)), 0, Math.abs(X(a2) - X(a1)), Y(P.zN0 + P.Ln * .3));
+      const b1 = m(hA(.5)), b2 = m(hA(.55)); c.fillRect(Math.min(X(b1), X(b2)), Y(P.zN0 - R * .3), Math.abs(X(b2) - X(b1)), Y(P.zT0 + R * .6) - Y(P.zN0 - R * .3));
+    });
+    // windows
+    c.fillStyle = '#14171d';
+    for (const h of rows) sides(m => { for (const z of winZ) c.fillRect(X(m(hA(h))) - .07 * pxA, Y(z) - R * .055 * pxZ, .14 * pxA, R * .11 * pxZ); });
+    // doors
+    c.strokeStyle = 'rgba(10,10,14,.75)'; c.lineWidth = 2;
+    for (const d of doors) sides(m => { const a1 = X(m(hA(-.18))), a2 = X(m(hA(.56))); c.strokeRect(Math.min(a1, a2), Y(d) - R * .13 * pxZ, Math.abs(a2 - a1), R * .26 * pxZ); });
+    // cockpit glass
+    c.fillStyle = '#0a0d13';
+    for (let k = 0; k < 2; k++) sides(m => { c.beginPath(); cockpit(k).forEach(([a, z], i) => c[i ? 'lineTo' : 'moveTo'](X(m(a)), Y(z))); c.closePath(); c.fill(); });
+    // grime: streaks running down from windows and doors, oily belly, dirty nose cone
+    for (let i = 0; i < 260; i++) {
+      const z = P.zT0 + rnd() * P.L, len = (.2 + rnd() * .5) * pxA, w = 1 + rnd() * 2;
+      sides(m => { const a = X(m(hA(.25 + rnd() * .1))), dir = m(1) === 1 ? -1 : 1; const gr = c.createLinearGradient(a, 0, a + dir * len, 0); gr.addColorStop(0, `rgba(40,28,18,${.12 + rnd() * .2})`); gr.addColorStop(1, 'rgba(40,28,18,0)'); c.fillStyle = gr; c.fillRect(Math.min(a, a + dir * len), Y(z), len, w); });
+    }
+    for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(20,14,10,${rnd() * .18})`; const x = rnd() < .5 ? rnd() * W * .12 : W - rnd() * W * .12; c.beginPath(); c.arc(x, rnd() * H, 3 + rnd() * 14, 0, 7); c.fill(); }
+    c.fillStyle = 'rgba(30,30,32,.35)'; c.fillRect(0, 0, W, Y(P.zN0 + P.Ln * .93));
+  });
+  const glow = cachedTex(key + '|glow', W, H, (c) => {
+    c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+    for (const h of rows) sides(m => winZ.forEach((z, i) => { if (!lit[i]) return; c.fillStyle = i % 5 === 2 ? '#7a4418' : '#ffb35a'; c.fillRect(X(m(hA(h))) - .06 * pxA, Y(z) - R * .045 * pxZ, .12 * pxA, R * .09 * pxZ); }));
+    if (t.glowStripe) sides(m => { c.fillStyle = '#ff1a10'; const a1 = m(hA(-.2)), a2 = m(hA(-.08)); c.fillRect(Math.min(X(a1), X(a2)), 0, Math.abs(X(a2) - X(a1)), Y(P.zN0 + P.Ln * .3)); });
+  });
+  return { map, glow, cockpit };
+}
+// tail fin art: the airline color with a big staring eye logo (it reads the same from both sides)
+function finTexture(t) {
+  return cachedTex('fin|' + t.stripe + '|' + t.hull, 256, 256, (c, w) => {
+    c.fillStyle = hexCss(t.stripe); c.fillRect(0, 0, w, w);
+    const gr = c.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(0,0,0,.25)'); gr.addColorStop(1, 'rgba(255,255,255,.08)'); c.fillStyle = gr; c.fillRect(0, 0, w, w);
+    c.save(); c.translate(w * .42, w * .55); c.scale(1, .55);
+    c.fillStyle = hexCss(t.hull); c.beginPath(); c.arc(0, 0, w * .2, 0, 7); c.fill();
+    c.fillStyle = '#111'; c.beginPath(); c.arc(0, 0, w * .09, 0, 7); c.fill(); c.restore();
+    c.fillStyle = hexCss(t.hull); c.fillRect(0, w * .9, w, w * .04);
+  });
+}
+const mouthTex = () => cachedTex('mouth', 16, 64, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#000'); gr.addColorStop(.3, '#2a0202'); gr.addColorStop(.5, '#7a0a04'); gr.addColorStop(.7, '#2a0202'); gr.addColorStop(1, '#000'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
+
 function makeAirliner(t) {
   const g = new THREE.Group(), body = new THREE.Group(), fg = new THREE.Group();
   g.add(body); body.add(fg);
-  const R = t.r, L = t.len, T = t.tall;
+  const P = hullProfile(t), R = t.r, L = t.len, T = t.tall;
   body.position.y = R * T + t.gear; fg.scale.y = T;
-  const hull = new THREE.MeshStandardMaterial({ color: t.hull, roughness: .72, metalness: .25 });
-  const stripe = new THREE.MeshStandardMaterial({ color: t.stripe, roughness: .6 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 1 });
+  const tex = hullTextures(t, P);
+  const hullMat = new THREE.MeshStandardMaterial({ map: tex.map, emissiveMap: tex.glow, emissive: 0xffffff, emissiveIntensity: 0, roughness: .5, metalness: .35 });
+  const paint = new THREE.MeshStandardMaterial({ color: t.hull, roughness: .5, metalness: .35 });
+  const wingMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(t.hull).multiplyScalar(.86), roughness: .55, metalness: .4 });
+  const finMat = new THREE.MeshStandardMaterial({ map: finTexture(t), roughness: .5, metalness: .3 });
+  const metal = new THREE.MeshStandardMaterial({ color: 0x8a8f98, roughness: .35, metalness: .8 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x0c0c0e, roughness: .9 });
+  const tire = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: .95 });
   const eyeMat = new THREE.MeshBasicMaterial({ color: EYE.patrol, fog: false });
-  const tooth = new THREE.MeshStandardMaterial({ color: 0xe8e4d0, roughness: .5 });
-  const add = (parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); parent.add(m); return m; };
-  add(fg, new THREE.CylinderGeometry(R, R, L, 20), hull, 0, 0, 0, Math.PI / 2);
-  const nose = add(fg, new THREE.SphereGeometry(R, 20, 14), hull, 0, 0, L / 2); nose.scale.z = 1.7;
-  add(fg, new THREE.ConeGeometry(R, R * 3.2, 20), hull, 0, 0, -L / 2 - R * 1.6, -Math.PI / 2);
-  for (const s of [-1, 1]) { add(fg, new THREE.BoxGeometry(.06, R * .22, L), stripe, s * R * .995, -R * .05, 0); add(fg, new THREE.BoxGeometry(.06, R * .12, L * .8), dark, s * R * .96, R * .3, -L * .05); }
-  if (t.hump) { const h = add(fg, new THREE.SphereGeometry(R * .8, 16, 10), hull, 0, R * .55, L / 2 - R * 1.6); h.scale.set(1, .8, 2.6); }
-  if (t.tall > 1.2) for (let i = 0; i < 10; i++) add(fg, new THREE.BoxGeometry(.06, R * .1, R * .3), dark, -R * .97, R * .62, -L * .4 + i * L * .08), add(fg, new THREE.BoxGeometry(.06, R * .1, R * .3), dark, R * .97, R * .62, -L * .4 + i * L * .08);
-  const face = [], nface = [];
-  const eyeRows = t.eyes > 2 ? [[.35, .5], [.22, .2]] : [[.35, .35]];
-  for (const [ex, ey] of eyeRows) for (const s of [-1, 1]) {
-    face.push(add(fg, new THREE.BoxGeometry(R * .36, R * .18, R * .2), eyeMat, s * R * ex, R * ey, L / 2 + R * 1.45, -.5));
-    face.push(add(fg, new THREE.BoxGeometry(R * .48, R * .07, R * .2), dark, s * R * ex, R * (ey + .2), L / 2 + R * 1.33, -.6, 0, s * .35));
+  const tooth = new THREE.MeshStandardMaterial({ color: 0xe3dcc0, roughness: .35, metalness: .1 });
+  const add = (parent, geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); parent.add(m); return m; };
+  const hull = add(fg, hullGeo(P), hullMat);   // stays fg's first child (parked planes use it to block your view)
+  add(fg, new THREE.CircleGeometry(P.r(P.zT) * .95, 16), dark, 0, P.cy(P.zT), P.zT - .01, 0, Math.PI);   // APU exhaust
+  if (t.hump) {   // jumbo upper deck
+    const h = add(fg, new THREE.SphereGeometry(R * .78, 24, 14), paint, 0, R * .5, L / 2 - R * 1.3); h.scale.set(1, .78, 3.1);
+    for (let i = 0; i < 7; i++) for (const sx of [-1, 1]) add(fg, new THREE.BoxGeometry(.04, R * .09, R * .11), dark, sx * R * .7, R * .78, L / 2 - R * 2.9 + i * R * .4);
   }
-  for (const s of [-1, 1]) nface.push(add(fg, new THREE.BoxGeometry(R * .42, R * .16, R * .2), dark, s * R * .3, R * .42, L / 2 + R * 1.38, -.6, 0, s * .25));
-  face.push(add(fg, new THREE.BoxGeometry(R * .9, R * .22, R * .4), dark, 0, -R * .3, L / 2 + R * 1.5));
-  for (let i = 0; i < 5; i++) { const x = (i - 2) * R * .17; face.push(add(fg, new THREE.ConeGeometry(R * .07, R * .16, 4), tooth, x, -R * .26, L / 2 + R * 1.66, Math.PI)); face.push(add(fg, new THREE.ConeGeometry(R * .06, R * .12, 4), tooth, x + R * .08, -R * .35, L / 2 + R * 1.64)); }
-  for (const n of nface) n.visible = false;
-  const wy = -R * T * .45, wz = -L * .02, Lw = t.span / 2 - R * .5;
+  // belly fairing where the wings meet the body
+  const wy = -R * T * .5, wz = -L * .04, semi = t.span / 2, rootC = t.chord * 1.7, tipC = t.chord * .38, dih = .09;
+  add(body, new THREE.SphereGeometry(R * .8, 20, 10), paint, 0, -R * T * .72, wz, 0, 0, 0).scale.set(1.05, .45, rootC * .48 / (R * .8) * 1.6);
+  // wings, winglets and flap-track fairings
+  const wGeo = wingGeo(rootC, tipC, semi, t.sweep, .12, dih);
+  const navs = [];
   for (const s of [-1, 1]) {
-    const cx = s * (R * .5 + Lw / 2);
-    add(body, new THREE.BoxGeometry(Lw, .28, t.chord), hull, cx, wy, wz, 0, s * t.sweep);
-    for (let i = 0; i < t.engines / 2; i++) {
-      const a = -Lw / 2 + Lw * (.25 + .32 * i), ex = cx + s * a * Math.cos(t.sweep), ez = wz - a * Math.sin(t.sweep) + t.chord * .4, ey = wy - R * .42;
-      add(body, new THREE.CylinderGeometry(R * .34, R * .3, R * 1.5, 14), hull, ex, ey, ez, Math.PI / 2);
-      add(body, new THREE.CircleGeometry(R * .3, 14), eyeMat, ex, ey, ez + R * .76);
-    }
-    add(body, new THREE.BoxGeometry(R * 2.4, .15, R * 1.1), hull, s * R * 1.6, R * .2, -L / 2 - R * 1.3, 0, s * .5);
+    const w = add(body, wGeo, wingMat, 0, wy, wz); w.scale.x = s;
+    const tipX = s * semi, tipY = wy + semi * Math.tan(dih), tipZ = wz + rootC / 2 - semi * Math.tan(t.sweep);
+    if (t.winglets !== false) { const wl = add(body, wingGeo(tipC * .9, tipC * .35, R * .9, .6, .1), wingMat, tipX, tipY, tipZ - tipC * .45, 0, 0, s > 0 ? Math.PI / 2 * .92 : Math.PI - Math.PI / 2 * .92); }
+    for (let i = 1; i <= 3; i++) { const f = i / 4.2, x = s * semi * f, cz = wz + rootC / 2 - semi * f * Math.tan(t.sweep) - (rootC + (tipC - rootC) * f); const ft = add(body, new THREE.SphereGeometry(R * .09, 8, 6), wingMat, x, wy + semi * f * Math.tan(dih) - R * .06, cz); ft.scale.z = 5; }
+    // nav lights: red on the left wing, green on the right, white strobes that flash
+    const nav = glowSprite(s > 0 ? 0xff2a1a : 0x2aff5a, R * .9); nav.position.set(tipX + s * .05, tipY + .1, tipZ - tipC * .3); body.add(nav); navs.push(nav);
+    const strobe = glowSprite(0xffffff, R * 1.4, 0); strobe.position.set(tipX + s * .05, tipY + .1, tipZ - tipC * .9); body.add(strobe); navs.push(strobe);
+    strobe.onBeforeRender = () => { const k = (performance.now() / 1000 + (s > 0 ? 0 : .12)) % 1.3; strobe.material.opacity = k < .06 ? 1 : 0; };
   }
-  add(body, new THREE.BoxGeometry(.25, R * 2.3, R * 2.4), stripe, 0, R * T + R * .9, -L / 2 - R, -.45);
-  const gearAt = (x, z) => { add(body, new THREE.CylinderGeometry(.1, .1, t.gear, 6), dark, x, -R * T - t.gear / 2, z); add(body, new THREE.CylinderGeometry(t.gear * .35, t.gear * .35, .4, 12), dark, x, -R * T - t.gear + t.gear * .35, z, 0, 0, Math.PI / 2); };
-  gearAt(0, L / 2 + R * .4); gearAt(-R * .7, wz - t.chord * .3); gearAt(R * .7, wz - t.chord * .3);
+  // engines: nacelle with an intake lip, glowing fan behind spinning-looking blades, exhaust cone
+  const Re = R * (t.rearEngines ? .32 : .36), Le = R * (t.rearEngines ? 1.5 : 1.7);
+  const nac = [new THREE.Vector2(Re * .5, -Le * .5), new THREE.Vector2(Re * .78, -Le * .32), new THREE.Vector2(Re * .97, -Le * .02), new THREE.Vector2(Re, Le * .28), new THREE.Vector2(Re * .97, Le * .44), new THREE.Vector2(Re * .9, Le * .5), new THREE.Vector2(Re * .8, Le * .47), new THREE.Vector2(Re * .78, Le * .3)];
+  const nacGeo = new THREE.LatheGeometry(nac, 24); nacGeo.rotateX(Math.PI / 2);
+  const nacMat = new THREE.MeshStandardMaterial({ color: t.rearEngines ? t.hull : new THREE.Color(t.hull).multiplyScalar(.95), roughness: .4, metalness: .55, side: THREE.DoubleSide });
+  const blades = []; for (let i = 0; i < 18; i++) blades.push([new THREE.BoxGeometry(Re * .06, Re * .74, Re * .02), mtx(0, 0, 0, 0, .5, i / 18 * Math.PI * 2).multiply(mtx(0, Re * .4, 0, 0, .55, 0))]);
+  const bladeGeo = mergeGeos(blades);
+  const engine = (x, y, z) => {
+    const e = new THREE.Group(); e.position.set(x, y, z); body.add(e);
+    add(e, nacGeo, nacMat);
+    add(e, new THREE.CircleGeometry(Re * .78, 20), eyeMat, 0, 0, Le * .27);
+    add(e, bladeGeo, dark, 0, 0, Le * .32);
+    add(e, new THREE.ConeGeometry(Re * .22, Re * .5, 16), metal, 0, 0, Le * .38, Math.PI / 2);
+    add(e, new THREE.ConeGeometry(Re * .42, Le * .4, 16), dark, 0, 0, -Le * .62, -Math.PI / 2);
+    return e;
+  };
+  if (t.rearEngines) {
+    for (const s of [-1, 1]) {
+      const z = P.zT0 + R * .25, y = P.cy(z) + R * .35;
+      engine(s * (R + Re * 1.5), y, z);
+      add(body, new THREE.BoxGeometry(Re * 1.4, Re * .25, Le * .55), wingMat, s * (R + Re * .3), y, z, 0, 0, s * -.1);
+    }
+  } else {
+    const fr = t.engines > 2 ? [.34, .64] : [.36];
+    for (const f of fr) for (const s of [-1, 1]) {
+      const x = s * semi * f, le = wz + rootC / 2 - semi * f * Math.tan(t.sweep), y = wy + semi * f * Math.tan(dih);
+      engine(x, y - Re * 1.25, le + Le * .05);
+      add(body, new THREE.BoxGeometry(Re * .25, Re * .8, Le * .8), wingMat, x, y - Re * .6, le - Le * .12);
+    }
+  }
+  // tail: fin with the logo, stabilizers (on top of the fin for a T-tail)
+  const finH = R * 2.3 * (t.tall > 1.2 ? 1.15 : 1), finRoot = R * 2.4, finZ = P.zT0 - P.Lt * .3;
+  const fin = add(body, wingGeo(finRoot, finRoot * .42, finH, .72, .1), finMat, 0, (P.cy(finZ) + P.r(finZ) * .7) * T, finZ); fin.rotation.z = Math.PI / 2;
+  const stabZ = t.ttail ? finZ - finH * Math.tan(.72) : P.zT0 - P.Lt * .5, stabY = t.ttail ? (P.cy(finZ) + P.r(finZ) * .7) * T + finH : P.cy(stabZ) * T;
+  for (const s of [-1, 1]) { const st = add(body, wingGeo(R * 1.6, R * .6, t.span * .19, t.sweep + .08, .1, .12), wingMat, 0, stabY, stabZ); st.scale.x = s; }
+  const beacon = [glowSprite(0xff1a10, R * 1.2), glowSprite(0xff1a10, R * 1.2)];
+  beacon[0].position.set(0, R * T + .1, -L * .05); beacon[1].position.set(0, -R * T - .1, -L * .1);
+  for (const b of beacon) { body.add(b); navs.push(b); b.onBeforeRender = () => { b.material.opacity = .25 + .75 * Math.max(0, Math.sin(performance.now() / 180)) ** 6; }; }
+  const tailLight = glowSprite(0xffffff, R * .6, .8); tailLight.position.set(0, P.cy(P.zT) * T, P.zT - .1); body.add(tailLight); navs.push(tailLight);
+  // landing gear: struts, torque links and chunky tires (bogies on the big jets)
+  const gTire = [], gMetal = [], wr = Math.min(t.gear * .34, R * .32), groundY = -R * T - t.gear + wr;
+  const wheels = (x, z, pairs, axles) => {
+    gMetal.push([new THREE.CylinderGeometry(wr * .16, wr * .2, t.gear + wr * .4, 8), mtx(x, -R * T - (t.gear - wr) / 2, z)]);
+    gMetal.push([new THREE.BoxGeometry(wr * .12, wr * .12, wr * 2.2 * (axles - 1) + wr * .3), mtx(x, groundY, z)]);
+    for (let a = 0; a < axles; a++) for (let p = 0; p < pairs; p++) {
+      const wx = x + (p - (pairs - 1) / 2) * wr * 1.25 + (pairs === 1 ? 0 : 0), wz2 = z + (a - (axles - 1) / 2) * wr * 2.2;
+      for (const sx of pairs === 1 ? [-1, 1] : [1]) {
+        const xx = pairs === 1 ? x + sx * wr * .5 : wx;
+        gTire.push([new THREE.CylinderGeometry(wr, wr, wr * .7, 16), mtx(xx, groundY, wz2, 0, 0, Math.PI / 2)]);
+        gMetal.push([new THREE.CylinderGeometry(wr * .55, wr * .55, wr * .72, 12), mtx(xx, groundY, wz2, 0, 0, Math.PI / 2)]);
+      }
+    }
+  };
+  wheels(0, P.zN0 - R * .3, 1, 1);
+  const big = t.len > 18, mainZ = wz - rootC * .22;
+  if (big) { for (const s of [-1, 1]) { wheels(s * R * 1.25, mainZ, 2, 2); wheels(s * R * .45, mainZ - rootC * .38, 2, 2); } }
+  else for (const s of [-1, 1]) wheels(s * R * .8, mainZ, 1, 1);
+  add(body, mergeGeos(gTire), tire); add(body, mergeGeos(gMetal), metal);
+  // ---- the monster face: glowing eyes in the cockpit glass, heavy brows, slit pupils, and a jagged grin ----
+  const face = [], nface = [];
+  const eyeSpots = (t.eyes > 2 ? [0, 1] : [0]).map(k => tex.cockpit(k));
+  eyeSpots.forEach((poly, k) => {
+    const a = (poly[0][0] + poly[1][0]) / 2, z = (poly[0][1] + poly[1][1] + poly[2][1] + poly[3][1]) / 4, size = k ? .75 : 1;
+    for (const s of [-1, 1]) {
+      const phi = s > 0 ? a : Math.PI * 2 - a, hp = hullPoint(P, phi, z, 0), q = new THREE.Quaternion().setFromUnitVectors(_v(0, 0, 1), hp.n);
+      const eye = add(fg, new THREE.SphereGeometry(1, 20, 12), eyeMat); eye.position.copy(hp.pos); eye.quaternion.copy(q); eye.rotateZ(s * .3); eye.scale.set(R * .3 * size, R * .14 * size, R * .07); face.push(eye);
+      const pupil = add(fg, new THREE.SphereGeometry(1, 12, 8), dark); pupil.position.copy(hp.pos).addScaledVector(hp.n, R * .012); pupil.quaternion.copy(q); pupil.rotateZ(s * .3); pupil.scale.set(R * .035 * size, R * .11 * size, R * .07); face.push(pupil);
+      const halo = glowSprite(0xffffff, R * 1.1 * size, .4); halo.material.color = eyeMat.color; halo.position.copy(hp.pos).addScaledVector(hp.n, R * .15); fg.add(halo); face.push(halo);
+      const bp = hullPoint(P, phi + s * .05, z - P.Ln * .085, 0), brow = add(fg, new THREE.BoxGeometry(R * .62 * size, R * .1, R * .16), dark);
+      brow.position.copy(bp.pos); brow.quaternion.setFromUnitVectors(_v(0, 0, 1), bp.n); brow.rotateZ(s * .5); face.push(brow);
+    }
+  });
+  // the grin wraps around the chin; lips meet at the corners
+  const A = 1.2, zm = P.zN0 + P.Ln * .8, open = f => P.Ln * .085 * Math.pow(Math.max(0, 1 - f * f), .6) + .002;
+  const mp = [], muv = [], midx = [], SEG = 28;
+  for (let i = 0; i <= SEG; i++) {
+    const f = i / SEG * 2 - 1, phi = f * A;
+    for (let j = 0; j <= 2; j++) { const z = zm + open(f) * (j - 1), hp = hullPoint(P, phi, z, R * .012); mp.push(hp.pos.x, hp.pos.y, hp.pos.z); muv.push(i / SEG, j / 2); }
+  }
+  for (let i = 0; i < SEG; i++) for (let j = 0; j < 2; j++) { const a = i * 3 + j, b = a + 3; midx.push(a, b, a + 1, b, b + 1, a + 1); }
+  const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.Float32BufferAttribute(mp, 3)); mg.setAttribute('uv', new THREE.Float32BufferAttribute(muv, 2)); mg.setIndex(midx); mg.computeVertexNormals();
+  face.push(add(fg, mg, new THREE.MeshBasicMaterial({ map: mouthTex(), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 })));
+  const teeth = [];
+  const toothAt = (f, upper, k) => {
+    const phi = f * A, o = open(f), from = hullPoint(P, phi, zm + (upper ? o : -o), R * .02).pos, to = hullPoint(P, phi, zm + (upper ? -o : o), R * .02).pos;
+    const dir = to.clone().sub(from), len = dir.length() * (k % 2 ? .55 : .85); dir.normalize();
+    const q = new THREE.Quaternion().setFromUnitVectors(_v(0, 1, 0), dir);
+    teeth.push([new THREE.ConeGeometry(R * .05, 1, 4), mtxQ(from.clone().addScaledVector(dir, len / 2), q, 1, len, 1)]);
+  };
+  for (let k = 0; k < 13; k++) toothAt(-.86 + k * (1.72 / 12), true, k);
+  for (let k = 0; k < 12; k++) toothAt(-.8 + k * (1.6 / 11), false, k + 1);
+  face.push(add(fg, mergeGeos(teeth), tooth));
+  for (const n of nface) n.visible = false;
+  // landing light under the nose (the monster's searchlight)
   const spot = new THREE.SpotLight(0xffeecc, 1.6, 40, .5, .6, 1.2);
   spot.position.set(0, -R * T * .5, L / 2 + R); body.add(spot); spot.target.position.set(0, -R * T - t.gear, L / 2 + 16); body.add(spot.target);
-  g.userData = { eyeMat, spot, R, L, face, nface, body };
+  g.userData = { eyeMat, spot, R, L, face, nface, body, hull, hullMat, navs };
   return g;
 }
-function plainLook(g, lights = false) { const u = g.userData; for (const f of u.face) f.visible = false; for (const f of u.nface) f.visible = true; u.eyeMat.color.setHex(0x22252b); u.spot.color.setHex(0xffffff); u.spot.intensity = lights ? 1.6 : 0; }
-function monsterLook(g) { const u = g.userData; for (const f of u.face) f.visible = true; for (const f of u.nface) f.visible = false; }
+function plainLook(g, lights = false) { const u = g.userData; for (const f of u.face) f.visible = false; for (const f of u.nface) f.visible = true; u.eyeMat.color.setHex(0x22252b); u.spot.color.setHex(0xffffff); u.spot.intensity = lights ? 1.6 : 0; if (u.hullMat) u.hullMat.emissiveIntensity = lights ? .6 : 0; for (const n of u.navs || []) n.visible = lights; }
+function monsterLook(g) { const u = g.userData; for (const f of u.face) f.visible = true; for (const f of u.nface) f.visible = false; if (u.hullMat) u.hullMat.emissiveIntensity = .55; for (const n of u.navs || []) n.visible = true; }
 
 // ---------- monsters ----------
 const monsters = [];
@@ -593,14 +802,47 @@ function makeCrew(name, look = {}) {
   const g = new THREE.Group();
   const vc = VESTS[look.vest] || VESTS.orange, glow = look.vest === 'glow' ? .8 : look.vest === 'gold' ? .3 : .12;
   const vest = new THREE.MeshStandardMaterial({ color: vc, roughness: look.vest === 'gold' ? .3 : .6, metalness: look.vest === 'gold' ? .5 : 0, emissive: vc, emissiveIntensity: glow });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x1d2230, roughness: .9 });
-  const skin = new THREE.MeshStandardMaterial({ color: 0xc89a7a, roughness: .8 });
-  const legs = []; for (const s of [-1, 1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.22, .85, .25), dark); l.position.set(s * .14, .43, 0); g.add(l); legs.push(l); }
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(.6, .7, .32), vest); torso.position.y = 1.2; g.add(torso);
-  for (const s of [-1, 1]) { const st = new THREE.Mesh(new THREE.BoxGeometry(.62, .06, .34), new THREE.MeshBasicMaterial({ color: 0xdddddd })); st.position.set(0, 1.05 + s * .12, 0); g.add(st); }
-  const head = new THREE.Mesh(new THREE.BoxGeometry(.34, .36, .34), skin); head.position.y = 1.78; g.add(head);
+  const shirt = new THREE.MeshStandardMaterial({ color: 0x232a3a, roughness: .85 });
+  const pants = new THREE.MeshStandardMaterial({ color: 0x1a1f2b, roughness: .9 });
+  const boot = new THREE.MeshStandardMaterial({ color: 0x111114, roughness: .7 });
+  const skin = new THREE.MeshStandardMaterial({ color: 0xc89a7a, roughness: .75 });
+  const hair = new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: .9 });
+  const reflect = new THREE.MeshStandardMaterial({ color: 0xd8dde4, roughness: .25, metalness: .6, emissive: 0x8a9099, emissiveIntensity: .35 });
+  const add = (p, geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); p.add(m); return m; };
+  // legs swing from the hip (front of the character is -z)
+  const legs = []; for (const s of [-1, 1]) {
+    const hip = new THREE.Group(); hip.position.set(s * .12, .9, 0); g.add(hip); legs.push(hip);
+    add(hip, new THREE.CylinderGeometry(.105, .085, .82, 10), pants, 0, -.41, 0);
+    add(hip, new THREE.CylinderGeometry(.11, .11, .04, 10), reflect, 0, -.62, 0);
+    const b = add(hip, new THREE.BoxGeometry(.17, .13, .3), boot, 0, -.84, -.04); b.geometry.translate(0, 0, 0);
+  }
+  add(g, new THREE.CylinderGeometry(.24, .22, .16, 14), pants, 0, .94, 0).scale.z = .7;   // hips
+  // torso: shirt underneath, hi-vis vest on top with reflective bands and shoulder straps
+  const chest = add(g, new THREE.CylinderGeometry(.25, .22, .6, 16), shirt, 0, 1.28, 0); chest.scale.z = .66;
+  const torso = add(g, new THREE.CylinderGeometry(.268, .238, .5, 16), vest, 0, 1.25, 0); torso.scale.z = .7;
+  for (const y of [1.13, 1.31]) add(g, new THREE.CylinderGeometry(.272, .262, .045, 16), reflect, 0, y, 0).scale.z = .71;
+  for (const s of [-1, 1]) { add(g, new THREE.BoxGeometry(.09, .16, .34), vest, s * .14, 1.56, 0); add(g, new THREE.BoxGeometry(.03, .42, .02), reflect, s * .11, 1.3, -.17); }
+  add(g, new THREE.BoxGeometry(.08, .13, .04), boot, -.12, 1.42, -.18);   // radio on the vest
+  add(g, new THREE.CylinderGeometry(.065, .075, .1, 10), skin, 0, 1.6, 0);   // neck
+  // head with a face, ears and hair (hats sit on top)
+  const head = add(g, new THREE.SphereGeometry(.19, 18, 14), skin, 0, 1.78, 0); head.scale.set(1, 1.08, 1);
+  add(g, new THREE.SphereGeometry(.196, 18, 10, 0, Math.PI * 2, 0, Math.PI * .42), hair, 0, 1.79, .015).scale.set(1, 1.08, 1);
+  for (const s of [-1, 1]) {
+    add(g, new THREE.SphereGeometry(.028, 8, 6), boot, s * .068, 1.8, -.172);
+    add(g, new THREE.BoxGeometry(.075, .018, .02), hair, s * .068, 1.85, -.178, 0, 0, s * -.12);
+    add(g, new THREE.SphereGeometry(.045, 8, 6), skin, s * .19, 1.77, 0).scale.set(.5, 1, .8);
+  }
+  add(g, new THREE.BoxGeometry(.07, .015, .02), new THREE.MeshStandardMaterial({ color: 0x6a3a30 }), 0, 1.69, -.178);
   g.add(makeHat(look.hat || 'cap'));
-  const arms = []; for (const s of [-1, 1]) { const a = new THREE.Mesh(new THREE.BoxGeometry(.18, .7, .2), vest); a.position.set(s * .4, 1.2, 0); g.add(a); arms.push(a); }
+  // arms swing from the shoulder; the right hand holds the flashlight
+  const arms = []; for (const s of [-1, 1]) {
+    const sh = new THREE.Group(); sh.position.set(s * .33, 1.5, 0); g.add(sh); arms.push(sh);
+    add(sh, new THREE.SphereGeometry(.085, 10, 8), vest, 0, 0, 0);
+    add(sh, new THREE.CylinderGeometry(.075, .064, .56, 10), vest, 0, -.3, 0);
+    add(sh, new THREE.CylinderGeometry(.078, .078, .04, 10), reflect, 0, -.32, 0);
+    add(sh, new THREE.SphereGeometry(.06, 10, 8), skin, 0, -.62, 0);
+    if (s > 0) { add(sh, new THREE.CylinderGeometry(.035, .03, .22, 10), boot, 0, -.64, -.07, Math.PI / 2); add(sh, new THREE.CircleGeometry(.033, 10), new THREE.MeshBasicMaterial({ color: LIGHT_COLORS[look.light] || 0xfff1d6 }), 0, -.64, -.181, Math.PI); }
+  }
   const light = new THREE.SpotLight(LIGHT_COLORS[look.light] || 0xfff1d6, 1.6, 30, .42, .55, 1.2);
   light.position.set(.35, 1.3, -.2); g.add(light); g.add(light.target); light.target.position.set(.35, .4, -6);
   const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTexture(name, look.tag), depthTest: false, fog: false }));
@@ -611,16 +853,47 @@ function makeCrew(name, look = {}) {
 
 // ---------- pickups and objectives (the objects you see; the host decides who got what) ----------
 function beam(color, h = 30) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, h, 8, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .22, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); m.position.y = h / 2 - 1; return m; }
+const cardTex = () => cachedTex('keycard', 256, 160, (c, w, h) => {
+  c.fillStyle = '#e9f6fb'; c.fillRect(0, 0, w, h); c.fillStyle = '#1aa8d0'; c.fillRect(0, 0, w, 38);
+  c.fillStyle = '#fff'; c.font = 'bold 26px Arial'; c.fillText('PILOT ACCESS', 14, 28);
+  c.fillStyle = '#d4a83a'; c.fillRect(18, 62, 46, 36); c.strokeStyle = '#8a6a1a'; c.lineWidth = 2; for (const y of [74, 86]) { c.beginPath(); c.moveTo(18, y); c.lineTo(64, y); c.stroke(); }
+  c.fillStyle = '#9fb2bd'; c.fillRect(170, 54, 66, 80); c.fillStyle = '#122'; c.font = 'bold 18px Arial'; c.fillText('CREW', 80, 80); c.font = '14px Arial'; c.fillText('ALL AREAS', 80, 102);
+  c.fillStyle = '#111'; c.fillRect(0, h - 22, w, 10);
+});
+const hazardTex = () => cachedTex('hazard', 128, 32, (c, w, h) => { c.fillStyle = '#f2c21a'; c.fillRect(0, 0, w, h); c.fillStyle = '#111'; for (let x = -h; x < w + h; x += 24) { c.beginPath(); c.moveTo(x, h); c.lineTo(x + 12, h); c.lineTo(x + 12 + h, 0); c.lineTo(x + h, 0); c.fill(); } });
+const signTexHV = () => cachedTex('hv', 128, 128, (c, w) => { c.fillStyle = '#f2c21a'; c.beginPath(); c.moveTo(w / 2, 8); c.lineTo(w - 8, w - 14); c.lineTo(8, w - 14); c.closePath(); c.fill(); c.strokeStyle = '#111'; c.lineWidth = 7; c.stroke(); c.fillStyle = '#111'; c.beginPath(); c.moveTo(70, 34); c.lineTo(48, 74); c.lineTo(64, 74); c.lineTo(54, 104); c.lineTo(82, 62); c.lineTo(66, 62); c.closePath(); c.fill(); });
+const battTex = () => cachedTex('batt', 128, 64, (c, w, h) => { c.fillStyle = '#1a1a1e'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffd34d'; c.fillRect(0, 0, w * .55, h); c.fillStyle = '#111'; c.font = 'bold 22px Arial'; c.fillText('9000', 6, 40); c.fillStyle = '#ffd34d'; c.font = 'bold 26px Arial'; c.fillText('+', w * .7, 42); });
 function makeItem(kind) {
   const g = new THREE.Group();
-  if (kind === 'fuel') { const c = new THREE.Mesh(new THREE.BoxGeometry(.5, .7, .3), new THREE.MeshStandardMaterial({ color: 0xc0281e, roughness: .5, emissive: 0x400000 })); c.position.y = .35; g.add(c); const h = new THREE.Mesh(new THREE.BoxGeometry(.3, .1, .08), M.dark); h.position.y = .76; g.add(h); g.add(beam(0xff4a2a, 14)); }
-  else if (kind === 'card') { const c = new THREE.Mesh(new THREE.BoxGeometry(.5, .04, .32), new THREE.MeshBasicMaterial({ color: 0x40e0ff })); c.position.y = .9; g.add(c); g.add(beam(0x40e0ff, 20)); }
-  else if (kind === 'battery') { const c = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, .4, 10), new THREE.MeshBasicMaterial({ color: 0xffd34d })); c.position.y = .6; c.rotation.z = Math.PI / 2; g.add(c); }
-  else if (kind === 'breaker') {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.5, .5), M.metal); b.position.y = 1.1; g.add(b);
-    const lamp = new THREE.Mesh(new THREE.SphereGeometry(.12, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff2a1a })); lamp.position.set(0, 1.95, .1); g.add(lamp);
-    const lever = new THREE.Mesh(new THREE.BoxGeometry(.12, .5, .12), new THREE.MeshBasicMaterial({ color: 0xffd34d })); lever.position.set(.3, 1.1, .3); lever.rotation.z = .6; g.add(lever);
-    g.add(beam(0xffd34d, 24)); g.userData = { lamp, lever };
+  const add = (geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); g.add(m); return m; };
+  if (kind === 'fuel') {   // jerry can with the stamped X, triple handle and spout
+    const red = new THREE.MeshStandardMaterial({ color: 0xc0281e, roughness: .45, metalness: .3, emissive: 0x400000 }), dk = new THREE.MeshStandardMaterial({ color: 0x8a1a12, roughness: .5, metalness: .3 });
+    add(new THREE.BoxGeometry(.46, .62, .22), red, 0, .33, 0);
+    for (const sz of [-1, 1]) for (const r of [.62, -.62]) add(new THREE.BoxGeometry(.05, .62, .02), dk, 0, .33, sz * .115, 0, 0, r);
+    for (const x of [-.11, 0, .11]) add(new THREE.BoxGeometry(.05, .1, .05), dk, x - .05, .69, 0);
+    add(new THREE.BoxGeometry(.3, .04, .06), dk, -.05, .75, 0);
+    add(new THREE.CylinderGeometry(.045, .05, .1, 10), M.metal, .16, .69, 0, 0, 0, -.5);
+    g.add(beam(0xff4a2a, 14)); const gl = glowSprite(0xff4a2a, 1.4, .5); gl.position.y = .4; g.add(gl);
+  } else if (kind === 'card') {   // the pilot's keycard on a lanyard
+    const cardFace = new THREE.MeshBasicMaterial({ map: cardTex() }); add(new THREE.BoxGeometry(.5, .015, .32), [M.white, M.white, cardFace, cardFace, M.white, M.white], 0, .95, 0, Math.PI / 2 - .35, 0, 0);
+    add(new THREE.TorusGeometry(.16, .012, 6, 20, Math.PI * 1.3), new THREE.MeshStandardMaterial({ color: 0x1aa8d0, roughness: .6 }), 0, .96, -.2, -.9, 0, .45);
+    g.add(beam(0x40e0ff, 20)); const gl = glowSprite(0x40e0ff, 1.6, .55); gl.position.y = .9; g.add(gl);
+  } else if (kind === 'battery') {
+    add(new THREE.CylinderGeometry(.12, .12, .4, 16), new THREE.MeshStandardMaterial({ map: battTex(), roughness: .4, metalness: .3, emissive: 0x332200 }), 0, .6, 0, 0, 0, Math.PI / 2);
+    add(new THREE.CylinderGeometry(.05, .05, .05, 10), M.metal, .225, .6, 0, 0, 0, Math.PI / 2);
+    const gl = glowSprite(0xffd34d, 1.1, .5); gl.position.y = .6; g.add(gl);
+  } else if (kind === 'breaker') {   // electrical cabinet: hazard stripes, warning sign, red/green lamp and a big lever
+    const cab = new THREE.MeshStandardMaterial({ color: 0x5b6470, roughness: .5, metalness: .6 });
+    add(new THREE.BoxGeometry(1.1, 1.6, .5), cab, 0, 1.1, 0);
+    add(new THREE.BoxGeometry(.98, 1.3, .03), new THREE.MeshStandardMaterial({ color: 0x4a525d, roughness: .6, metalness: .5 }), 0, 1.15, .26);
+    add(new THREE.PlaneGeometry(1.1, .16), new THREE.MeshStandardMaterial({ map: hazardTex(), roughness: .7 }), 0, .4, .254);
+    add(new THREE.PlaneGeometry(.34, .34), new THREE.MeshStandardMaterial({ map: signTexHV(), transparent: true, roughness: .6 }), -.22, 1.45, .28);
+    add(new THREE.CylinderGeometry(.06, .06, 1.2, 8), M.metal, .4, 2.4, 0);   // conduit up to the roof
+    const lamp = add(new THREE.SphereGeometry(.12, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff2a1a }), 0, 1.98, .12);
+    const lever = add(new THREE.BoxGeometry(.12, .5, .12), new THREE.MeshBasicMaterial({ color: 0xffd34d }), .3, 1.1, .32, 0, 0, .6);
+    const b = beam(0xffd34d, 24); g.add(b);
+    add(new THREE.BoxGeometry(.2, .08, .1), M.metal, .3, 1.1, .3);   // lever pivot
+    g.userData = { lamp, lever, beam: b };
   }
   return g;
 }
@@ -628,8 +901,16 @@ function makeItem(kind) {
 function makeEscapePlane() {
   const g = makeAirliner({ ...TYPES.regional, hull: 0xe9eef3, stripe: 0x2a8a4a, gear: 1 });
   plainLook(g, false);
-  const door = new THREE.Mesh(new THREE.BoxGeometry(.1, 1.6, .9), new THREE.MeshBasicMaterial({ color: 0x223322 })); door.position.set(-1.12, 2.1, 3.2); g.add(door);
-  const stairs = new THREE.Mesh(new THREE.BoxGeometry(2.6, .2, 1), M.metal); stairs.position.set(-2.3, 1, 3.2); stairs.rotation.z = -.55; g.add(stairs);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(.1, 1.5, .85), new THREE.MeshBasicMaterial({ color: 0x223322 })); door.position.set(-1.08, 2.05, 3.2); g.add(door);
+  // boarding stairs with handrails
+  const stairs = new THREE.Group(); stairs.position.set(-1.25, 0, 3.2); g.add(stairs);
+  const steel = new THREE.MeshStandardMaterial({ color: 0xb9bec6, roughness: .4, metalness: .7 }), tread = new THREE.MeshStandardMaterial({ color: 0x2a2d33, roughness: .9 });
+  for (let i = 0; i < 8; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(.32, .06, .9), tread); st.position.set(-2.4 + i * .3, .17 + i * .165, 0); stairs.add(st); }
+  for (const z of [-.47, .47]) {
+    const side = new THREE.Mesh(new THREE.BoxGeometry(2.75, .12, .05), steel); side.position.set(-1.2, .72, z); side.rotation.z = Math.atan2(1.32, 2.4); stairs.add(side);
+    const rail = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 2.75, 6), steel); rail.position.set(-1.2, 1.62, z); rail.rotation.z = Math.atan2(1.32, 2.4) - Math.PI / 2; stairs.add(rail);
+    for (const k of [0, .5, 1]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, .9, 6), steel); post.position.set(-2.4 + k * 2.4, .62 + k * 1.32, z); stairs.add(post); }
+  }
   const glow = new THREE.PointLight(0x40ff80, 0, 10, 1.5); glow.position.set(-2.2, 2, 3.2); g.add(glow);
   g.userData.door = door; g.userData.glow = glow;
   return g;
@@ -679,7 +960,7 @@ function buildRun(seed, roster, daily) {
   // parked planes at some gates (just planes... probably)
   for (const x of shuffle([-72, -40, -8, 24, 56], r).slice(0, 3)) {
     const t = TYPES[r() < .5 ? 'regional' : 'jumbo'], g = makeAirliner({ ...t, hull: 0x9da3ab, stripe: 0x3a3f48 }); plainLook(g); g.position.set(x, 0, -34); g.rotation.y = Math.PI; runGroup.add(g);
-    colliders.push({ x, z: -34, w: t.r * 2.4, d: t.len + t.r * 3 }); solid.push(g.userData.body.children[0].children[0]);
+    colliders.push({ x, z: -34, w: t.r * 2.4, d: t.len + t.r * 3 }); solid.push(g.userData.hull || g.userData.body.children[0].children[0]);
   }
   // the escape plane
   const stand = STANDS[Math.floor(r() * STANDS.length)];
@@ -870,7 +1151,7 @@ function showEvent(ev) {
     case 'ddwake': sting(); say('THE DOUBLE-DECKER woke up. It moves when nobody is looking at it.', 6); break;
     case 'card': chime(); say(`${n} found the pilot keycard 💳`, 4); if (ev.p === myId) addMiles('card'); break;
     case 'fuel': chime(); say(`${n} fueled the plane. Fuel ${ev.n}/${FUEL_NEED}`, 4); if (ev.p === myId) addMiles('fuel'); break;
-    case 'ready': chime(); tone(660, .4, 'sine', .25, null, .3); say('✈ The plane is ready! Everyone get on board.', 6); if (escapeG) { escapeG.userData.glow.intensity = 2.4; escapeG.userData.door.material.color.setHex(0x40ff80); } break;
+    case 'ready': chime(); tone(660, .4, 'sine', .25, null, .3); say('✈ The plane is ready! Everyone get on board.', 6); if (escapeG) { escapeG.userData.glow.intensity = 2.4; escapeG.userData.door.material.color.setHex(0x40ff80); for (const n of escapeG.userData.navs || []) n.visible = true; } break;
     case 'down': scream(); flash(); say(ev.p === myId ? `${TYPES[ev.m]?.death || 'YOU WERE CAUGHT'}. ${G.solo ? '' : 'A friend can help you up.'}` : `${n} went down! Go help them up.`, 5); break;
     case 'revive': chime(); say(ev.q === myId ? `${n} helped you up!` : `${n} helped ${nameOf(ev.q)} up.`, 4); if (ev.p === myId) addMiles('revive'); break;
     case 'selfup': chime(); say(ev.left ? 'You crawled back up. RUN! One more chance left.' : 'You crawled back up. RUN! Next time is the last.', 5); break;
@@ -929,7 +1210,7 @@ function animateMonsters(dt) {
     const u = m.g.userData;
     u.body.rotation.z = m.moving ? Math.sin(performance.now() / 300 + m.id) * .02 : 0;
   }
-  for (const b of G.breakers) { const g = breakerMeshes[b.id]; if (!g) continue; g.userData.lamp.material.color.setHex(b.on ? 0x40ff60 : 0xff2a1a); g.userData.lever.rotation.z = b.on ? -.6 : .6; g.children[3].visible = !b.on; }
+  for (const b of G.breakers) { const g = breakerMeshes[b.id]; if (!g) continue; g.userData.lamp.material.color.setHex(b.on ? 0x40ff60 : 0xff2a1a); g.userData.lever.rotation.z = b.on ? -.6 : .6; (g.userData.beam || g.children[3]).visible = !b.on; }
   for (const it of G.items) { const g = itemMeshes[it.id]; if (!g) continue; g.visible = !it.taken; g.position.set(it.x, 0, it.z); g.rotation.y += dt * 1.2; }
 }
 function updateCamera(dt) {
