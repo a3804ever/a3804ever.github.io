@@ -116,6 +116,9 @@ section{padding-block:4.5rem}
 .signin:hover{border-color:#ffffff90}
 .signin .pill{font:600 .62rem/1 var(--mono);letter-spacing:.1em;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:.18rem .35rem;margin-left:.45rem;vertical-align:1px}
 dialog.auth{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:1.6rem;width:min(380px,calc(100vw - 32px))}
+dialog.auth{position:relative}
+.xclose{position:absolute;top:.7rem;right:.7rem;width:2rem;height:2rem;border-radius:50%;border:1px solid var(--line);background:var(--panel-2);color:var(--muted);font-size:.95rem;line-height:1;cursor:pointer;z-index:2}
+.xclose:hover{color:var(--fg);border-color:var(--muted)}
 dialog.auth::backdrop{background:#05081299;backdrop-filter:blur(3px)}
 .auth h3{font-size:1.3rem;margin-bottom:.3rem}
 .auth p{color:var(--muted);font-size:.9rem;margin:.2rem 0 1rem}
@@ -176,7 +179,7 @@ kbd{font:500 .82em var(--mono);background:#ffffff12;border:1px solid #ffffff30;b
 .getapp .os:first-child{border-color:#ffb34766;background:linear-gradient(160deg,#ffb34714,transparent 55%),var(--panel)}
 .footlinks{display:flex;flex-wrap:wrap;gap:1.2rem}
 .footlinks a{text-decoration:none}.footlinks a:hover{color:var(--fg)}
-.auth .tabs{display:flex;gap:.3rem;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.25rem;margin:0 0 1rem}
+.auth .tabs{display:flex;gap:.3rem;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.25rem;margin:0 2.6rem 1rem 0}
 .auth .tabs button{flex:1;border:0;background:none;color:var(--muted);font:600 .88rem var(--body);padding:.5rem;border-radius:7px;cursor:pointer}
 .auth .tabs button.on{background:var(--panel-2);color:var(--fg)}
 .auth .ok{color:#7fe3a2;font-size:.88rem;margin:.7rem 0 0}
@@ -565,6 +568,7 @@ footer{border-top:1px solid var(--line);padding-block:3rem 2rem;color:var(--mute
 </footer>
 
 <dialog class="auth" id="authDlg" aria-labelledby="authTitle">
+  <button class="xclose" type="button" data-close aria-label="Close">✕</button>
   <div class="tabs" id="aTabs" role="tablist"><button type="button" data-v="in" class="on">Sign in</button><button type="button" data-v="up">Create account</button></div>
 
   <form class="aview" id="vIn">
@@ -624,6 +628,7 @@ footer{border-top:1px solid var(--line);padding-block:3rem 2rem;color:var(--mute
     <div class="who"><b id="meName"></b><span id="meEmail" style="color:var(--muted);font-size:.85rem"></span></div>
     <p class="ok" id="meWelcome" hidden>Your account is ready! 🎉</p>
     <p id="meNote"></p>
+    <p id="meAdmin" hidden><a href="admin/" style="color:var(--accent)">Open the admin dashboard →</a></p>
     <div class="row"><button class="btn ghost" type="button" id="aOut">Sign out</button><a class="btn primary" id="meGet" href="https://a3804ever.github.io/launcher/">Get the app</a></div>
   </div>
 </dialog>
@@ -668,6 +673,7 @@ footer{border-top:1px solid var(--line);padding-block:3rem 2rem;color:var(--mute
     if(acct&&acct.admin){ const p=document.createElement('span'); p.className='pill'; p.textContent='ADMIN'; b.append(p); }
     showDownloads(!!(acct&&acct.admin));
     $('footSign').hidden=!!acct;
+    $('meAdmin').hidden=!(acct&&acct.admin);
     if(acct){ $('meName').textContent=acct.username; $('meEmail').textContent=acct.email; $('meWelcome').hidden=!justMade;
       $('meNote').textContent=acct.admin?'Admin account: the desktop Launcher downloads are shown in the app section.':'Now get the Intermountain app and sign in there with the same email and password.'; }
   }
@@ -675,6 +681,8 @@ footer{border-top:1px solid var(--line);padding-block:3rem 2rem;color:var(--mute
   $('signinBtn').onclick=()=>open('vIn');
   $('footSign').onclick=e=>{ e.preventDefault(); open('vUp'); };
   for(const c of dlg.querySelectorAll('[data-close]')) c.onclick=()=>dlg.close();
+  // clicking outside the window closes it too
+  dlg.addEventListener('click',e=>{ if(e.target!==dlg) return; const r=dlg.getBoundingClientRect(); if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) dlg.close(); });
   // run a form's request with a busy button and a friendly error
   function handle(id,fn){
     $(id).addEventListener('submit',async e=>{
