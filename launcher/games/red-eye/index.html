@@ -542,7 +542,7 @@ function finTexture(t) {
     c.fillStyle = hexCss(t.hull); c.fillRect(0, w * .9, w, w * .04);
   });
 }
-const mouthTex = () => cachedTex('mouth', 16, 64, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#000'); gr.addColorStop(.3, '#2a0202'); gr.addColorStop(.5, '#7a0a04'); gr.addColorStop(.7, '#2a0202'); gr.addColorStop(1, '#000'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
+const mouthTex = () => cachedTex('mouth', 16, 64, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#000'); gr.addColorStop(.3, '#1a0c0c'); gr.addColorStop(.5, '#3a1414'); gr.addColorStop(.7, '#1a0c0c'); gr.addColorStop(1, '#000'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
 
 function makeAirliner(t) {
   const g = new THREE.Group(), body = new THREE.Group(), fg = new THREE.Group();
@@ -648,10 +648,10 @@ function makeAirliner(t) {
     for (const s of [-1, 1]) {
       const phi = s > 0 ? a : Math.PI * 2 - a, hp = hullPoint(P, phi, z, 0), q = new THREE.Quaternion().setFromUnitVectors(_v(0, 0, 1), hp.n);
       const eye = add(fg, new THREE.SphereGeometry(1, 20, 12), eyeMat); eye.position.copy(hp.pos); eye.quaternion.copy(q); eye.rotateZ(s * .3); eye.scale.set(R * .3 * size, R * .14 * size, R * .07); face.push(eye);
-      const pupil = add(fg, new THREE.SphereGeometry(1, 12, 8), dark); pupil.position.copy(hp.pos).addScaledVector(hp.n, R * .012); pupil.quaternion.copy(q); pupil.rotateZ(s * .3); pupil.scale.set(R * .035 * size, R * .11 * size, R * .07); face.push(pupil);
+      const pupil = add(fg, new THREE.SphereGeometry(1, 12, 8), dark); pupil.position.copy(hp.pos).addScaledVector(hp.n, R * .012); pupil.quaternion.copy(q); pupil.scale.set(R * .055 * size, R * .065 * size, R * .07); face.push(pupil);
       const halo = glowSprite(0xffffff, R * 1.1 * size, .4); halo.material.color = eyeMat.color; halo.position.copy(hp.pos).addScaledVector(hp.n, R * .15); fg.add(halo); face.push(halo);
       const bp = hullPoint(P, phi + s * .05, z - P.Ln * .085, 0), brow = add(fg, new THREE.BoxGeometry(R * .62 * size, R * .1, R * .16), dark);
-      brow.position.copy(bp.pos); brow.quaternion.setFromUnitVectors(_v(0, 0, 1), bp.n); brow.rotateZ(s * .5); face.push(brow);
+      brow.position.copy(bp.pos); brow.quaternion.setFromUnitVectors(_v(0, 0, 1), bp.n); brow.rotateZ(s * .32); face.push(brow);
     }
   });
   // the grin wraps around the chin; lips meet at the corners
@@ -667,12 +667,11 @@ function makeAirliner(t) {
   const teeth = [];
   const toothAt = (f, upper, k) => {
     const phi = f * A, o = open(f), from = hullPoint(P, phi, zm + (upper ? o : -o), R * .02).pos, to = hullPoint(P, phi, zm + (upper ? -o : o), R * .02).pos;
-    const dir = to.clone().sub(from), len = dir.length() * (k % 2 ? .55 : .85); dir.normalize();
+    const dir = to.clone().sub(from), len = dir.length() * .38; dir.normalize();
     const q = new THREE.Quaternion().setFromUnitVectors(_v(0, 1, 0), dir);
-    teeth.push([new THREE.ConeGeometry(R * .05, 1, 4), mtxQ(from.clone().addScaledVector(dir, len / 2), q, 1, len, 1)]);
+    teeth.push([new THREE.BoxGeometry(R * .1, 1, R * .05), mtxQ(from.clone().addScaledVector(dir, len / 2), q, 1, len, 1)]);   // flat cartoon teeth (7+ friendly)
   };
-  for (let k = 0; k < 13; k++) toothAt(-.86 + k * (1.72 / 12), true, k);
-  for (let k = 0; k < 12; k++) toothAt(-.8 + k * (1.6 / 11), false, k + 1);
+  for (let k = 0; k < 7; k++) toothAt(-.5 + k * (1 / 6), true, k);
   face.push(add(fg, mergeGeos(teeth), tooth));
   for (const n of nface) n.visible = false;
   // landing light under the nose (the monster's searchlight)
