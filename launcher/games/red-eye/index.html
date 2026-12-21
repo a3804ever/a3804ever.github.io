@@ -29,12 +29,38 @@
   #milesHud{position:absolute;bottom:24px;right:22px;font-size:13px;letter-spacing:2px;color:#ffd34d;text-shadow:0 0 6px #000}
   #hud.hang #bars,#hud.hang #milesHud,#hud.hang #task{display:none}
   #hud.hang #objs{border-left-color:#4aa3ff}
+  #hotbar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:6px}
+  .slot{width:66px;height:58px;background:rgba(0,0,0,.45);border:1px solid #555;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px;line-height:1.1}
+  .slot.on{border-color:#ffd34d;background:rgba(50,38,0,.6);box-shadow:0 0 12px rgba(255,211,77,.35)}
+  .slot b{position:absolute;top:2px;left:5px;font-size:10px;color:#aaa;font-weight:normal} .slot small{font-size:9px;letter-spacing:1px;color:#ccc;margin-top:2px}
+  .badge{position:absolute;top:-7px;right:-7px;background:#e33;color:#fff;font-style:normal;font-size:11px;border-radius:9px;padding:1px 6px}
+  #toolHint{position:absolute;bottom:80px;left:0;right:0;text-align:center;font-size:11px;letter-spacing:2px;color:#ddd;opacity:.75;text-shadow:0 0 6px #000}
+  #viewfinder{position:absolute;inset:9% 14%} #viewfinder .c{position:absolute;width:44px;height:44px;border:3px solid rgba(255,255,255,.85)}
+  #viewfinder .tl{top:0;left:0;border-right:0;border-bottom:0} #viewfinder .tr{top:0;right:0;border-left:0;border-bottom:0} #viewfinder .bl{bottom:0;left:0;border-right:0;border-top:0} #viewfinder .br{bottom:0;right:0;border-left:0;border-top:0}
+  #rec{position:absolute;top:12px;left:60px;font-size:13px;letter-spacing:2px;color:#ff5a4a;text-shadow:0 0 6px #000} #zoomLbl{position:absolute;top:10px;right:60px;font-size:20px;color:#fff;text-shadow:0 0 6px #000}
+  #chatFeed{position:absolute;left:20px;bottom:150px;display:flex;flex-direction:column;gap:5px;max-width:42vw}
+  #chatFeed div{background:rgba(0,0,0,.55);padding:5px 10px;font-size:14px;transition:opacity 1s} #chatFeed div b{color:#7fd3ff} #chatFeed .gone{opacity:0}
+  #shutter{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+  #phone{position:absolute;right:26px;bottom:-345px;width:270px;height:470px;background:#0c0d10;border:3px solid #3a3d44;border-radius:30px;box-shadow:0 14px 40px rgba(0,0,0,.6);pointer-events:auto;transition:bottom .25s;display:flex;flex-direction:column;overflow:hidden;color:#eee;font:14px Arial,sans-serif;letter-spacing:0}
+  #phone.up{bottom:26px}
+  #phone .pbar{display:flex;justify-content:space-between;align-items:center;padding:12px 18px 6px;font-size:12px;color:#ccc}
+  #phoneClose{background:none;border:0;color:#aaa;font-size:15px;cursor:pointer}
+  #phoneBody{flex:1;overflow:auto;padding:8px 12px;background:linear-gradient(#1b2a44,#0f1524);display:flex;flex-direction:column;min-height:0}
+  .ptitle{font-weight:bold;font-size:13px;letter-spacing:1px;color:#9fc4ff;margin:2px 0 8px} .pmuted{color:#9aa3b5;font-size:13px;line-height:1.5}
+  .chatlog{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px;min-height:0}
+  .cm{background:#26334d;border-radius:12px 12px 12px 3px;padding:6px 10px;align-self:flex-start;max-width:85%;word-wrap:break-word} .cm b{display:block;font-size:11px;color:#7fd3ff}
+  .cm.me{background:#2f6fd6;align-self:flex-end;border-radius:12px 12px 3px 12px} .cm.me b{color:#d6e6ff}
+  .chatrow{display:flex;gap:6px;margin-top:8px} .chatrow input{flex:1;min-width:0;background:#0b0f18;border:1px solid #3a4a66;border-radius:16px;color:#fff;padding:8px 12px;font:14px Arial} .chatrow button{background:#2f6fd6;border:0;border-radius:50%;width:36px;color:#fff;cursor:pointer}
+  .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px} .pgrid img{width:100%;border-radius:6px;cursor:pointer;aspect-ratio:16/10;object-fit:cover}
+  .pbig{width:100%;border-radius:8px} .prow{display:flex;gap:6px;margin-top:8px} .prow button,.pbtn{flex:1;background:#26334d;border:0;border-radius:8px;color:#fff;padding:8px;font:12px Arial;cursor:pointer;text-align:center;text-decoration:none}
+  .fl{display:grid;grid-template-columns:auto 1fr;gap:0 8px;padding:6px 0;border-bottom:1px solid #26334d;font-size:13px} .fl small{grid-column:1/3;color:#8fa3bf;font-size:11px} .fl i{grid-column:1/3;font-style:normal;color:#6fe07f;font-size:11px;letter-spacing:1px}
+  #phoneTabs{display:flex;background:#0c0d10;border-top:1px solid #222} #phoneTabs button{flex:1;background:none;border:0;color:#aaa;padding:8px 0 12px;font-size:18px;cursor:pointer} #phoneTabs button small{display:block;font-size:9px;letter-spacing:1px} #phoneTabs button.on{color:#7fd3ff}
   #bars{position:absolute;bottom:22px;left:20px;display:flex;flex-direction:column;gap:8px}
   .bar{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:2px}
   .bar span{width:48px} .bar b{display:block;width:160px;height:8px;background:#222;border:1px solid #444} .bar i{display:block;height:100%;width:100%}
   #stam{background:#7fd3ff}#batt{background:#ffd34d}
   #cross{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:rgba(255,255,255,.6)}
-  #obj{position:absolute;bottom:70px;left:0;right:0;text-align:center;font-size:18px;letter-spacing:1px;text-shadow:0 0 6px #000,0 0 12px #000;transition:opacity .6s;padding:0 16px}
+  #obj{position:absolute;bottom:104px;left:0;right:0;text-align:center;font-size:18px;letter-spacing:1px;text-shadow:0 0 6px #000,0 0 12px #000;transition:opacity .6s;padding:0 16px}
   #act{position:absolute;left:50%;top:58%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:rgba(0,0,0,.55);padding:8px 14px;border:1px solid #444;font-size:15px;letter-spacing:1px}
   #actRing{--p:0;width:26px;height:26px;border-radius:50%;background:conic-gradient(#7fe3a2 calc(var(--p)*360deg),#333 0);position:relative}
   #actRing::after{content:"";position:absolute;inset:5px;border-radius:50%;background:#111}
@@ -145,7 +171,14 @@
   <div id="act" class="hidden"><div id="actRing"></div><span id="actText"></span></div>
   <div id="spec"></div>
   <div id="obj"></div>
+  <div id="viewfinder" class="hidden"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><span id="rec">● CAMERA</span><span id="zoomLbl"></span></div>
+  <div id="chatFeed"></div>
+  <div id="toolHint"></div>
+  <div id="hotbar"></div>
+  <div id="phone" class="hidden"><div class="pbar"><span id="phoneTime">10:00</span><span>▮▮▮ ✈</span><button id="phoneClose" aria-label="Put the phone away">✕</button></div><div id="phoneBody"></div>
+    <div id="phoneTabs"><button data-app="chat">💬<small>CHAT</small></button><button data-app="photos">🖼<small>PHOTOS</small></button><button data-app="flights">✈<small>FLIGHTS</small></button></div></div>
 </div>
+<div id="shutter"></div>
 <div id="downed" class="hidden"><h3>DOWN</h3><p id="downT"></p></div>
 <div id="danger"></div>
 <div id="redflash"></div>
@@ -845,19 +878,20 @@ function makeCrew(name, look = {}) {
   add(g, new THREE.BoxGeometry(.07, .015, .02), new THREE.MeshStandardMaterial({ color: 0x6a3a30 }), 0, 1.69, -.178);
   g.add(makeHat(look.hat || 'cap'));
   // arms swing from the shoulder; the right hand holds the flashlight
-  const arms = []; for (const s of [-1, 1]) {
+  const arms = [], held = {}; for (const s of [-1, 1]) {
     const sh = new THREE.Group(); sh.position.set(s * .33, 1.5, 0); g.add(sh); arms.push(sh);
     add(sh, new THREE.SphereGeometry(.085, 10, 8), vest, 0, 0, 0);
     add(sh, new THREE.CylinderGeometry(.075, .064, .56, 10), vest, 0, -.3, 0);
     add(sh, new THREE.CylinderGeometry(.078, .078, .04, 10), reflect, 0, -.32, 0);
     add(sh, new THREE.SphereGeometry(.06, 10, 8), skin, 0, -.62, 0);
-    if (s > 0) { add(sh, new THREE.CylinderGeometry(.035, .03, .22, 10), boot, 0, -.64, -.07, Math.PI / 2); add(sh, new THREE.CircleGeometry(.033, 10), new THREE.MeshBasicMaterial({ color: LIGHT_COLORS[look.light] || 0xfff1d6 }), 0, -.64, -.181, Math.PI); }
+    if (s > 0) { held[1] = add(sh, new THREE.BoxGeometry(.16, .11, .09), boot, 0, -.6, -.12); held[2] = add(sh, new THREE.BoxGeometry(.08, .15, .015), new THREE.MeshStandardMaterial({ color: 0x1a1c22, emissive: 0x3a5a8a, emissiveIntensity: .5 }), 0, -.58, -.1, -.4); held[1].visible = held[2].visible = false;
+      add(sh, new THREE.CylinderGeometry(.035, .03, .22, 10), boot, 0, -.64, -.07, Math.PI / 2); add(sh, new THREE.CircleGeometry(.033, 10), new THREE.MeshBasicMaterial({ color: LIGHT_COLORS[look.light] || 0xfff1d6 }), 0, -.64, -.181, Math.PI); }
   }
   const light = new THREE.SpotLight(LIGHT_COLORS[look.light] || 0xfff1d6, 1.6, 30, .42, .55, 1.2);
   light.position.set(.35, 1.3, -.2); g.add(light); g.add(light.target); light.target.position.set(.35, .4, -6);
   const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTexture(name, look.tag), depthTest: false, fog: false }));
   tag.scale.set(1.6, .4, 1); tag.position.y = 2.45; g.add(tag);
-  g.userData = { legs, arms, light, torso, tag };
+  g.userData = { legs, arms, light, torso, tag, held };
   return g;
 }
 
@@ -1210,6 +1244,8 @@ function animateCrew(P, dt) {
   if (P.down) { g.rotation.z = Math.PI / 2 * .95; g.position.y = .3; u.tag.material.color.setHex(0xff5050); } else { g.rotation.z = 0; u.tag.material.color.setHex(0xffffff); }
   if (P.crouch && !P.down) g.scale.y = .72; else g.scale.y = 1;
   u.light.intensity = P.light && !P.down && !P.out ? 1.6 : 0;
+  if (u.held) for (const k in u.held) u.held[k].visible = (P.item | 0) === +k;
+  if (P.item === 1 || P.item === 2) { u.arms[1].rotation.x = -1.2; }
   u.light.target.position.y = .4 - P.pitch * 3;
   if (P.out) g.visible = false;
 }
@@ -1363,8 +1399,9 @@ const Net = { role: null, peers: [], players: [], code: '', myName: '', myId: 'h
     else if (m.t === 'me' && P && !P.out) {
       const nx = +m.x || 0, nz = +m.z || 0;
       if (Math.hypot(nx - P.x, nz - P.z) < 12 || P.down) { if (!P.down && !P.boarded) { P.x = nx; P.z = nz; } }
-      P.yaw = +m.yaw || 0; P.pitch = +m.pitch || 0; const f = m.f | 0; P.moving = !!(f & 1); P.run = !!(f & 2); P.crouch = !!(f & 4); P.light = !!(f & 8);
+      P.yaw = +m.yaw || 0; P.pitch = +m.pitch || 0; const f = m.f | 0; P.moving = !!(f & 1); P.run = !!(f & 2); P.crouch = !!(f & 4); P.light = !!(f & 8); P.item = (f >> 4) & 3;
     }
+    else if (m.t === 'chat') { const now = performance.now(); if (now - (peer.chatAt || 0) < 700) return; peer.chatAt = now; const text = cleanChat(m.text); if (!text) return; const msg = { id: peer.id, name: peer.name, text }; addChat(msg); this.sendAll({ t: 'chat', ...msg }); }
     else if (m.t === 'act') hostAct(peer.id, { act: String(m.act), id: m.act === 'revive' ? String(m.id || '') : m.id | 0 });
     else if (m.t === 'ping') { addPing(peer.id, +m.x || 0, +m.z || 0); this.sendAll({ t: 'ping', id: peer.id, x: +m.x, z: +m.z }, peer); }
   },
@@ -1408,8 +1445,9 @@ const Net = { role: null, peers: [], players: [], code: '', myName: '', myId: 'h
         const ns = MSTATES[st] || 'patrol'; if (ns !== mo.state || !!w !== mo.watched) { mo.state = ns; mo.watched = !!w; setLook(mo); }
       }
       for (const mo of [...monsters]) if (!m.m.some(e => e[0] === mo.id)) removeMonster(mo);
-      for (const [id, x, z, yaw, pitch, f] of m.p) { const P = G.players[id]; if (!P || id === this.myId) continue; P.x = x; P.z = z; P.yaw = yaw; P.pitch = pitch; P.moving = !!(f & 1); P.run = !!(f & 2); P.crouch = !!(f & 4); P.light = !!(f & 8); }
+      for (const [id, x, z, yaw, pitch, f] of m.p) { const P = G.players[id]; if (!P || id === this.myId) continue; P.x = x; P.z = z; P.yaw = yaw; P.pitch = pitch; P.moving = !!(f & 1); P.run = !!(f & 2); P.crouch = !!(f & 4); P.light = !!(f & 8); P.item = (f >> 4) & 3; }
     }
+    else if (m.t === 'chat' && m.text) addChat({ id: String(m.id), name: String(m.name || 'Friend'), text: String(m.text) });
     else if (m.t === 'state' && G.active) applyState(m.s);
     else if (m.t === 'ev' && G.active) showEvent(m.ev);
     else if (m.t === 'ping' && G.active) addPing(m.id, +m.x, +m.z);
@@ -1430,7 +1468,7 @@ const Net = { role: null, peers: [], players: [], code: '', myName: '', myId: 'h
   // every frame: share what's happening
   update(dt) {
     if (!this.role || !G.active) return;
-    const fl = p => (p.moving ? 1 : 0) | (p.run ? 2 : 0) | (p.crouch ? 4 : 0) | (p.light ? 8 : 0);
+    const fl = p => (p.moving ? 1 : 0) | (p.run ? 2 : 0) | (p.crouch ? 4 : 0) | (p.light ? 8 : 0) | ((p.item || 0) << 4);
     if (this.role === 'host') {
       this.snapT -= dt; if (this.snapT > 0) return; this.snapT = .08;
       const m = monsters.map(o => [o.id, MKEYS.indexOf(o.key), +o.x.toFixed(2), +o.z.toFixed(2), +o.yaw.toFixed(3), Math.max(0, MSTATES.indexOf(o.state)), o.watched ? 1 : 0, o.moving ? 1 : 0]);
@@ -1492,7 +1530,7 @@ function hgBuild() {
   W.add(sky);
   const sun = new THREE.DirectionalLight(0xfff1dc, .8); sun.position.set(300, 500, 200); W.add(sun);
   const sunDisc = glowSprite(0xfff6d8, 260, .9); sunDisc.position.set(900, 1500, 600); W.add(sunDisc);
-  plane(0, -.02, 0, 6000, 6000, mat(0x8a7f5c, { roughness: 1 }));   // dry Utah ground
+  plane(0, -.6, 0, 6000, 6000, mat(0x8a7f5c, { roughness: 1 }));   // dry Utah ground
   plane(-1100, .01, -900, 1600, 900, new THREE.MeshStandardMaterial({ color: 0xbfd6dd, roughness: .3, metalness: .2 }));   // the Great Salt Lake
   // the Wasatch (east), the Oquirrhs (south-west) and hills all around, with snow on top
   const rock = new THREE.MeshStandardMaterial({ color: 0x4c5462, roughness: 1, flatShading: true }), snow = new THREE.MeshStandardMaterial({ color: 0xf2f5f8, roughness: .9, flatShading: true });
@@ -1510,19 +1548,22 @@ function hgBuild() {
   slabTex.wrapS = slabTex.wrapT = THREE.RepeatWrapping; slabTex.repeat.set(270 / 20, 152 / 20);
   const asphTex = asphaltTex.clone(); asphTex.needsUpdate = true; asphTex.wrapS = asphTex.wrapT = THREE.RepeatWrapping; asphTex.repeat.set(120, 3);
   const asphalt = new THREE.MeshStandardMaterial({ map: asphTex, color: 0x9a9a9a, roughness: .95 }), concrete = new THREE.MeshStandardMaterial({ map: slabTex, roughness: .95 }), white = new THREE.MeshBasicMaterial({ color: 0xe8e8e8 }), yellow = new THREE.MeshBasicMaterial({ color: 0xe9b824 });
-  plane(0, .01, 76, 270, 152, concrete);
-  plane(60, .012, HG_TW, 700, 16, asphalt);
+  // keep every ground layer from flickering into the next one (far away the depth buffer can't tell them apart)
+  const layer = (m, n) => { m.polygonOffset = true; m.polygonOffsetFactor = -n; m.polygonOffsetUnits = -n * 4; return m; };
+  layer(concrete, 1); layer(asphalt, 2); layer(white, 4); layer(yellow, 4);
+  plane(0, .03, 76, 270, 152, concrete);
+  plane(60, .045, HG_TW, 700, 16, asphalt);
   for (const z of [HG_RW1, HG_RW2]) {
-    plane(0, .014, z, 1500, 26, asphalt);
-    for (let x = -700; x < 700; x += 30) plane(x, .02, z, 14, .7, white);
-    for (const e of [-1, 1]) plane(0, .02, z + e * 12, 1480, .4, white);
-    for (const end of [-740, 740]) for (let i = 0; i < 8; i++) plane(end - Math.sign(end) * 8, .02, z - 10.5 + i * 3, 12, 1.2, white);
+    plane(0, .045, z, 1500, 26, asphalt);
+    for (let x = -700; x < 700; x += 30) plane(x, .07, z, 14, .7, white);
+    for (const e of [-1, 1]) plane(0, .07, z + e * 12, 1480, .4, white);
+    for (const end of [-740, 740]) for (let i = 0; i < 8; i++) plane(end - Math.sign(end) * 8, .07, z - 10.5 + i * 3, 12, 1.2, white);
   }
-  for (const x of [-150, 360]) plane(x, .013, (HG_TW + HG_RW2) / 2, 16, HG_RW2 - HG_TW, asphalt);   // connectors
+  for (const x of [-150, 360]) plane(x, 0.045, (HG_TW + HG_RW2) / 2, 16, HG_RW2 - HG_TW, asphalt);   // connectors
   hgConcourseB(W, mat, box3, plane);   // concourse B across the apron, with planes parked at it
   hgApronExtras(W, mat, box3);   // light masts
-  plane(60, .021, HG_TW, 700, .3, yellow);
-  for (const x of HG_GATES) { plane(x, .021, (HG_NOSE_Z + HG_TW) / 2, .3, HG_TW - HG_NOSE_Z, yellow); plane(x, .021, HG_NOSE_Z + 1, 6, .3, yellow); }
+  plane(60, .07, HG_TW, 700, .3, yellow);
+  for (const x of HG_GATES) { plane(x, .07, (HG_NOSE_Z + HG_TW) / 2, .3, HG_TW - HG_NOSE_Z, yellow); plane(x, .07, HG_NOSE_Z + 1, 6, .3, yellow); }
   // runway edge lights + a little control tower to the east
   const lightMat = new THREE.MeshBasicMaterial({ color: 0xfff3c4 });
   for (const z of [HG_RW1, HG_RW2]) for (let x = -720; x <= 720; x += 40) for (const e of [-1, 1]) box3(x, 0, z + e * 13.5, .3, .4, .3, lightMat);
@@ -1600,7 +1641,7 @@ function hgPath(corners, rad = 14) {   // a taxi path with rounded corners (2D c
 }
 function hgSeg(pts, v0, v1, o = {}) {
   const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
-  const L = cum[cum.length - 1]; return { kind: 'path', pts, cum, L, v0, v1, dur: L * 2 / Math.max(.01, v0 + v1), ...o };
+  const L = cum[cum.length - 1]; return { kind: 'path', pts, cum, L, v0, v1, a: (v1 * v1 - v0 * v0) / (2 * L), dur: L * 2 / Math.max(.01, v0 + v1), ...o };
 }
 function hgFlight(gi, n) {   // what gate gi does in its n-th loop (the same on every computer)
   const r = hgRng(gi * 7919 + 13, n), gx = HG_GATES[gi];
@@ -1614,13 +1655,13 @@ function hgFlight(gi, n) {   // what gate gi does in its n-th loop (the same on 
   segs.push({ kind: 'gone', dur: 8 + r() * 25 });
   segs.push(hgSeg([V3(1350, 95, HG_RW2), V3(330, 0, HG_RW2)], 62, 55, { status: 'LANDING', pitchAdd: .12, event: 'approach' }));
   segs.push(hgSeg([V3(330, 0, HG_RW2), V3(-110, 0, HG_RW2)], 55, 9, { status: 'LANDED', event: 'touchdown' }));
-  segs.push(hgSeg(hgPath([[-110, HG_RW2], [-150, HG_RW2], [-150, HG_TW], [gx, HG_TW], [gx, HG_TW - 14]]), 9, 7, { status: 'TAXIING IN' }));
-  segs.push(hgSeg([V3(gx, 0, HG_TW - 14), V3(gx, 0, cz)], 7, .3, { status: 'ARRIVING' }));
+  segs.push(hgSeg(hgPath([[-110, HG_RW2], [-150, HG_RW2], [-150, HG_TW], [gx, HG_TW], [gx, HG_TW - 14]]), 9, 7, { status: 'TAXIING IN', ground: true }));
+  segs.push(hgSeg([V3(gx, 0, HG_TW - 14), V3(gx, 0, cz)], 7, .3, { status: 'ARRIVING', ground: true }));
   segs.push({ kind: 'wait', pos: V3(gx, 0, cz), yaw: Math.PI, dur: 75 + r() * 30, status: 'BOARDING', event: 'boarding' });
-  segs.push(hgSeg([V3(gx, 0, cz), V3(gx, 0, HG_TW)], 1.2, 2.2, { status: 'PUSHBACK', rev: true, tug: true, event: 'pushback' }));
+  segs.push(hgSeg([V3(gx, 0, cz), V3(gx, 0, HG_TW)], 1.2, 2.2, { status: 'PUSHBACK', rev: true, tug: true, event: 'pushback', ground: true }));
   segs.push({ kind: 'wait', pos: V3(gx, 0, HG_TW), yaw: Math.PI, dur: 4, status: 'PUSHBACK', tug: true });
   segs.push({ kind: 'turn', pos: V3(gx, 0, HG_TW), yaw0: Math.PI, yaw1: Math.PI / 2, dur: 7, status: 'TAXIING' });
-  segs.push(hgSeg(hgPath([[gx, HG_TW], [360, HG_TW], [360, HG_RW1], [325, HG_RW1]], 16), 3, 8, { status: 'TAXIING' }));
+  segs.push(hgSeg(hgPath([[gx, HG_TW], [360, HG_TW], [360, HG_RW1], [325, HG_RW1]], 16), 3, 8, { status: 'TAXIING', ground: true }));
   segs.push({ kind: 'wait', pos: V3(325, 0, HG_RW1), yaw: -Math.PI / 2, dur: 5 + r() * 6, status: 'CLEARED' });
   segs.push(hgSeg([V3(325, 0, HG_RW1), V3(-70, 0, HG_RW1)], 0, 37, { status: 'TAKING OFF', event: 'takeoff' }));
   segs.push(hgSeg([V3(-70, 0, HG_RW1), V3(-620, 75, HG_RW1), V3(-1700, 300, HG_RW1)], 37, 62, { status: 'DEPARTED' }));
@@ -1628,28 +1669,83 @@ function hgFlight(gi, n) {   // what gate gi does in its n-th loop (the same on 
   const dur = segs.reduce((a, b) => a + b.dur, 0);
   return { gi, n, type, T, line, from, to, num, flight: line.code + ' ' + num, cz, segs, dur };
 }
-// loops are back to back, so find which loop is running at time t
-function hgFlightAt(gi, t) {
-  const g = HG.gates[gi]; g.cache = g.cache || {};
-  let n = g.n0 || 0, start = g.s0 || 0;
-  if (t < start) { n = 0; start = 0; }
-  for (let k = 0; k < 500; k++) { const f = g.cache[n] || (g.cache[n] = hgFlight(gi, n)); if (t < start + f.dur) { g.n0 = n; g.s0 = start; for (const key in g.cache) if (+key < n - 1) delete g.cache[key]; return { f, local: t - start }; } start += f.dur; n++; }
-  return { f: g.cache[n - 1], local: 0 };
+// ---------- the traffic simulation: fixed 0.1 s steps from the start, so every computer gets the same result ----------
+// Planes wait for the plane in front of them, landings and takeoffs are spaced out, and nobody pushes back into traffic.
+const HG_DT = .1;
+function hgSimReset() {
+  HG.simT = 0; HG.lastApproach = -999; HG.lastTakeoff = -999;
+  for (const g of HG.gates) { g.f = hgFlight(g.gi, 0); g.f.segs[0] = { ...g.f.segs[0], dur: g.f.segs[0].dur + g.gi * 53 }; g.i = 0; g.t = 0; g.s = 0; g.pose = null; }
 }
-function hgPose(f, local) {
-  let t = local;
-  for (let i = 0; i < f.segs.length; i++) {
-    const s = f.segs[i]; if (t > s.dur && i < f.segs.length - 1) { t -= s.dur; continue; }
-    if (s.kind === 'gone') return { seg: s, i, hidden: true };
-    if (s.kind === 'wait') return { seg: s, i, pos: s.pos, yaw: s.yaw, pitch: 0, into: t };
-    if (s.kind === 'turn') { const k = Math.min(1, t / s.dur), e = k * k * (3 - 2 * k); return { seg: s, i, pos: s.pos, yaw: s.yaw0 + wrap(s.yaw1 - s.yaw0) * e, pitch: 0, into: t }; }
-    const a = (s.v1 * s.v1 - s.v0 * s.v0) / (2 * s.L), tt = Math.min(t, s.dur), d = Math.min(s.L, s.v0 * tt + .5 * a * tt * tt);
-    let j = 1; while (j < s.cum.length - 1 && s.cum[j] < d) j++;
-    const p0 = s.pts[j - 1], p1 = s.pts[j], k = (d - s.cum[j - 1]) / Math.max(1e-6, s.cum[j] - s.cum[j - 1]);
-    const pos = p0.clone().lerp(p1, k), dx = p1.x - p0.x, dz = p1.z - p0.z, dy = p1.y - p0.y;
-    return { seg: s, i, pos, yaw: s.rev ? Math.atan2(-dx, -dz) : Math.atan2(dx, dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)) + (s.pitchAdd || 0), into: t };
+function hgPathAt(seg, d) {
+  d = Math.min(seg.L, Math.max(0, d)); let j = 1; while (j < seg.cum.length - 1 && seg.cum[j] < d) j++;
+  const p0 = seg.pts[j - 1], p1 = seg.pts[j], k = (d - seg.cum[j - 1]) / Math.max(1e-6, seg.cum[j] - seg.cum[j - 1]);
+  const dx = p1.x - p0.x, dz = p1.z - p0.z, dy = p1.y - p0.y, h = Math.hypot(dx, dz) || 1;
+  return { pos: p0.clone().lerp(p1, k), dir: { x: dx / h, z: dz / h }, dy, h };
+}
+function hgPoseOf(g) {
+  const seg = g.f.segs[g.i];
+  if (seg.kind === 'gone') return { seg, i: g.i, hidden: true, into: g.t };
+  if (seg.kind === 'wait') return { seg, i: g.i, pos: seg.pos, yaw: seg.yaw, pitch: 0, into: g.t };
+  if (seg.kind === 'turn') { const k = Math.min(1, g.t / seg.dur), e = k * k * (3 - 2 * k); return { seg, i: g.i, pos: seg.pos, yaw: seg.yaw0 + wrap(seg.yaw1 - seg.yaw0) * e, pitch: 0, into: g.t }; }
+  const at = hgPathAt(seg, g.s);
+  return { seg, i: g.i, pos: at.pos, yaw: seg.rev ? Math.atan2(-at.dir.x, -at.dir.z) : Math.atan2(at.dir.x, at.dir.z), pitch: Math.atan2(at.dy, at.h) + (seg.pitchAdd || 0), into: g.t };
+}
+// is another plane right in front of this one?
+// Pushing back: a plane waits at its gate while traffic is coming along the taxiway. Once its tail is out on the
+// taxiway it has the right of way and the taxiing planes wait for it (so two planes never wait for each other).
+const hgPushLine = o => HG_TW - (o.f.T.len / 2 + 14);
+function hgBlocked(g) {
+  const seg = g.f.segs[g.i], at = hgPathAt(seg, g.s), me = g.f.T;
+  if (seg.rev) {
+    if (at.pos.z >= hgPushLine(g)) return false;   // already out: keep going
+    for (const o of HG.gates) {
+      if (o === g || !o.pose || o.pose.hidden || o.pose.pos.y > 2 || o.f.segs[o.i].rev) continue;
+      if (Math.abs(o.pose.pos.z - HG_TW) < 10 && o.pose.pos.x < g.x + me.span / 2 + 10 && g.x - o.pose.pos.x < 110) return true;
+    }
+    return false;
   }
-  return { hidden: true };
+  for (const o of HG.gates) {
+    if (o === g || !o.pose || o.pose.hidden || o.pose.pos.y > 2) continue;
+    const os = o.f.segs[o.i], pushing = os.rev || os.kind === 'turn' || (os.status === 'PUSHBACK');
+    if (os.rev && o.pose.pos.z < hgPushLine(o)) continue;   // still at its gate: it will wait for us
+    const dx = o.pose.pos.x - at.pos.x, dz = o.pose.pos.z - at.pos.z, along = dx * at.dir.x + dz * at.dir.z, lat = Math.abs(dx * at.dir.z - dz * at.dir.x);
+    if (along > 0 && along < me.len / 2 + o.f.T.len / 2 + 9 && lat < (me.span + o.f.T.span) / 4 + 2 + (pushing ? o.f.T.len / 2 : 0)) return true;
+  }
+  return false;
+}
+// is the taxiway behind this gate clear enough to push back?
+function hgPushClear(g) {
+  for (const o of HG.gates) {
+    if (o === g || !o.pose || o.pose.hidden || o.pose.pos.y > 2) continue;
+    if (Math.abs(o.pose.pos.z - HG_TW) < 24 && Math.abs(o.pose.pos.x - g.x) < 60) return false;
+  }
+  return true;
+}
+function hgAdvance(g) {
+  g.i++; g.t = 0; g.s = 0;
+  if (g.i >= g.f.segs.length) { g.f = hgFlight(g.gi, g.f.n + 1); g.i = 0; }
+  const s = g.f.segs[g.i];
+  if (s.event === 'approach') HG.lastApproach = HG.simT;
+  if (s.event === 'takeoff') HG.lastTakeoff = HG.simT;
+}
+function hgStep() {
+  const T = HG.simT;
+  for (const g of HG.gates) g.pose = hgPoseOf(g);
+  for (const g of HG.gates) {
+    const seg = g.f.segs[g.i]; let done;
+    if (seg.kind === 'path') {
+      let v = Math.max(seg.v0 === 0 ? 1 : .5, Math.sqrt(Math.max(0, seg.v0 * seg.v0 + 2 * seg.a * g.s)));
+      if (seg.ground && hgBlocked(g)) v = 0;
+      g.s += v * HG_DT; g.t += HG_DT; done = g.s >= seg.L;
+    } else { g.t += HG_DT; done = g.t >= seg.dur; }
+    if (!done) continue;
+    const next = g.f.segs[g.i + 1];
+    if (next && next.event === 'approach' && T - HG.lastApproach < 45) continue;   // space out the landings
+    if (seg.status === 'BOARDING' && !hgPushClear(g)) continue;                  // wait for a clear taxiway
+    if (seg.status === 'CLEARED' && T - HG.lastTakeoff < 40) continue;           // space out the takeoffs
+    hgAdvance(g);
+  }
+  HG.simT += HG_DT;
 }
 function hgMakeTug() {
   const g = new THREE.Group(), y = new THREE.MeshStandardMaterial({ color: 0xe2b21c, roughness: .6 }), d = new THREE.MeshStandardMaterial({ color: 0x23262b, roughness: .8 });
@@ -1662,8 +1758,9 @@ function hgMakeTug() {
 }
 function hgUpdateTraffic(dt) {
   const T = HG.clock;
+  for (let k = 0; HG.simT + HG_DT <= T && k < 60000; k++) hgStep();
   for (const g of HG.gates) {
-    const { f, local } = hgFlightAt(g.gi, T + g.gi * 53), pose = hgPose(f, local), key = f.n;
+    const f = g.f, pose = g.pose = hgPoseOf(g), key = f.n;
     if (g.planeKey !== key) {   // a new plane for this gate
       if (g.plane) HG.world.remove(g.plane);
       g.plane = makeAirliner({ ...f.T, hull: f.line.hull, stripe: f.line.stripe, logo: 'peak', clean: true }); plainLook(g.plane, true); g.plane.userData.spot.intensity = 0;
@@ -1714,7 +1811,7 @@ function hgDrawBoards() {
     c.fillStyle = r.status === 'BOARDING' ? '#6fe07f' : '#cfe0ff'; c.font = 'bold 32px Arial'; c.fillText(r.status, 20, 238); g.screen.needsUpdate = true;
   }
 }
-const hgClockText = () => { const m = Math.floor(10 * 60 + HG.clock / 60 * 4) % (24 * 60), h = Math.floor(m / 60); return `${(h + 11) % 12 + 1}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
+const hgClockText = () => { const m = 9 * 60 + Math.floor(HG.clock / 60 * 4) % (9 * 60), h = Math.floor(m / 60); return `${(h + 11) % 12 + 1}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 
 // ---------- switching the hangout on and off ----------
 function hgEnter() {
@@ -1725,9 +1822,9 @@ function hgEnter() {
   colliders.length = 0; colliders.push(...HG.cols); circles.length = 0; circles.push(...HG.circ); solid.length = 0; solid.push(...HG.solid);
   scene.background = new THREE.Color(0xa9cbe8); scene.fog = new THREE.FogExp2(0xbfd3e4, .0004);
   hemi.intensity = .72; hemi.color.setHex(0xdfe9ff); hemi.groundColor.setHex(0x6a5d4a); moon.intensity = 0;
-  camera.far = 3000; camera.updateProjectionMatrix();
+  camera.far = 3000; camera.near = .3; camera.updateProjectionMatrix();
   HG.world.visible = true; HG.on = true; HG.lastSeg = {}; HG.boardT = 0;
-  for (const g of HG.gates) { g.n0 = 0; g.s0 = 0; g.cache = {}; }
+  hgSimReset();
   $('hud').classList.add('hang');
 }
 function hgExit() {
@@ -1736,7 +1833,7 @@ function hgExit() {
   for (const o of HG.night) o.visible = o.userData.hgWasVisible !== false;
   const s = HG.saved; colliders.length = 0; colliders.push(...s.c); circles.length = 0; circles.push(...s.ci); solid.length = 0; solid.push(...s.s);
   scene.background = s.bg; scene.fog = s.fog; hemi.intensity = s.hemi[0]; hemi.color.setHex(s.hemi[1]); hemi.groundColor.setHex(s.hemi[2]); moon.intensity = s.moon;
-  applyGraphics(); $('hud').classList.remove('hang');
+  camera.near = .1; applyGraphics(); $('hud').classList.remove('hang');
 }
 function startHangout(seed, roster) {
   clearRun(); monsters.length = 0;
@@ -1815,7 +1912,7 @@ function hgConcourseB(W, mat, box3, plane) {
     p.position.set(bx, 0, 142 - (T.len / 2 + T.r * 1.9)); W.add(p);
     box3(bx - 7, 3.4, 145, 2.6, 2.6, 7, mat(0x9ba3ad, { metalness: .4 })); box3(bx - 7, 0, 143, .6, 3.4, .6, mat(0x8d939c));
     const gse = hgMakeGSE(); hgPlaceGSE(gse, bx, p.position.z, T, 1); W.add(gse);
-    plane(bx, .021, 100, .3, 84, new THREE.MeshBasicMaterial({ color: 0xe9b824 }));
+    { const ym = new THREE.MeshBasicMaterial({ color: 0xe9b824, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -16 }); plane(bx, .07, 100, .3, 84, ym); }
   });
 }
 function hgApronExtras(W, mat, box3) {
@@ -1948,6 +2045,149 @@ function hgPeople(T) {
     const sw = Math.sin(T * p.sp * 6 + p.ph) * .45; p.g.userData.legs[0].rotation.x = sw; p.g.userData.legs[1].rotation.x = -sw;
   });
 }
+
+</script>
+<script id="tools">
+// RED-EYE · your tools: scroll the mouse wheel (or press 1, 2, 3) to switch between empty hands, the camera and the phone.
+// Camera: right-click to zoom, scroll while zoomed to change the zoom, left-click to take a photo.
+// Phone: right-click (or Enter) to pick it up and use it with the mouse: chat with your friends, look at your photos, check flights.
+'use strict';
+const TOOLS = [
+  { key: 'hands', name: 'HANDS', icon: '✋' },
+  { key: 'camera', name: 'CAMERA', icon: '📷' },
+  { key: 'phone', name: 'PHONE', icon: '📱' },
+];
+const Tool = { sel: 0, zoomOn: false, zoom: 3, fov: null, photoReq: false, phoneOpen: false, app: 'chat', chat: [], unread: 0, viewing: -1 };
+const toolKey = () => TOOLS[Tool.sel].key;
+const PHOTO_KEY = 'redeye.photos';
+function photos() { try { return JSON.parse(localStorage.getItem(PHOTO_KEY) || '[]'); } catch (e) { return []; } }
+function savePhotos(list) { for (let n = list.length; n > 0; n--) { try { localStorage.setItem(PHOTO_KEY, JSON.stringify(list.slice(0, n))); return; } catch (e) { list = list.slice(0, n - 1); } } }
+
+function selectTool(i) {
+  i = (i + TOOLS.length) % TOOLS.length; if (i === Tool.sel) return;
+  Tool.sel = i; Tool.zoomOn = false; if (Tool.phoneOpen) closePhone(true);
+  tone(900 + i * 120, .05, 'triangle', .07); drawHotbar();
+}
+function drawHotbar() {
+  const el = $('hotbar'); if (!el) return;
+  el.innerHTML = TOOLS.map((t, i) => `<div class="slot${i === Tool.sel ? ' on' : ''}"><b>${i + 1}</b><span>${t.icon}</span><small>${t.name}</small>${t.key === 'phone' && Tool.unread ? `<i class="badge">${Tool.unread}</i>` : ''}</div>`).join('');
+  const k = toolKey();
+  $('toolHint').textContent = k === 'camera' ? (Tool.zoomOn ? 'CLICK · TAKE PHOTO   ·   SCROLL · ZOOM   ·   RIGHT-CLICK · STOP ZOOMING' : 'CLICK · TAKE PHOTO   ·   RIGHT-CLICK · ZOOM') : k === 'phone' ? 'RIGHT-CLICK OR ENTER · USE PHONE' : 'SCROLL · SWITCH ITEMS';
+}
+// ---------- camera ----------
+function toolsUpdate(dt) {
+  const k = toolKey(), base = S.fov;
+  const want = k === 'camera' && Tool.zoomOn ? base / Tool.zoom : base;
+  const cur = camera.fov, next = cur + (want - cur) * Math.min(1, dt * 10);
+  if (Math.abs(next - cur) > .01) { camera.fov = next; camera.updateProjectionMatrix(); }
+  $('viewfinder').classList.toggle('hidden', k !== 'camera');
+  $('zoomLbl').textContent = k === 'camera' ? `${(base / camera.fov).toFixed(1)}×` : '';
+  $('phone').classList.toggle('hidden', k !== 'phone');
+  $('phone').classList.toggle('up', Tool.phoneOpen);
+  const P = me(); if (P) P.item = Tool.sel;
+}
+function takePhoto() { Tool.photoReq = true; }
+// called right after the frame is drawn, so the picture has everything in it
+function toolsAfterRender() {
+  if (!Tool.photoReq) return; Tool.photoReq = false;
+  try {
+    const src = renderer.domElement, w = 640, h = Math.round(640 * src.height / src.width), c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.drawImage(src, 0, 0, w, h);
+    g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, h - 26, w, 26); g.fillStyle = '#ffd34d'; g.font = 'bold 14px Courier New';
+    g.fillText(`RED-EYE 1 · ${G.mode === 'hangout' ? 'SLC SPOTTING DECK · ' + hgClockText() : fmtClock(G.clock)}`, 10, h - 9);
+    const list = photos(); list.unshift({ at: Date.now(), img: c.toDataURL('image/jpeg', .8) }); savePhotos(list.slice(0, 24));
+    const f = $('shutter'); f.style.transition = 'none'; f.style.opacity = .9; requestAnimationFrame(() => { f.style.transition = 'opacity .5s'; f.style.opacity = 0; });
+    noiseBurst(.08, .25, 3000); tone(1800, .03, 'square', .06, null, .05);
+    say('📷 Photo saved. See it on your phone in PHOTOS.', 3);
+    emit('photo');
+  } catch (e) { say('Couldn\'t take a photo right now.', 3); }
+}
+// ---------- phone ----------
+function openPhone() {
+  if (Tool.phoneOpen) return; Tool.phoneOpen = true; UI.phoneMode = true; document.exitPointerLock?.();
+  if (Tool.app === 'chat') { Tool.unread = 0; drawHotbar(); }
+  renderPhone(); setTimeout(() => { const i = $('chatIn'); if (i && Tool.app === 'chat') i.focus(); }, 50);
+}
+function closePhone(silent) {
+  if (!Tool.phoneOpen) return; Tool.phoneOpen = false; Tool.viewing = -1;
+  const i = $('chatIn'); if (i) i.blur();
+  if (!silent && G.active) { lockMouse(); }
+  setTimeout(() => { UI.phoneMode = false; }, 300);
+  renderPhone();
+}
+function renderPhone() {
+  const el = $('phoneBody'); if (!el) return;
+  const now = new Date(); $('phoneTime').textContent = `${now.getHours() % 12 || 12}:${String(now.getMinutes()).padStart(2, '0')}`;
+  for (const b of document.querySelectorAll('#phoneTabs [data-app]')) b.classList.toggle('on', b.dataset.app === Tool.app);
+  if (Tool.app === 'chat') {
+    const online = !!Net.role;
+    el.innerHTML = `<div class="ptitle">CHAT${online ? ` · ${Object.keys(G.players).length || Net.players.length} here` : ''}</div>
+      <div class="chatlog" id="chatLog">${online ? (Tool.chat.length ? Tool.chat.map(m => `<div class="cm${m.id === myId ? ' me' : ''}"><b>${esc(m.name)}</b>${esc(m.text)}</div>`).join('') : '<p class="pmuted">No messages yet. Say hi!</p>') : '<p class="pmuted">Chat works when you play with friends. Host or join a game from PLAY WITH FRIENDS.</p>'}</div>
+      ${online ? `<div class="chatrow"><input id="chatIn" maxlength="120" placeholder="Message…" autocomplete="off"><button id="chatSend">➤</button></div>` : ''}`;
+    const log = $('chatLog'); if (log) log.scrollTop = log.scrollHeight;
+  } else if (Tool.app === 'photos') {
+    const list = photos();
+    if (Tool.viewing >= 0 && list[Tool.viewing]) {
+      const p = list[Tool.viewing];
+      el.innerHTML = `<div class="ptitle">PHOTO ${Tool.viewing + 1} OF ${list.length}</div><img class="pbig" src="${p.img}" alt="">
+        <div class="prow"><button data-ph="back">‹ BACK</button><a class="pbtn" download="red-eye-photo-${p.at}.jpg" href="${p.img}">SAVE</a><button data-ph="del">DELETE</button></div>`;
+    } else el.innerHTML = `<div class="ptitle">PHOTOS · ${list.length}</div>${list.length ? `<div class="pgrid">${list.map((p, i) => `<img src="${p.img}" data-view="${i}" alt="">`).join('')}</div>` : '<p class="pmuted">No photos yet. Switch to the CAMERA and click to take one.</p>'}`;
+  } else if (Tool.app === 'flights') {
+    if (G.mode !== 'hangout' || !HG.gates.length) { el.innerHTML = '<div class="ptitle">FLIGHTS</div><p class="pmuted">All flights are cancelled tonight. Something is wrong at this airport…</p>'; return; }
+    el.innerHTML = '<div class="ptitle">SLC DEPARTURES</div>' + HG.gates.map(g => { const f = g.flight, st = g.pose && g.pose.seg && g.pose.seg.status; return `<div class="fl"><b>${esc(f.flight)}</b><span>${esc(f.to)}</span><small>A${g.gi + 1} · ${esc(HG_TYPES[f.type].label)}</small><i>${esc(st && st !== 'DEPARTED' ? st : 'SCHEDULED')}</i></div>`; }).join('');
+  }
+}
+// a few words kids shouldn't see in chat
+const CHAT_BAD = ['damn', 'hell', 'crap', 'stupid', 'idiot', 'shut up', 'hate you', 'kill yourself', 'sucks'];
+function cleanChat(t) { t = String(t || '').replace(/[\u0000-\u001f]/g, '').slice(0, 120).trim(); for (const w of CHAT_BAD) t = t.replace(new RegExp(w.replace(/ /g, '\\s*'), 'gi'), m => '*'.repeat(m.length)); return t; }
+function sendChat() {
+  const i = $('chatIn'); if (!i) return; const text = cleanChat(i.value); if (!text) return; i.value = '';
+  if (Net.role === 'host') { const m = { id: myId, name: Net.myName || 'Host', text }; addChat(m); Net.sendAll({ t: 'chat', ...m }); }
+  else if (Net.role === 'guest') Net.send({ t: 'chat', text });
+}
+function addChat(m) {
+  Tool.chat.push({ id: String(m.id), name: String(m.name || 'Friend').slice(0, 24), text: cleanChat(m.text) }); if (Tool.chat.length > 60) Tool.chat.shift();
+  if (!(Tool.phoneOpen && Tool.app === 'chat')) { Tool.unread++; drawHotbar(); }
+  if (m.id !== myId) tone(1250, .08, 'sine', .12);
+  const feed = $('chatFeed'), d = document.createElement('div'); d.innerHTML = `<b>${esc(m.name)}</b> ${esc(cleanChat(m.text))}`; feed.appendChild(d);
+  while (feed.children.length > 4) feed.firstChild.remove(); setTimeout(() => d.classList.add('gone'), 7000); setTimeout(() => d.remove(), 8000);
+  if (Tool.phoneOpen && Tool.app === 'chat') { const keep = $('chatIn') && $('chatIn').value; renderPhone(); const i = $('chatIn'); if (i) { i.value = keep || ''; i.focus(); } }
+}
+function resetTools() { Tool.sel = 0; Tool.zoomOn = false; Tool.chat = []; Tool.unread = 0; if (Tool.phoneOpen) closePhone(true); $('chatFeed').innerHTML = ''; drawHotbar(); }
+
+// ---------- input ----------
+addEventListener('wheel', e => {
+  if (!G.active || document.pointerLockElement !== renderer.domElement) return;
+  const d = Math.sign(e.deltaY); if (!d) return;
+  if (toolKey() === 'camera' && Tool.zoomOn) { Tool.zoom = clamp(Tool.zoom * (d < 0 ? 1.25 : .8), 1.5, 12); return; }
+  selectTool(Tool.sel + d);
+}, { passive: true });
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+renderer.domElement.addEventListener('mousedown', e => {
+  if (!G.active || document.pointerLockElement !== renderer.domElement) return;
+  const k = toolKey();
+  if (e.button === 2) { if (k === 'camera') { Tool.zoomOn = !Tool.zoomOn; tone(Tool.zoomOn ? 700 : 500, .06, 'sine', .08); drawHotbar(); } else if (k === 'phone') openPhone(); }
+  if (e.button === 0 && k === 'camera') takePhoto();
+});
+addEventListener('keydown', e => {
+  if (!G.active) return;
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+    if (e.target.id === 'chatIn') { if (e.code === 'Enter') { e.preventDefault(); sendChat(); } else if (e.code === 'Escape') { e.preventDefault(); closePhone(); } }
+    return;
+  }
+  if (Tool.phoneOpen && e.code === 'Escape') { closePhone(); return; }
+  if (!document.pointerLockElement) return;
+  if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3') selectTool(+e.code.slice(5) - 1);
+  if ((e.code === 'Enter' || e.code === 'KeyT') && Net.role) { if (toolKey() !== 'phone') selectTool(2); Tool.app = 'chat'; openPhone(); e.preventDefault(); }
+});
+document.addEventListener('click', e => {
+  const tab = e.target.closest('#phoneTabs [data-app]'); if (tab) { Tool.app = tab.dataset.app; Tool.viewing = -1; if (Tool.app === 'chat') { Tool.unread = 0; drawHotbar(); } renderPhone(); click(); const i = $('chatIn'); if (i) i.focus(); return; }
+  if (e.target.closest('#chatSend')) { sendChat(); const i = $('chatIn'); if (i) i.focus(); return; }
+  const v = e.target.closest('[data-view]'); if (v) { Tool.viewing = +v.dataset.view; renderPhone(); return; }
+  const ph = e.target.closest('[data-ph]');
+  if (ph) { if (ph.dataset.ph === 'back') Tool.viewing = -1; else if (ph.dataset.ph === 'del') { const l = photos(); l.splice(Tool.viewing, 1); savePhotos(l); Tool.viewing = -1; } renderPhone(); return; }
+  if (e.target.closest('#phoneClose')) { closePhone(); return; }
+});
 
 </script>
 <script id="ui">
@@ -2304,7 +2544,7 @@ function showEnd(st) {
 
 // ---------- starting and stopping a night ----------
 function startRun(seed, roster, id, daily, mode) {
-  hgExit(); initAudio(); stopMusic(); myId = id;
+  hgExit(); initAudio(); stopMusic(); myId = id; resetTools();
   local.stamina = 100; local.battery = 100; local.exhausted = false; local.spectate = 0; cine = null; runMiles = 0; runLog = {}; G.ended = false; G.loseT = 0; G.waitDown = 0;
   if (mode === 'hangout') {
     for (const m of [...monsters]) removeMonster(m);
@@ -2338,16 +2578,16 @@ function backdrop() {
 
 // ---------- mouse + keyboard ----------
 function lockMouse() { const c = renderer.domElement; try { const p = c.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
-renderer.domElement.addEventListener('click', () => { if (G.active && screenEl.classList.contains('hidden')) { lockMouse(); const P = me(); if (P && (P.out || P.boarded)) local.spectate = (local.spectate || 0) + 1; } });
+renderer.domElement.addEventListener('click', () => { if (Tool.phoneOpen) { closePhone(); return; } if (G.active && screenEl.classList.contains('hidden')) { lockMouse(); const P = me(); if (P && (P.out || P.boarded)) local.spectate = (local.spectate || 0) + 1; } });
 document.addEventListener('pointerlockchange', () => {
-  if (document.pointerLockElement || !G.active || G.ended || !screenEl.classList.contains('hidden')) return;
+  if (document.pointerLockElement || !G.active || G.ended || !screenEl.classList.contains('hidden') || UI.phoneMode) return;
   UI.paused = G.solo;   // solo nights pause; online nights keep going
   if (G.mode === 'hangout') { showScreen(`<h2>PAUSED</h2><p>${G.solo ? 'The planes will wait for you.' : 'The airport keeps going while you\'re here!'}</p>`, [['resume', 'RESUME', 1], ['settings', 'SETTINGS'], ...(Net.role === 'host' ? [['lobby', 'BACK TO LOBBY']] : []), [Net.role ? 'leave' : 'menu', Net.role ? 'LEAVE GAME' : 'QUIT TO MENU']]); return; }
   showScreen(`<h2>PAUSED</h2><p>${G.solo ? 'The planes are waiting.' : 'The night keeps going while you\'re here!'}</p>`, [['resume', 'RESUME', 1], ['settings', 'SETTINGS'], [Net.role ? 'leave' : 'menu', Net.role ? 'LEAVE GAME' : 'QUIT TO MENU']]);
 });
 addEventListener('mousemove', e => {
   if (document.pointerLockElement !== renderer.domElement) return;
-  const k = .0022 * S.sens / 100; look.yaw = wrap(look.yaw - e.movementX * k); look.pitch = clamp(look.pitch - e.movementY * k * (S.invert ? -1 : 1), -1.45, 1.45);
+  const k = .0022 * S.sens / 100 * (camera.fov / S.fov); look.yaw = wrap(look.yaw - e.movementX * k); look.pitch = clamp(look.pitch - e.movementY * k * (S.invert ? -1 : 1), -1.45, 1.45);
 });
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
@@ -2430,6 +2670,7 @@ let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (G.active) toolsUpdate(dt);
   if (G.active && G.mode === 'hangout') { hangFrame(dt, UI.paused && G.solo); if (!(UI.paused && G.solo)) autoGraphics(dt); }
   else if (G.active) {
     const frozen = UI.paused && G.solo;
@@ -2447,7 +2688,7 @@ function frame(now) {
     for (const m of monsters) { m.g.position.set(m.x, 0, m.z); m.g.rotation.y = m.yaw; }
     updateVoices(); if (AC) musicTick();
   }
-  renderer.render(scene, camera);
+  renderer.render(scene, camera); toolsAfterRender();
 }
 applySettings(); updateMenuMiles(); updateDailySub(); backdrop(); requestAnimationFrame(frame);
 
