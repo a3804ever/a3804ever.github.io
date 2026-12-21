@@ -161,7 +161,7 @@
       <button class="mbtn" data-go="solo"><b>PLAY SOLO</b><small>Escape the airport on your own</small></button>
       <button class="mbtn" data-go="friends"><b>PLAY WITH FRIENDS</b><small>Online co-op · up to 4 players</small></button>
       <button class="mbtn" data-go="daily"><b>DAILY CHALLENGE</b><small id="dailySub">The same night for everyone</small></button>
-      <button class="mbtn" data-go="hangout"><b>HANG OUT · SLC <span class="new">NEW</span></b><small>No monsters. Just a busy airport</small></button>
+      <button class="mbtn" data-go="hangout"><b>HANG OUT · SLC <span class="new">NEW</span></b><small>Plane spotting deck · no monsters</small></button>
       <div class="mlinks">
         <button data-go="shop">SHOP</button><button data-go="how">HOW TO PLAY</button><button data-go="mods">MODS</button><button data-go="settings">SETTINGS</button><button data-go="bug">REPORT A BUG</button><button data-go="quit" id="quitBtn">QUIT</button>
       </div>
@@ -1236,7 +1236,7 @@ function updateCamera(dt) {
   }
   $('spec').textContent = '';
   const bob = S.bob && P.moving ? Math.sin(local.bob) * (P.run ? .06 : .035) : 0;
-  const h = P.down ? .35 : P.crouch ? 1.05 : 1.62;
+  const h = (P.down ? .35 : P.crouch ? 1.05 : 1.62) + (G.mode === 'hangout' ? HG_DECK_Y : 0);
   camera.position.set(P.x, lerp(camera.position.y, h, Math.min(1, dt * 10)) + bob, P.z);
   camera.rotation.set(look.pitch, look.yaw, P.down ? .5 : 0);
   torch.intensity = P.light && !P.down ? 2.6 : 0;
@@ -1456,7 +1456,7 @@ const HG = {
 };
 const HG_GATES = [-84, -42, 0, 42, 84];   // gate x positions (A1..A5)
 const HG_NOSE_Z = 8, HG_TW = 64, HG_RW1 = 250, HG_RW2 = 300;   // nose stop line, taxiway, departure runway, arrival runway
-const HG_SPAWN = { x: 0, z: -24 };
+const HG_SPAWN = { x: 0, z: -6 }, HG_DECK_Y = 14;
 // plane sizes for the hangout (made-up airliners, a bit smaller than real life)
 const HG_TYPES = {
   narrow: { r: 1.5, len: 19, span: 21, chord: 3.2, engines: 2, sweep: .45, tall: 1, gear: 1.1, label: 'Narrow-body jet' },
@@ -1528,85 +1528,47 @@ function hgBuild() {
   for (const z of [HG_RW1, HG_RW2]) for (let x = -720; x <= 720; x += 40) for (const e of [-1, 1]) box3(x, 0, z + e * 13.5, .3, .4, .3, lightMat);
   box3(200, 0, -40, 8, 34, 8, mat(0xcfc9be)); box3(200, 34, -40, 12, 5, 12, new THREE.MeshStandardMaterial({ color: 0x2a4256, roughness: .1, metalness: .6 })); box3(200, 39, -40, 13, .8, 13, mat(0x9a9a9a));
 
-  // ---------- the terminal ----------
-  const floorTex = canvasTex(512, 512, (c, w) => {
-    c.fillStyle = '#c9c4ba'; c.fillRect(0, 0, w, w);
-    for (let i = 0; i < 9000; i++) { const v = Math.random(); c.fillStyle = v < .3 ? '#a7a29a' : v < .45 ? '#6b6862' : v < .6 ? '#efece6' : '#c2bdb3'; c.fillRect(Math.random() * w, Math.random() * w, 2, 2); }
-    c.strokeStyle = 'rgba(80,76,70,.35)'; c.lineWidth = 2; c.strokeRect(1, 1, w - 2, w - 2);
-  });
-  floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(52, 17);
-  plane(0, .03, -32, 212, 68, new THREE.MeshStandardMaterial({ map: floorTex, roughness: .35, metalness: .05 }));
-  const wallM = mat(0xece9e2), ceilM = mat(0xf3f1ec), mull = mat(0x3c424b, { metalness: .5, roughness: .4 }), wood = mat(0xb98a5a, { roughness: .7 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0xa9cde2, transparent: true, opacity: .16, roughness: .05, metalness: .4, depthWrite: false, side: THREE.DoubleSide });
-  const glassWall = (x0, x1, z, h, alongZ = false) => {   // a big window with frames every 3 m
-    const len = Math.abs(x1 - x0), mid = (x0 + x1) / 2;
-    const g = new THREE.Mesh(new THREE.PlaneGeometry(len, h), glass); g.position.set(alongZ ? z : mid, h / 2, alongZ ? mid : z); if (alongZ) g.rotation.y = Math.PI / 2; W.add(g);
-    const parts = []; for (let i = 0; i <= Math.round(len / 3); i++) { const p = Math.min(x0, x1) + i * len / Math.round(len / 3); parts.push([new THREE.BoxGeometry(.14, h, .2), alongZ ? mtx(z, h / 2, p, 0, Math.PI / 2) : mtx(p, h / 2, z)]); }
-    for (const y of [.1, 2.6, h - .1]) parts.push([new THREE.BoxGeometry(len, .12, .18), alongZ ? mtx(z, y, mid, 0, Math.PI / 2) : mtx(mid, y, z)]);
-    W.add(new THREE.Mesh(mergeGeos(parts), mull));
-    if (alongZ) wallC(z, mid, .5, len); else wallC(mid, z, len, .5);
-  };
-  // concourse A: x -104..104, z -14..0, ceiling 7 m. Big windows to the south (the apron)
-  glassWall(-104, 104, 0, 7);
-  glassWall(-14, 0, -104, 7, true); glassWall(-14, 0, 104, 7, true);
-  for (const [x0, x1] of [[-104, -26], [26, 104]]) { box3((x0 + x1) / 2, 0, -14.2, x1 - x0, 7, .4, wallM, true); box3((x0 + x1) / 2, 7, -7, x1 - x0, .3, 14.4, ceilM); }
-  for (let x = -100; x <= 100; x += 4) { if (Math.abs(x) < 27) continue; box3(x, 6.85, -7, .5, .08, 12, new THREE.MeshBasicMaterial({ color: 0xfffbf0 })); }   // light strips
-  // the central hall ("the canyon"): x -26..26, z -62..-14, 18 m tall, red-rock fins on both walls
-  for (const sx of [-1, 1]) { box3(sx * 26.2, 0, -38, .4, 18, 48, wallM, true); }
-  glassWall(-26, 26, -62, 18);
-  box3(0, 7, -14.1, 52, 11, .3, glass);   // clerestory glass over the concourse roof
-  box3(0, 18, -38, 52.6, .4, 48.4, ceilM);
-  const ribbons = []; for (let i = 0; i < 18; i++) { const x = -24 + i * 2.82; for (let k = 0; k < 24; k++) { const z = -61 + k * 2, y = 16.4 + Math.sin(z * .16 + i * .5) * .9 + Math.sin(i * .7) * .4; ribbons.push([new THREE.BoxGeometry(.5, .25, 2.05), mtx(x, y, z, Math.cos(z * .16 + i * .5) * .14, 0, 0)]); } }
-  W.add(new THREE.Mesh(mergeGeos(ribbons), wood));   // wavy wood ceiling
-  const rocks = [0xa8462a, 0xbf5d34, 0xd27b45, 0xe09a5e, 0x96391f].map(c => [c, []]);
-  for (const sx of [-1, 1]) for (let i = 0; i < 58; i++) {
-    const z = -60.5 + i * .8;
-    for (const [y0, y1, k] of [[0, 4.2, 1], [4.2, 9.5, .75], [9.5, 15.5, .55]]) {
-      const d = (1.1 + .8 * Math.sin(z * .33 + y0) + .5 * Math.sin(z * .11 + sx)) * k + .3, ci = Math.abs(Math.floor(z * .7 + y0 * .5 + sx * 3)) % rocks.length;
-      rocks[ci][1].push([new THREE.BoxGeometry(d, y1 - y0, .5), mtx(sx * (26 - d / 2), (y0 + y1) / 2, z)]);
-    }
-  }
-  for (const [c, parts] of rocks) W.add(new THREE.Mesh(mergeGeos(parts), mat(c, { roughness: .9 })));
-  for (const sx of [-1, 1]) wallC(sx * 24.4, -38, 3.4, 48);
-  // the flock: paper-white birds flying across the hall
-  const birds = []; for (let i = 0; i < 60; i++) { const a = i * 2.4, r = 3 + (i % 7) * 1.6; birds.push([new THREE.ConeGeometry(.35, 1.1, 3), mtx(Math.cos(a) * r * 1.6, 11 + Math.sin(i * 1.7) * 2.2, -40 + Math.sin(a) * r * 1.3, Math.PI / 2, a, .3)]); }
-  W.add(new THREE.Mesh(mergeGeos(birds), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .4, emissive: 0x333333 })));
-  // info desk, benches, trees in big planters
-  const desk = box3(0, 0, -44, 9, 1.1, 2.4, wood, true); box3(0, 1.1, -44, 9.2, .08, 2.6, mat(0xf0ede6));
-  box3(0, 2.5, -44, 3.2, .9, .2, sign('INFORMATION', 3.2, .9, '#ffffff', '#1f4e9c', 'bold 64px Arial'));
-  const benchM = mat(0x8a6544);
-  for (const [x, z] of [[-14, -30], [14, -30], [-14, -50], [14, -50], [-8, -56], [8, -56]]) { box3(x, 0, z, 5, .45, 1.2, benchM, true); }
-  const leaf = mat(0x3f7a3a, { roughness: .9 }), pot = mat(0x5b5f66);
-  for (const [x, z] of [[-18, -22], [18, -22], [-18, -58], [18, -58], [-8, -36], [8, -36]]) {
-    box3(x, 0, z, 2.2, .9, 2.2, pot, true); box3(x, .9, z, .3, 2.6, .3, mat(0x6b4a2f));
-    const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6, 0), leaf); crown.position.set(x, 4.4, z); crown.scale.y = 1.25; W.add(crown);
-  }
-  // big departure board hanging in the hall
+  // ---------- concourse A (from outside) with the plane-spotting deck on its roof ----------
+  const D = HG_DECK_Y, wallM = mat(0xd8d4cb), mull = mat(0x3c424b, { metalness: .5, roughness: .4 }), frameM = mat(0x8d939c, { metalness: .6, roughness: .4 });
+  const glassB = new THREE.MeshStandardMaterial({ color: 0x2c4558, roughness: .15, metalness: .7 });
+  box3(0, 0, -9, 212, D, 18, wallM);
+  box3(0, 2.2, .05, 208, 7.5, .3, glassB);
+  const mul = []; for (let x = -104; x <= 104; x += 4) mul.push([new THREE.BoxGeometry(.25, 7.5, .2), mtx(x, 5.95, .25)]); W.add(new THREE.Mesh(mergeGeos(mul), mull));
+  box3(0, D - .6, .3, 212, .6, .6, mat(0xb9b6ae));
+  // the deck: wood planks, glass railings, binoculars, benches, shade, a windsock and a departures board
+  const deckTex = canvasTex(256, 256, (c, w) => { for (let i = 0; i < 16; i++) { const v = 120 + Math.random() * 30 | 0; c.fillStyle = `rgb(${v + 30},${v},${v - 40})`; c.fillRect(0, i * 16, w, 15); c.fillStyle = 'rgba(40,25,10,.5)'; c.fillRect(0, i * 16 + 15, w, 1); c.fillRect(Math.random() * w, i * 16, 1, 15); } });
+  deckTex.wrapS = deckTex.wrapT = THREE.RepeatWrapping; deckTex.repeat.set(30, 5);
+  box3(0, D - .25, -7.25, 122, .3, 17.5, new THREE.MeshStandardMaterial({ map: deckTex, roughness: .85 }));
+  for (const x of [-56, -28, 0, 28, 56]) box3(x, 0, 1.2, .5, D - .25, .5, frameM);   // supports under the overhang
+  const railGlass = new THREE.MeshStandardMaterial({ color: 0xbfe0ef, transparent: true, opacity: .22, roughness: .05, metalness: .3, depthWrite: false, side: THREE.DoubleSide });
+  const rail = (x, z, w, d) => { box3(x, D, z, w, 1.1, d, railGlass); box3(x, D + 1.1, z, w + .1, .08, d + .1, frameM); wallC(x, z, Math.max(w, .4), Math.max(d, .4)); };
+  rail(0, 1.45, 122, .08); rail(-61, -7.25, .08, 17.5); rail(61, -7.25, .08, 17.5); rail(-34, -16, 54, .08); rail(34, -16, 54, .08);
+  // stairs + elevator house with the deck sign
+  box3(0, D, -13.6, 14, 4.2, 4.6, wallM, true); box3(0, D, -11.28, 3, 2.6, .05, mat(0x30353c));
+  const deckSign = new THREE.Mesh(new THREE.PlaneGeometry(13, 1.3), new THREE.MeshBasicMaterial({ map: canvasTex(1024, 104, (c, w, h) => { c.fillStyle = '#1f4e9c'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = 'bold 60px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('SLC PLANE SPOTTING DECK', w / 2, h / 2 + 3); }) }));
+  deckSign.position.set(0, D + 3.4, -11.27); W.add(deckSign);
+  // departures board on the deck
   const bigBoard = canvasTex(1024, 512, () => {}); HG.hall = { tex: bigBoard };
-  for (const ry of [0, Math.PI]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(12, 6), new THREE.MeshBasicMaterial({ map: bigBoard })); b.position.set(0, 9.6, ry ? -34.16 : -33.94); b.rotation.y = ry; W.add(b); }
-  box3(0, 6.4, -34.05, 12.4, 6.4, .15, mat(0x1a1d22));
-  for (const sx of [-1, 1]) box3(sx * 5, 12.6, -34, .06, 5.4, .06, mull);
-  // gates: seats facing the windows, a desk with a screen, a hanging gate sign and a jet bridge outside
-  const seatM = mat(0x355a86, { roughness: .6 }), frameM = mat(0x8d939c, { metalness: .6, roughness: .4 });
-  const seats = [], frames = [];
+  const bb = new THREE.Mesh(new THREE.PlaneGeometry(7, 3.5), new THREE.MeshBasicMaterial({ map: bigBoard })); bb.position.set(-20, D + 2.6, -15.4); W.add(bb);
+  box3(-20, D + .8, -15.55, 7.3, 3.8, .2, mat(0x1a1d22)); box3(-22.5, D, -15.55, .2, .9, .2, frameM); box3(-17.5, D, -15.55, .2, .9, .2, frameM);
+  // coin binoculars along the railing
+  const binoM = mat(0x2f6fb5, { metalness: .4, roughness: .4 });
+  for (const x of [-50, -30, -10, 10, 30, 50]) { box3(x, D, .7, .16, 1.15, .16, frameM, true); const head = new THREE.Mesh(new THREE.BoxGeometry(.5, .32, .55), binoM); head.position.set(x, D + 1.35, .7); W.add(head); for (const sx of [-.12, .12]) { const e = new THREE.Mesh(new THREE.CylinderGeometry(.08, .1, .3, 10), mat(0x15171a)); e.rotation.x = Math.PI / 2; e.position.set(x + sx, D + 1.38, .98); W.add(e); } }
+  // benches facing the runways, and two shade canopies
+  const benchM = mat(0x8a6544);
+  for (const x of [-44, -36, -4, 4, 36, 44]) { box3(x, D + .42, -5, 3.2, .08, .7, benchM); box3(x, D + .5, -5.35, 3.2, .45, .08, benchM); for (const sx of [-1.4, 1.4]) box3(x + sx, D, -5, .1, .42, .6, frameM); wallC(x, -5, 3.2, .8); }
+  for (const cx of [-40, 40]) { for (const [px, pz] of [[-6, -1], [6, -1], [-6, -9], [6, -9]]) box3(cx + px, D, pz, .2, 3.4, .2, frameM, true); const roofC = new THREE.Mesh(new THREE.BoxGeometry(13, .12, 9.4), mat(0xf2efe6)); roofC.position.set(cx, D + 3.45, -5); roofC.rotation.x = -.06; W.add(roofC); }
+  // planters and trash cans
+  for (const x of [-55, -20, 20, 55]) { box3(x, D, -12, 2, .7, 2, mat(0x5b5f66), true); const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(.9, 0), mat(0x4a7a3a)); bush.position.set(x, D + 1.3, -12); W.add(bush); }
+  for (const x of [-25, 25]) box3(x, D, -9, .6, .95, .6, mat(0x3a3f47), true);
+  // windsock on the corner
+  box3(58, D, -14, .12, 5, .12, frameM, true);
+  const sock = new THREE.Mesh(new THREE.ConeGeometry(.45, 2.6, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0xff6a10, side: THREE.DoubleSide, roughness: .7 })); sock.rotation.z = Math.PI / 2 + .25; sock.position.set(56.8, D + 4.7, -14); W.add(sock);
+  // gate numbers on the building, and the jet bridges out to the planes
   HG_GATES.forEach((gx, gi) => {
-    for (const rz of [-2.6, -4.3]) {
-      for (const side of [-1, 1]) {
-        const x0 = gx + side * 3.2, n = 12;
-        for (let i = 0; i < n; i++) { const x = x0 + side * i * .62; seats.push([new THREE.BoxGeometry(.56, .1, .5), mtx(x, .46, rz)]); seats.push([new THREE.BoxGeometry(.56, .5, .08), mtx(x, .76, rz - .26, -.12)]); }
-        const cx = x0 + side * (n - 1) * .31; frames.push([new THREE.BoxGeometry(n * .62, .08, .12), mtx(cx, .38, rz)]);
-        for (const k of [-.45, .45]) frames.push([new THREE.BoxGeometry(.08, .38, .4), mtx(cx + k * n * .62, .19, rz)]);
-        wallC(cx, rz - .05, n * .62, .7);
-      }
-    }
-    // gate desk + screen
-    box3(gx, 0, -1.4, 2.6, 1.1, .8, mat(0x2b3340), true);
-    const scr = canvasTex(512, 256, () => {}); const sm = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.2), new THREE.MeshBasicMaterial({ map: scr, side: THREE.DoubleSide })); sm.position.set(gx, 2.2, -1.75); sm.rotation.y = Math.PI; W.add(sm);
-    box3(gx, 1.1, -1.4, .1, .6, .1, frameM);
-    // hanging gate sign
-    const gs = new THREE.Mesh(new THREE.PlaneGeometry(3, 1.1), sign('A' + (gi + 1), 3, 1.1, '#ffd34d', '#1d2533', 'bold 150px Arial')); gs.position.set(gx, 5.4, -1); gs.rotation.y = Math.PI; W.add(gs);
-    box3(gx, 5.95, -1, .05, 1.05, .05, frameM);
-    // jet bridge: a rotunda by the building and a tunnel out toward the plane's door
+    const gs = new THREE.Mesh(new THREE.PlaneGeometry(3, 1.4), new THREE.MeshBasicMaterial({ map: canvasTex(256, 120, (c, w, h) => { c.fillStyle = '#1d2533'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffd34d'; c.font = 'bold 90px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('A' + (gi + 1), w / 2, h / 2 + 4); }) }));
+    gs.position.set(gx, 11, .5); W.add(gs);
+    const scr = canvasTex(512, 256, () => {});
     const bridgeM = mat(0x9ba3ad, { metalness: .4, roughness: .5 }), winM = new THREE.MeshBasicMaterial({ color: 0x1e2c3a });
     const rx = gx - 8.5; box3(rx, 0, 4.2, .6, 3.2, .6, frameM); box3(rx, 3.2, 4.2, 2.6, 2.8, 2.6, bridgeM); box3(rx, 3.6, 1.6, 2.4, 2.4, 2.6, bridgeM);
     const tun = new THREE.Group(); tun.rotation.order = 'YXZ'; tun.position.set(rx, 3.4, 4.2); W.add(tun);
@@ -1619,33 +1581,7 @@ function hgBuild() {
     const wheels = []; for (const sx of [-.6, .6]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.4, .4, .4, 12), mat(0x151517)); w.rotation.z = Math.PI / 2; leg.add(w); wheels.push(w); }
     HG.gates.push({ gi, x: gx, screen: scr, scrKey: '', plane: null, planeKey: '', tug: null, gse: null, bridge: { tun, body, wins, cab, leg, post, wheels, len: 6, yaw: .7, pitch: 0 } });
   });
-  W.add(new THREE.Mesh(mergeGeos(seats), seatM)); W.add(new THREE.Mesh(mergeGeos(frames), frameM));
-  // carpet in each holdroom
-  for (const gx of HG_GATES) plane(gx, .04, -3.3, 26, 5.4, mat(0x2d3b57, { roughness: 1 }));
-  // moving walkways (they really carry you): two lanes each side of the hall
-  const beltTex = canvasTex(64, 16, (c, w, h) => { c.fillStyle = '#26282c'; c.fillRect(0, 0, w, h); c.fillStyle = '#3a3d42'; for (let x = 0; x < w; x += 4) c.fillRect(x, 0, 2, h); });
-  beltTex.wrapS = THREE.RepeatWrapping; beltTex.repeat.set(30, 1);
-  const railM = mat(0xb9c0c8, { metalness: .7, roughness: .3 }), railGlass = new THREE.MeshStandardMaterial({ color: 0xcfe4ef, transparent: true, opacity: .25, depthWrite: false });
-  for (const [x0, x1] of [[-96, -32], [32, 96]]) for (const [z, dir] of [[-6.9, 1], [-8.5, -1]]) {
-    const len = x1 - x0, cx = (x0 + x1) / 2, tex = beltTex.clone(); tex.needsUpdate = true; tex.repeat.set(len / 2, 1);
-    const belt = new THREE.Mesh(new THREE.BoxGeometry(len, .12, 1.1), [mat(0x26282c), mat(0x26282c), new THREE.MeshStandardMaterial({ map: tex, roughness: .6 }), mat(0x26282c), mat(0x26282c), mat(0x26282c)]); belt.position.set(cx, .06, z); W.add(belt);
-    for (const e of [-1, 1]) { box3(cx, 0, z + e * .7, len, .95, .1, railGlass); box3(cx, .95, z + e * .7, len, .1, .16, railM); wallC(cx, z + e * .7, len, .16); }
-    HG.belts.push({ x0, x1, z, dir, tex });
-  }
-  // shops and cafés along the north wall
-  const shopNames = [['COFFEE', '#6b3f22'], ['NEWS & BOOKS', '#1f3d6b'], ['BURGERS', '#b5402a'], ['CANDY', '#c2417f'], ['UTAH GIFTS', '#2d6b3c'], ['TECH', '#30343b'], ['PIZZA', '#c76a1a'], ['JUICE BAR', '#3c9a46'], ['SNACKS', '#7a5a1a'], ['SUNGLASSES', '#1b5f8f'], ['BAGELS', '#8a6a3a'], ['TOYS', '#6a3fb5']];
-  let si = 0;
-  for (const [x0, x1] of [[-102, -28], [28, 102]]) for (let x = x0 + 6.2; x < x1 - 4; x += 12.4) {
-    const [name, col] = shopNames[si++ % shopNames.length];
-    box3(x, 0, -13.6, 12, 4.2, .6, mat(new THREE.Color(col).lerp(new THREE.Color(0xffffff), .55).getHex()));
-    for (const sx of [-1, 1]) box3(x + sx * 6, 0, -12, .3, 4.6, 3.6, wallM, true);
-    box3(x, 4.2, -10.25, 12.3, .9, .3, sign(name, 12, .9, '#ffffff', col, 'bold 54px Arial'));
-    box3(x, 0, -11.2, 7, 1.05, .8, mat(0x4a4f57), true);
-    for (let k = 0; k < 5; k++) box3(x - 4 + k * 2, 1.2 + (k % 2) * .9, -13.2, 1.4, .5, .5, mat([0xd9a441, 0x5a8fd6, 0xd65a5a, 0x6abf69, 0xf0f0f0][k]));
-  }
-  // walls at the ends of the corridor behind the shops
-  for (const sx of [-1, 1]) wallC(sx * 104, -7, .6, 14.4);
-  hgSigns(W, box3);
+  for (const sx of [-1, 1]) wallC(sx * 62, -7, .6, 20);
   hgBuildPeople(W);
 }
 
@@ -1811,7 +1747,7 @@ function startHangout(seed, roster) {
   for (const p of roster) { const P = newPlayer(p.id, p.name, p.look); P.x = HG_SPAWN.x + (k % 2) * 2.4 - 1.2; P.z = HG_SPAWN.z - Math.floor(k / 2) * 2.2; P.light = false; k++; G.players[p.id] = P;
     if (p.id !== myId) { P.model = makeCrew(p.name, p.look); P.model.position.set(P.x, 0, P.z); scene.add(P.model); } }
   G.solo = roster.length === 1;
-  const P = me(); camera.position.set(P.x, 1.6, P.z); look.yaw = Math.PI; look.pitch = 0;
+  const P = me(); camera.position.set(P.x, 1.6 + HG_DECK_Y, P.z); look.yaw = Math.PI; look.pitch = -.08;
   hgUpdateTraffic(0); hgDrawBoards();
   emit('start', 'hangout', roster.length);
 }
@@ -1828,14 +1764,14 @@ function hangFrame(dt, frozen) {
   hgUpdateTraffic(frozen ? 0 : dt);
   HG.boardT -= dt; if (HG.boardT <= 0) { HG.boardT = 1; hgDrawBoards(); }
   $('act').classList.add('hidden');
-  for (const P of Object.values(G.players)) if (P.id !== myId) animateCrew(P, dt);
+  for (const P of Object.values(G.players)) if (P.id !== myId) { animateCrew(P, dt); if (P.model) P.model.position.y += HG_DECK_Y; }
   updatePings(dt); updateCamera(dt); hangHUD(dt);
   if (!frozen) emit('frame', dt, performance.now() / 1000);
 }
 function hangHUD(dt) {
   $('clock').textContent = 'SLC · ' + hgClockText();
   const next = HG.gates.map(g => ({ g, st: g.pose && g.pose.seg && g.pose.seg.status })).filter(x => x.st && x.st !== 'DEPARTED');
-  $('objs').innerHTML = '<div class="hot">✈ HANG OUT · SLC</div>' + next.slice(0, 5).map(x => `<div>A${x.g.gi + 1} · ${esc(x.g.flight.flight)} · ${esc(x.st)}</div>`).join('');
+  $('objs').innerHTML = '<div class="hot">✈ SLC SPOTTING DECK</div>' + next.slice(0, 5).map(x => `<div>A${x.g.gi + 1} · ${esc(x.g.flight.flight)} · ${esc(x.st)}</div>`).join('');
   $('team').innerHTML = Object.values(G.players).map(p => `<div>${esc(p.id === myId && p.name !== 'You' ? p.name + ' (you)' : p.name)}</div>`).join('');
   $('downed').classList.add('hidden'); $('danger').style.opacity = 0;
   objTick(dt);
@@ -1990,22 +1926,17 @@ function hgMakePax(r) {
   return g;
 }
 function hgBuildPeople(W) {
-  HG.people = []; const r = hgRng(777, 3);
-  const lanes = [[-100, -30, -5.4], [30, 100, -5.4], [-100, -30, -9.8], [30, 100, -9.8], [-26, 26, -1.3], [-100, 100, -10.4]];
-  for (let i = 0; i < 22; i++) {
-    const g = hgMakePax(r); W.add(g);
-    if (i < 15) { const [x0, x1, z] = lanes[i % lanes.length]; HG.people.push({ g, kind: 'walk', ax: x0, bx: x1, z: z + (r() - .5) * .5, along: 'x', sp: .9 + r() * .6, ph: r() * 500 }); }
-    else { const x = (r() - .5) * 36, z0 = -58, z1 = -17; HG.people.push({ g, kind: 'walk', ax: z0, bx: z1, z: x, along: 'z', sp: .8 + r() * .5, ph: r() * 500 }); }
+  HG.people = []; const r = hgRng(777, 3), D = HG_DECK_Y;
+  // strolling along the deck
+  for (let i = 0; i < 8; i++) { const g = hgMakePax(r); W.add(g); HG.people.push({ g, kind: 'walk', ax: -56, bx: 56, z: [-2.2, -7.5, -10][i % 3] + (r() - .5) * .6, y: D, along: 'x', sp: .7 + r() * .5, ph: r() * 500 }); }
+  // spotters at the railing (some with cameras)
+  for (let i = 0; i < 9; i++) {
+    const g = hgMakePax(r); W.add(g); g.position.set(-55 + i * 13 + r() * 4, D, .55); g.rotation.y = Math.PI + (r() - .5) * .5;
+    if (r() < .6) { const cam = new THREE.Mesh(new THREE.BoxGeometry(.18, .12, .1), new THREE.MeshStandardMaterial({ color: 0x111111 })); cam.position.set(0, 1.62, -.24); g.add(cam); }
+    HG.people.push({ g, kind: 'stand' });
   }
-  // people waiting at the gates, sitting and looking out the window
-  for (let i = 0; i < 18; i++) {
-    const g = hgMakePax(r); W.add(g); const gx = HG_GATES[i % HG_GATES.length], side = r() < .5 ? -1 : 1, seat = Math.floor(r() * 11);
-    const x = gx + side * (3.2 + seat * .62), z = r() < .5 ? -2.6 : -4.3;
-    g.position.set(x, -.38, z + .1); g.rotation.y = Math.PI; for (const l of g.userData.legs) l.rotation.x = 1.45; if (g.userData.bag) g.userData.bag.position.set(.45, .38, .3);
-    HG.people.push({ g, kind: 'sit' });
-  }
-  // a few standing at the windows watching the planes
-  for (let i = 0; i < 6; i++) { const g = hgMakePax(r); W.add(g); g.position.set(-95 + i * 37 + r() * 6, 0, -.8); g.rotation.y = Math.PI + (r() - .5) * .6; HG.people.push({ g, kind: 'stand' }); }
+  // resting on the benches
+  for (const [x, k] of [[-44, 0], [-36, 1], [4, 2], [36, 3], [44, 4]]) { const g = hgMakePax(r); W.add(g); g.position.set(x + (k % 2 ? .5 : -.6), D - .4, -4.95); g.rotation.y = Math.PI; for (const l of g.userData.legs) l.rotation.x = 1.45; HG.people.push({ g, kind: 'sit' }); }
 }
 function hgPeople(T) {
   if (!HG.people) return; const low = gfxLevel() === 'low';
@@ -2013,7 +1944,7 @@ function hgPeople(T) {
     p.g.visible = !low || i % 2 === 0;
     if (p.kind !== 'walk') return;
     const L = p.bx - p.ax, d = ((T * p.sp + p.ph) % (2 * L) + 2 * L) % (2 * L), fwd = d < L, s = fwd ? d : 2 * L - d, v = p.ax + s;
-    if (p.along === 'x') { p.g.position.set(v, 0, p.z); p.g.rotation.y = fwd ? -Math.PI / 2 : Math.PI / 2; } else { p.g.position.set(p.z, 0, v); p.g.rotation.y = fwd ? Math.PI : 0; }
+    if (p.along === 'x') { p.g.position.set(v, p.y || 0, p.z); p.g.rotation.y = fwd ? -Math.PI / 2 : Math.PI / 2; } else { p.g.position.set(p.z, 0, v); p.g.rotation.y = fwd ? Math.PI : 0; }
     const sw = Math.sin(T * p.sp * 6 + p.ph) * .45; p.g.userData.legs[0].rotation.x = sw; p.g.userData.legs[1].rotation.x = -sw;
   });
 }
@@ -2379,8 +2310,8 @@ function startRun(seed, roster, id, daily, mode) {
     for (const m of [...monsters]) removeMonster(m);
     startHangout(seed, roster); fpsProbe.t = 0; fpsProbe.n = 0; $('twistHud').textContent = '';
     menu.classList.add('hidden'); screenEl.classList.add('hidden'); hud.classList.remove('hidden');
-    say(roster.length > 1 ? 'Welcome to Salt Lake City! Explore with your friends and watch the planes.' : 'Welcome to Salt Lake City! Ride the moving walkways and watch the planes come and go.', 8);
-    showScreen('<h2>HANG OUT · SLC</h2><p>No monsters here. Just a busy airport on a sunny day.</p><p class="keys">WASD move · Mouse look · Shift run · C crouch · Q mark a spot · Esc pause</p>', [['resume', 'CLICK TO START', 1]]);
+    say(roster.length > 1 ? 'Welcome to the SLC plane spotting deck! Watch the planes with your friends.' : 'Welcome to the SLC plane spotting deck! Watch the planes land, park, push back and take off.', 8);
+    showScreen('<h2>HANG OUT · SLC</h2><p>You\'re up on the plane spotting deck. No monsters here, just a busy airport on a sunny day.</p><p class="keys">WASD move · Mouse look · Shift run · C crouch · Q mark a spot · Esc pause</p>', [['resume', 'CLICK TO START', 1]]);
     return;
   }
   G.mode = 'night';
