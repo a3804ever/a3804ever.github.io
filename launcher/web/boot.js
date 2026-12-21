@@ -3,6 +3,19 @@
 (() => {
   const installed = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches
     || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
+
+  // count this visit (no names or emails: a random visitor id this browser made up, where they came from, the kind of device)
+  function countVisit(page, server) {
+    try {
+      if (location.hostname !== 'a3804ever.github.io' || !server) return;
+      const k = 'imVisitor'; let vid = localStorage.getItem(k), first = false;
+      if (!/^[a-f0-9]{16}$/.test(vid || '')) { vid = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem(k, vid); first = true; }
+      const ua = navigator.userAgent, device = /CrOS/.test(ua) ? 'chromebook' : /iPhone/.test(ua) ? 'iphone' : /iPad/.test(ua) ? 'ipad' : /Android/.test(ua) ? 'android' : /Mac/.test(ua) ? 'mac' : /Win/.test(ua) ? 'windows' : /Linux/.test(ua) ? 'linux' : 'other';
+      let ref = ''; try { const h = new URL(document.referrer).hostname; if (h && h !== location.hostname) ref = h; } catch (e) {}
+      fetch(server, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ app: 'intermountain-launcher', action: 'hit', page, vid, ref, device, first }), keepalive: true }).catch(() => {});
+    } catch (e) {}
+  }
+  countVisit(installed ? 'app' : 'install', (window.IML_WEB || {}).server);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(e => console.warn('service worker', e));
 
   if (installed) {

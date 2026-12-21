@@ -744,5 +744,21 @@ footer{border-top:1px solid var(--line);padding-block:3rem 2rem;color:var(--mute
   draw(); let t; addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(draw,150)});
 })();
 </script>
+<script>
+// count this visit (no names or emails: a random visitor id this browser made up, where they came from, the kind of device)
+(function(){
+function countVisit(page, server) {
+    try {
+      if (location.hostname !== 'a3804ever.github.io' || !server) return;
+      const k = 'imVisitor'; let vid = localStorage.getItem(k), first = false;
+      if (!/^[a-f0-9]{16}$/.test(vid || '')) { vid = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem(k, vid); first = true; }
+      const ua = navigator.userAgent, device = /CrOS/.test(ua) ? 'chromebook' : /iPhone/.test(ua) ? 'iphone' : /iPad/.test(ua) ? 'ipad' : /Android/.test(ua) ? 'android' : /Mac/.test(ua) ? 'mac' : /Win/.test(ua) ? 'windows' : /Linux/.test(ua) ? 'linux' : 'other';
+      let ref = ''; try { const h = new URL(document.referrer).hostname; if (h && h !== location.hostname) ref = h; } catch (e) {}
+      fetch(server, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ app: 'intermountain-launcher', action: 'hit', page, vid, ref, device, first }), keepalive: true }).catch(() => {});
+    } catch (e) {}
+  }
+countVisit('home','https://script.google.com/macros/s/AKfycbyxmtEHqZ1hwNfqWhAMn5NWFoy2gj5Tagm6AFBGTtxK3dYtEtYBoN3RlFsOUd4ROnw/exec');
+})();
+</script>
 
 </html>

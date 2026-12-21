@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Intermountain Admin</title>
+<link rel="icon" href="../art/icon.png">
+<style>
+:root{color-scheme:dark;--bg:#0f1528;--panel:#161e36;--panel-2:#1c2542;--line:#28324f;--fg:#edf0f9;--muted:#9aa3c0;--accent:#ffb347;--accent-ink:#2a1600;--good:#6fe0a0;--bar:#ffb347;--bar2:#6f9bff;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--sans:"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--sans)}
+.wrap{max-width:1120px;margin:0 auto;padding:24px max(16px,env(safe-area-inset-right,0px)) 60px max(16px,env(safe-area-inset-left,0px))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:24px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--fg)}
+.brand img{width:36px;height:36px;border-radius:8px}
+.brand b{font-size:15px;letter-spacing:.18em}
+.brand small{display:block;font:500 11px var(--mono);letter-spacing:.2em;color:var(--accent)}
+.who{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+button,.btn{font:600 14px var(--sans);border-radius:8px;border:1px solid var(--line);background:var(--panel-2);color:var(--fg);padding:8px 14px;cursor:pointer;text-decoration:none}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button:disabled{opacity:.6;cursor:default}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;min-width:0}
+.center{max-width:420px;margin:8vh auto 0}
+.center h1{font-size:22px;margin:0 0 6px}
+.center p{color:var(--muted);margin:0 0 18px}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
+input{width:100%;font:15px var(--sans);padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.msg{min-height:1.4em;color:#ff8a7a;font-size:14px;margin-top:10px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.grid2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
+@media (max-width:860px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.k{font:500 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.big{font:700 34px/1.1 var(--sans);font-variant-numeric:tabular-nums;margin-top:6px}
+.sub{font-size:13px;color:var(--muted)}
+h2{font-size:14px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 12px;color:var(--muted);font-weight:600}
+.chart{width:100%;height:auto;display:block}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.rows div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.rows div:last-child{border-bottom:0}
+.rows b{font-variant-numeric:tabular-nums}
+.meter{display:block;height:6px;border-radius:3px;background:var(--panel-2);margin-top:4px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent)}
+.muted{color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)} th{color:var(--muted);font-weight:500}
+.tablebox{overflow-x:auto}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.top h1{margin:0;font-size:24px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="../"><img src="../art/icon.png" alt=""><span><b>INTERMOUNTAIN</b><small>ADMIN</small></span></a>
+    <div class="who" id="who" hidden><span id="whoName"></span><button id="out" type="button">Sign out</button></div>
+  </header>
+
+  <!-- sign in -->
+  <section class="card center" id="vSign" hidden>
+    <h1>Sign in</h1>
+    <p>This page is for Intermountain admins. Sign in with your Intermountain account.</p>
+    <form id="fSign">
+      <label for="em">Email</label><input id="em" type="email" autocomplete="username" required>
+      <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+      <div class="msg" id="signMsg"></div>
+      <button class="primary" type="submit" style="width:100%;margin-top:6px">Sign in</button>
+    </form>
+  </section>
+
+  <!-- not an admin -->
+  <section class="card center" id="vNo" hidden>
+    <h1>Admins only</h1>
+    <p>You're signed in as <b id="noName"></b>, but this account isn't an Intermountain admin.</p>
+    <a class="btn" href="../">Back to the site</a>
+  </section>
+
+  <section class="center muted" id="vLoad">Loading…</section>
+
+  <!-- the dashboard -->
+  <section id="vDash" hidden>
+    <div class="top"><h1>Website traffic</h1><span class="sub"><span id="updated"></span> · <button id="refresh" type="button">Refresh</button></span></div>
+    <div class="grid4" id="totals"></div>
+    <div class="grid2">
+      <div class="card"><h2>Last 30 days</h2><svg class="chart" id="chart" viewBox="0 0 720 220" role="img" aria-label="Visitors and page views per day"></svg>
+        <div class="legend"><span><i style="background:var(--bar)"></i>Visitors</span><span><i style="background:var(--bar2)"></i>Page views</span></div></div>
+      <div class="card"><h2>The app</h2><div class="rows" id="app"></div><h2 style="margin-top:18px">Accounts</h2><div class="rows" id="accounts"></div></div>
+    </div>
+    <div class="grid3">
+      <div class="card"><h2>Where visitors came from</h2><div class="rows" id="refs"></div></div>
+      <div class="card"><h2>Devices</h2><div class="rows" id="devices"></div></div>
+      <div class="card"><h2>Pages</h2><div class="rows" id="pages"></div></div>
+    </div>
+    <div class="card"><h2>Latest visits</h2><div class="tablebox"><table><thead><tr><th>When</th><th>Page</th><th>From</th><th>Device</th></tr></thead><tbody id="recent"></tbody></table></div></div>
+    <p class="sub" style="margin-top:16px">Counted on a3804ever.github.io only. Each browser gets a random visitor number; no names or emails are recorded. Times are Utah time. Numbers update about once a minute.</p>
+  </section>
+</div>
+<script>
+(() => {
+  const SERVER = 'https://script.google.com/macros/s/AKfycbyxmtEHqZ1hwNfqWhAMn5NWFoy2gj5Tagm6AFBGTtxK3dYtEtYBoN3RlFsOUd4ROnw/exec';
+  const $ = id => document.getElementById(id);
+  const store = { get() { try { return JSON.parse(localStorage.getItem('imAccount') || 'null'); } catch (e) { return null; } }, set(v) { try { v ? localStorage.setItem('imAccount', JSON.stringify(v)) : localStorage.removeItem('imAccount'); } catch (e) {} } };
+  let acct = store.get();
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const fmt = n => Number(n || 0).toLocaleString();
+  async function call(action, body) { const r = await fetch(SERVER, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ app: 'intermountain-launcher', action, ...body }) }); return r.json(); }
+  function view(id) { for (const v of ['vSign', 'vNo', 'vLoad', 'vDash']) $(v).hidden = v !== id; $('who').hidden = !acct; if (acct) $('whoName').textContent = acct.username + (acct.admin ? ' · admin' : ''); }
+  async function start() {
+    if (!acct) return view('vSign');
+    view('vLoad');
+    try {
+      const me = await call('me', { token: acct.token });
+      if (!me.ok) { acct = null; store.set(null); return view('vSign'); }
+      acct = { ...acct, username: me.username, admin: !!me.admin }; store.set(acct);
+      if (!acct.admin) { $('noName').textContent = acct.username; return view('vNo'); }
+      await load();
+    } catch (e) { $('vLoad').textContent = "Couldn't reach the Intermountain server. Try again in a minute."; }
+  }
+  async function load(fresh) {
+    const s = await call('siteStats', { token: acct.token, fresh: !!fresh });
+    if (!s.ok) { if (s.signedOut) { acct = null; store.set(null); return view('vSign'); } $('vLoad').textContent = s.error || 'Something went wrong.'; return view('vLoad'); }
+    draw(s); view('vDash');
+  }
+  const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.round(m / 60) + ' h ago'; };
+  function draw(s) {
+    $('updated').textContent = 'Updated ' + ago(s.at);
+    const T = s.totals, card = (k, t, sub) => `<div class="card"><div class="k">${k}</div><div class="big">${fmt(t.visitors)}</div><div class="sub">visitors · ${fmt(t.views)} page views${sub || ''}</div></div>`;
+    $('totals').innerHTML = card('Today', T.today) + card('Last 7 days', T.week) + card('Last 30 days', T.month) + card('All time', T.all);
+    // chart: visitor bars with page views as a line
+    const W = 720, H = 220, pad = { l: 34, r: 8, t: 10, b: 26 }, n = s.days.length, max = Math.max(4, ...s.views), cw = (W - pad.l - pad.r) / n, y = v => H - pad.b - v / max * (H - pad.t - pad.b);
+    let g = ''; for (const f of [0, .5, 1]) { const v = Math.round(max * f), yy = y(v); g += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${yy}" y2="${yy}" stroke="#28324f"/><text x="${pad.l - 6}" y="${yy + 4}" fill="#9aa3c0" font-size="11" text-anchor="end">${v}</text>`; }
+    s.visitors.forEach((v, i) => { const x = pad.l + i * cw + cw * .18, h = H - pad.b - y(v); g += `<rect x="${x}" y="${y(v)}" width="${cw * .64}" height="${Math.max(0, h)}" rx="2" fill="#ffb347"><title>${s.days[i]}: ${v} visitors, ${s.views[i]} page views</title></rect>`; });
+    g += `<polyline fill="none" stroke="#6f9bff" stroke-width="2" points="${s.views.map((v, i) => `${pad.l + i * cw + cw / 2},${y(v)}`).join(' ')}"/>`;
+    for (const i of [0, 7, 14, 21, 29]) g += `<text x="${pad.l + i * cw + cw / 2}" y="${H - 8}" fill="#9aa3c0" font-size="11" text-anchor="middle">${s.days[i].slice(5).replace('-', '/')}</text>`;
+    $('chart').innerHTML = g;
+    const sum = a => a.reduce((x, y) => x + y, 0);
+    $('app').innerHTML = `<div><span>App opened (30 days)</span><b>${fmt(sum(s.appOpens))}</b></div><div><span>App opened today</span><b>${fmt(s.appOpens[29])}</b></div><div><span>Install page views (30 days)</span><b>${fmt(sum(s.installs))}</b></div><div><span>New visitors (30 days)</span><b>${fmt(sum(s.newVisitors))}</b></div>`;
+    $('accounts').innerHTML = `<div><span>Total accounts</span><b>${fmt(s.accounts.total)}</b></div><div><span>New this week</span><b>${fmt(s.accounts.week)}</b></div><div><span>New this month</span><b>${fmt(s.accounts.month)}</b></div>`;
+    const list = (el, pairs, empty, label = x => x) => { const top = Math.max(1, ...pairs.map(p => p[1])); $(el).innerHTML = pairs.length ? pairs.map(([k, v]) => `<div style="display:block"><span style="display:flex;justify-content:space-between"><span>${esc(label(k))}</span><b>${fmt(v)}</b></span><span class="meter"><i style="width:${v / top * 100}%"></i></span></div>`).join('') : `<p class="muted">${empty}</p>`; };
+    list('refs', s.refs, 'No outside links yet. Most people typed the address or used a bookmark.');
+    const devName = { mac: 'Mac', windows: 'Windows', chromebook: 'Chromebook', iphone: 'iPhone', ipad: 'iPad', android: 'Android', linux: 'Linux', other: 'Other' };
+    list('devices', Object.entries(s.devices).sort((a, b) => b[1] - a[1]), 'No visits yet.', k => devName[k] || k);
+    const pageName = { home: 'Website (home)', app: 'App opened', install: 'App install page' };
+    list('pages', Object.entries(s.pages).sort((a, b) => b[1] - a[1]), 'No visits yet.', k => pageName[k] || k);
+    $('recent').innerHTML = s.recent.length ? s.recent.map(r => `<tr><td>${esc(new Date(r.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}</td><td>${esc(pageName[r.page] || r.page)}</td><td>${esc(r.ref || '—')}</td><td>${esc(devName[r.device] || r.device)}</td></tr>`).join('') : '<tr><td colspan="4" class="muted">No visits yet.</td></tr>';
+  }
+  $('fSign').addEventListener('submit', async e => {
+    e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true; $('signMsg').textContent = '';
+    try {
+      const r = await call('login', { email: $('em').value.trim(), pw: $('pw').value });
+      if (r.ok && r.token) { acct = { token: r.token, email: r.email, username: r.username, admin: !!r.admin }; store.set(acct); $('pw').value = ''; await start(); }
+      else $('signMsg').textContent = r.error || "Couldn't sign in.";
+    } catch (err) { $('signMsg').textContent = "Couldn't reach the Intermountain server."; }
+    b.disabled = false;
+  });
+  $('out').onclick = () => { const t = acct && acct.token; acct = null; store.set(null); view('vSign'); if (t) call('logout', { token: t }).catch(() => {}); };
+  $('refresh').onclick = async () => { $('refresh').disabled = true; try { await load(true); } catch (e) {} $('refresh').disabled = false; };
+  start();
+})();
+</script>
+</body>
+</html>
