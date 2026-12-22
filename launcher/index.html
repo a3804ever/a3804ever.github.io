@@ -230,6 +230,31 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:1
 dt{color:var(--muted)} dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .soon{display:inline-block;font:700 11px var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);border:1px solid #ffb34766;border-radius:4px;padding:4px 8px}
 @media (max-width:1050px){.content{grid-template-columns:1fr}}
+/* phones: games list becomes a strip on top, buttons go icon-only */
+@media (hover:none){.m .rep{display:block}}
+@media (max-width:700px){
+  .top{padding:0 10px;gap:10px}
+  .brand{font-size:0}.nowplaying{display:none}
+  .topright{gap:6px}
+  .redeem{font-size:0;padding:7px;gap:0}.redeem svg{width:16px;height:16px}.redeem .badge{font-size:10px;margin-left:4px}
+  .acctbtn #acctName{display:none}
+  .acctmenu{position:fixed;left:8px;right:8px;top:56px;min-width:0;max-height:calc(100vh - 70px);overflow:auto}
+  .shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  aside{border-right:0;border-bottom:1px solid var(--line)}
+  aside .search{margin:10px 10px 6px}
+  aside .group{display:none}
+  aside .list{flex-direction:row;overflow-x:auto;padding:0 8px 10px;gap:6px}
+  aside .item{width:auto;flex:none;max-width:200px;background:#ffffff08}
+  .hero{height:200px;padding:16px}
+  .hero h1{font-size:32px}
+  .bar{padding:12px 14px;gap:12px}
+  .big{flex:1 1 100%;min-width:0}
+  .stats{gap:16px;flex-wrap:wrap}
+  .content{padding:16px 14px 28px;gap:16px}
+  .card{padding:16px}
+  .drawer{top:52px;width:100vw;border-left:0}
+  .box.subm .two{grid-template-columns:1fr}
+}
 
 /* empty library */
 .emptylib{display:grid;place-items:center;height:100%;padding:40px;text-align:center}
