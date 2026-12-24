@@ -2693,6 +2693,158 @@ function frame(now) {
 applySettings(); updateMenuMiles(); updateDailySub(); backdrop(); requestAnimationFrame(frame);
 
 </script>
+<script id="touch">
+// RED-EYE 1 · touch controls for phones and tablets.
+// Left thumb: a joystick that appears where you touch (push it far to run). Right thumb: drag to look around.
+// Buttons: USE (hold), flashlight, crouch, ping, switch tool, and the camera / phone buttons when you hold those.
+// The rest of the game thinks the mouse is "locked" while you play, so everything else works the same as on a computer.
+'use strict';
+const TOUCH = {
+  on: (matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches) || /[?&]touch=1/.test(location.search),
+  locked: false, stick: null, look: null, crouch: false,
+};
+if (TOUCH.on) touchSetup();
+
+function touchSetup() {
+  document.documentElement.classList.add('touch');
+  // pretend-lock the mouse while playing
+  const real = Object.getOwnPropertyDescriptor(Document.prototype, 'pointerLockElement');
+  Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => TOUCH.locked ? renderer.domElement : (real ? real.get.call(document) : null) });
+  const setLock = on => {
+    if (TOUCH.locked === on) return;
+    TOUCH.locked = on; if (!on) touchRelease();
+    document.dispatchEvent(new Event('pointerlockchange'));
+  };
+  TOUCH.setLock = setLock;
+  lockMouse = () => { setLock(true); try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} };
+  document.exitPointerLock = () => setLock(false);
+
+  // the start / pause screens list keyboard keys; show the touch ones instead
+  const oldScreen = showScreen;
+  showScreen = (...a) => { const r = oldScreen(...a); for (const k of document.querySelectorAll('#screen .keys')) k.textContent = 'Left thumb: move (push far to run) · Right thumb: look around · Hold USE to fix things, pick up and open doors · ❚❚ pauses'; return r; };
+
+  const ui = document.createElement('div'); ui.id = 'touchUI';
+  ui.innerHTML = `<div id="tLeft"></div><div id="tRight"></div>
+    <div id="tStick"><i></i></div>
+    <button id="tPause" aria-label="Pause">❚❚</button>
+    <div id="tBtns">
+      <button data-t="use" class="big">USE</button>
+      <button data-t="light" aria-label="Flashlight">🔦</button>
+      <button data-t="crouch">DUCK</button>
+      <button data-t="ping" aria-label="Ping">📍</button>
+      <button data-t="tool" aria-label="Switch tool">⇄</button>
+      <button data-t="snap" class="tool" aria-label="Take photo">📷</button>
+      <button data-t="zoom" class="tool">ZOOM</button>
+      <button data-t="phone" class="tool">OPEN</button>
+    </div>
+    <div id="tTurn"><b>↻</b>Turn your phone sideways</div>`;
+  document.body.appendChild(ui);
+  const st = document.createElement('style');
+  st.textContent = `
+    html.touch,html.touch body{touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+    html.touch #toolHint{display:none}
+    #touchUI{position:fixed;inset:0;z-index:40;pointer-events:none;display:none;font-family:"Courier New",monospace}
+    #touchUI.show{display:block}
+    #tLeft,#tRight{position:absolute;top:0;bottom:0;pointer-events:auto;touch-action:none}
+    #tLeft{left:0;width:42%} #tRight{right:0;width:58%}
+    #tStick{position:absolute;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;border:2px solid #ffffff55;background:#00000033;display:none;pointer-events:none}
+    #tStick i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:#ffffffaa;box-shadow:0 0 12px #0008}
+    #tStick.run{border-color:#ffb347}#tStick.run i{background:#ffb347}
+    #tPause{position:absolute;left:calc(50% - 190px);top:max(10px,env(safe-area-inset-top));width:48px!important;height:48px!important;pointer-events:auto}
+    #touchUI button{pointer-events:auto;touch-action:none;width:58px;height:58px;border-radius:50%;border:2px solid #ffffff66;background:#0b0f1ccc;color:#fff;font:700 13px "Courier New",monospace;letter-spacing:1px;display:grid;place-items:center;padding:0}
+    #touchUI button:active,#touchUI button.on{background:#ffb347;color:#1a1000;border-color:#ffb347}
+    #touchUI button[hidden]{display:none}
+    #tBtns{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(40px,env(safe-area-inset-bottom));width:210px;height:210px;pointer-events:none}
+    #tBtns button{position:absolute;font-size:20px}
+    #tBtns [data-t=use]{right:0;bottom:0;width:86px;height:86px;font-size:17px}
+    #tBtns [data-t=light]{right:96px;bottom:6px}
+    #tBtns [data-t=crouch]{right:12px;bottom:98px;font-size:12px}
+    #tBtns [data-t=ping]{right:84px;bottom:76px}
+    #tBtns [data-t=tool]{right:156px;bottom:72px}
+    #tBtns .tool{right:150px;bottom:146px;width:64px;height:64px}
+    #tBtns [data-t=zoom]{right:76px;bottom:150px;font-size:12px}
+    #tBtns [data-t=snap]{font-size:24px}
+    #tTurn{position:absolute;inset:0;background:#05070ee6;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;font:700 18px "Courier New",monospace;letter-spacing:2px;pointer-events:auto}
+    #tTurn b{font-size:54px;color:#ffb347}
+    @media (orientation:portrait){#touchUI.show #tTurn{display:flex}}`;
+  document.head.appendChild(st);
+
+  const $t = id => document.getElementById(id), stick = $t('tStick');
+  // ---------- left thumb: joystick ----------
+  const R = 58;
+  $t('tLeft').addEventListener('touchstart', e => {
+    e.preventDefault(); if (TOUCH.stick) return;
+    const t = e.changedTouches[0]; TOUCH.stick = { id: t.identifier, x: t.clientX, y: t.clientY };
+    stick.style.left = t.clientX + 'px'; stick.style.top = t.clientY + 'px'; stick.style.display = 'block'; stick.firstElementChild.style.transform = '';
+  }, { passive: false });
+  // ---------- right thumb: look ----------
+  $t('tRight').addEventListener('touchstart', e => {
+    e.preventDefault(); if (TOUCH.look) return;
+    const t = e.changedTouches[0]; TOUCH.look = { id: t.identifier, x: t.clientX, y: t.clientY };
+  }, { passive: false });
+  addEventListener('touchmove', e => {
+    for (const t of e.changedTouches) {
+      if (TOUCH.stick && t.identifier === TOUCH.stick.id) {
+        const dx = t.clientX - TOUCH.stick.x, dy = t.clientY - TOUCH.stick.y, d = Math.hypot(dx, dy), k = d > R ? R / d : 1;
+        stick.firstElementChild.style.transform = `translate(${dx * k}px,${dy * k}px)`;
+        const nx = dx / R, ny = dy / R, run = d > R * 1.35;
+        keys.KeyW = ny < -.35; keys.KeyS = ny > .35; keys.KeyA = nx < -.35; keys.KeyD = nx > .35;
+        keys.ShiftLeft = run && ny < -.2; stick.classList.toggle('run', keys.ShiftLeft);
+      } else if (TOUCH.look && t.identifier === TOUCH.look.id) {
+        const dx = t.clientX - TOUCH.look.x, dy = t.clientY - TOUCH.look.y; TOUCH.look.x = t.clientX; TOUCH.look.y = t.clientY;
+        if (!TOUCH.locked || Tool.phoneOpen) continue;
+        const k = .0062 * S.sens / 100 * (camera.fov / S.fov);
+        look.yaw = wrap(look.yaw - dx * k); look.pitch = clamp(look.pitch - dy * k * (S.invert ? -1 : 1), -1.45, 1.45);
+      }
+    }
+  }, { passive: true });
+  const endTouch = e => {
+    for (const t of e.changedTouches) {
+      if (TOUCH.stick && t.identifier === TOUCH.stick.id) { TOUCH.stick = null; stick.style.display = 'none'; stick.classList.remove('run'); keys.KeyW = keys.KeyS = keys.KeyA = keys.KeyD = keys.ShiftLeft = false; }
+      if (TOUCH.look && t.identifier === TOUCH.look.id) TOUCH.look = null;
+    }
+  };
+  addEventListener('touchend', endTouch); addEventListener('touchcancel', endTouch);
+
+  // ---------- buttons ----------
+  const press = code => { dispatchEvent(new KeyboardEvent('keydown', { code })); dispatchEvent(new KeyboardEvent('keyup', { code })); };
+  for (const b of ui.querySelectorAll('#tBtns button')) {
+    b.addEventListener('touchstart', e => {
+      e.preventDefault(); e.stopPropagation(); if (!TOUCH.locked) return;
+      const t = b.dataset.t;
+      if (t === 'use') { keys.KeyE = true; b.classList.add('on'); }
+      if (t === 'light') press('KeyF');
+      if (t === 'ping') press('KeyQ');
+      if (t === 'crouch') { TOUCH.crouch = !TOUCH.crouch; keys.KeyC = TOUCH.crouch; }
+      if (t === 'tool') selectTool(Tool.sel + 1);
+      if (t === 'snap') takePhoto();
+      if (t === 'zoom') { Tool.zoomOn = !Tool.zoomOn; tone(Tool.zoomOn ? 700 : 500, .06, 'sine', .08); drawHotbar(); }
+      if (t === 'phone') { setTimeout(openPhone, 0); }
+    }, { passive: false });
+    if (b.dataset.t === 'use') { const up = e => { e.preventDefault(); keys.KeyE = false; b.classList.remove('on'); }; b.addEventListener('touchend', up); b.addEventListener('touchcancel', up); }
+  }
+  $t('tPause').addEventListener('touchstart', e => { e.preventDefault(); if (TOUCH.locked) setLock(false); }, { passive: false });
+  const btn = q => ui.querySelector(`[data-t=${q}]`);
+  (function tick() {
+    requestAnimationFrame(tick);
+    const show = !!(G.active && TOUCH.locked && !Tool.phoneOpen && screenEl.classList.contains('hidden'));
+    ui.classList.toggle('show', show); if (!show) return;
+    const k = toolKey(), P = me();
+    btn('tool').textContent = '⇄';
+    btn('snap').hidden = k !== 'camera'; btn('zoom').hidden = k !== 'camera'; btn('phone').hidden = k !== 'phone';
+    btn('zoom').classList.toggle('on', !!Tool.zoomOn);
+    btn('light').classList.toggle('on', !!(P && P.light));
+    btn('crouch').classList.toggle('on', TOUCH.crouch);
+    btn('light').hidden = G.mode === 'hangout'; btn('ping').hidden = G.mode === 'hangout';
+  })();
+}
+function touchRelease() {
+  TOUCH.stick = TOUCH.look = null; TOUCH.crouch = false;
+  for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'KeyE', 'KeyC']) keys[k] = false;
+  const s = document.getElementById('tStick'); if (s) s.style.display = 'none';
+}
+
+</script>
 <script>
   $('roster').innerHTML = Object.values(TYPES).map(t => `<div><b>${t.name}</b>${t.blurb}</div>`).join('');
 </script>

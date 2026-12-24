@@ -1,5 +1,5 @@
 // Intermountain web app: keeps the app working offline and serves installed games from this computer.
-const BUILD = "185cf7f402";
+const BUILD = "8c822e8b79";
 const SHELL = ["./","app.webmanifest","art/icon.png","art/lexington.png","art/redeye.png","art/studio.png","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png","launcher.js","mods-example/MODDING.md","mods-example/rush-hour/mod.js","mods-example/rush-hour/mod.json","web/boot.js","web/config.js","web/game-bridge.js","web/shim.js","web/web.css"];          // the app's own files (list made by build-web.js)
 const OFFICIAL = ["red-eye","lexington-concord","red-eye-playtest","intermountain-studio"];    // Intermountain Games' own games; everything else is walled off
 const SHELL_CACHE = 'iml-shell-' + BUILD, GAMES = 'iml-games-v1';
