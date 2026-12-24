@@ -2138,7 +2138,8 @@ function renderPhone() {
 }
 // a few words kids shouldn't see in chat
 const CHAT_BAD = ['damn', 'hell', 'crap', 'stupid', 'idiot', 'shut up', 'hate you', 'kill yourself', 'sucks'];
-function cleanChat(t) { t = String(t || '').replace(/[\u0000-\u001f]/g, '').slice(0, 120).trim(); for (const w of CHAT_BAD) t = t.replace(new RegExp(w.replace(/ /g, '\\s*'), 'gi'), m => '*'.repeat(m.length)); return t; }
+// whole words only, so "hello" stays hello
+function cleanChat(t) { t = String(t || '').replace(/[\u0000-\u001f]/g, '').slice(0, 120).trim(); for (const w of CHAT_BAD) t = t.replace(new RegExp('\\b' + w.replace(/ /g, '\\s*') + '\\b', 'gi'), m => '*'.repeat(m.length)); return t; }
 function sendChat() {
   const i = $('chatIn'); if (!i) return; const text = cleanChat(i.value); if (!text) return; i.value = '';
   if (Net.role === 'host') { const m = { id: myId, name: Net.myName || 'Host', text }; addChat(m); Net.sendAll({ t: 'chat', ...m }); }
